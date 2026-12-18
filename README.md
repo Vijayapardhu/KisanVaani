@@ -1,6 +1,6 @@
-# KisanVaani · Step 3
+# KisanVaani · Step 4
 
-Use synthetic data only. This checkpoint includes sign-in, SQLite, WhatsApp voice intake, PDF packets and evidence verification.
+Use synthetic data only. This checkpoint includes sign-in, SQLite, WhatsApp voice intake, PDF packets evidence verification, claim tracking and reports.
 
 ## Docker Compose
 
@@ -101,3 +101,23 @@ The download script uses [sources.json](backend/sources.json) to fetch specific 
 Training freezes the ImageNet V2 MobileNetV2 feature extractor, fits a class-weighted four-way head with training-only horizontal flips, and replaces backend/app/damage.pt. Restart the API after training. Evaluation writes backend/metrics.json and exits nonzero below 80%. The confusion matrix has actual classes in rows and predictions in columns.
 
 **Small demonstration benchmark** · 39 training images and 12 held-out images with three per class. The checkpoint scored 10/12 (83.33%). It missed one drought and one flood, both classified as lodging. The set includes cracked ground, insects, flooded fields and flattened crops. Hail is represented by lodging. Source and scene differences may influence the model. Accuracy on independent farmer phone photos remains unknown. Treat labels and softmax scores as review aids only.
+
+## Step 4 · Tracking and review
+
+Rebuild using docker compose up --build or install the updated backend dependencies, run npm.cmd --prefix web run build and restart backend/local.py. The seed step adds the reminder tables without clearing existing records. Use one API worker for this SQLite sandbox.
+
+1. Sign in as officer with OFFICER_PASSWORD from .env. Filter by ID, crop, cause, village, status or evidence result. Select a claim to see the transcript, timeline, verification flags, weather and protected images. Open a thumbnail for the original.
+2. The officer can move submitted → under_review while waiting for photos. The farmer can still upload during review. Verification requires a saved evidence batch. Flags inform human review. They do not change status automatically. The next steps are verified → approved or rejected → settled. Settlement closes either branch in this demo. It never initiates a payment. The timeline preserves the decision. Repeated, skipped and backward transitions return 409.
+3. Sign in as farmer, select the same ID and use Refresh to view the updated timeline. The status refreshes every 30 seconds. WhatsApp also accepts status followed by the ID. Older synthetic claims may already show an overdue notice. Late uploads remain available.
+4. Monthly report uses submission month in India time and the current status. Choose the month and download the CSV. Each row includes month, dimension, category and count. The three dimensions count the same population separately. Status changes and exports are audited.
+
+The sandbox interprets a date-only loss as midnight Asia/Kolkata. The deadline is 72 hours later. APScheduler checks once per minute and at startup. For incomplete evidence, it attempts one reminder in hours 48–66 and one in hours 66–72, only during the currently active interval. No catch-up burst or message is sent after expiry. Reservations survive restart. A crash after reservation can leave a missed send. The farmer countdown and overdue indicator work independently.
+
+The last signed inbound message from a linked sender opens a 24-hour window. The address is encrypted using a key derived from JWT_SECRET and cleared by the scheduler after expiry. The HMAC binding and language remain. Outside the window the app skips free-form sends. Signed delivery callbacks at /webhook/reminder record delivery failures, including [Twilio error 63016](https://www.twilio.com/docs/api/errors/63016). No manual callback registration is needed. Missing credentials or an unlinked demo farmer leave only the in-app notice.
+
+### Tracking API
+
+- GET /claims/{claim_id} returns the owning farmer or officer view with timestamps, deadline, results and permitted actions.
+- GET /officer/claims lists the review queue. POST /claims/{claim_id}/status accepts a JSON body such as {"status":"under_review"}.
+- GET /reports/monthly?month=2026-12 and GET /reports/monthly.csv?month=2026-12 require an officer token.
+- Run .venv\Scripts\python -m pytest backend -q for the isolated backend tests. Reminder tests mock Twilio without sending any messages.

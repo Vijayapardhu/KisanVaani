@@ -1,10 +1,10 @@
 from collections.abc import Iterator
 from datetime import date, datetime
 from enum import StrEnum
-
-from sqlalchemy import ForeignKey, URL, create_engine, event, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlite3 import Connection
+
+from sqlalchemy import URL, ForeignKey, create_engine, event, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .config import settings
 
@@ -113,7 +113,9 @@ class Receipt(Base):
 
 class Original(Base):
     __tablename__ = "originals"
-    evidence_id: Mapped[int] = mapped_column(ForeignKey("evidence.id"), primary_key=True)
+    evidence_id: Mapped[int] = mapped_column(
+        ForeignKey("evidence.id"), primary_key=True
+    )
     jpeg: Mapped[bytes]
 
 
@@ -122,4 +124,21 @@ class Verification(Base):
     claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
     fingerprint: Mapped[str] = mapped_column(index=True)
     result_json: Mapped[str]
+    timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Contact(Base):
+    __tablename__ = "contacts"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    encrypted_address: Mapped[bytes | None]
+    last_inbound: Mapped[datetime]
+    language: Mapped[str | None]
+
+
+class Reminder(Base):
+    __tablename__ = "reminders"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    hour: Mapped[int] = mapped_column(primary_key=True)
+    outcome: Mapped[str]
+    sid: Mapped[str | None] = mapped_column(unique=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())

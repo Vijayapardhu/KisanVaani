@@ -1,31 +1,10 @@
 import React, {useEffect, useState} from "react"
 import {useTranslation} from "react-i18next"
 
+import {Track} from "./Tracking"
+import {Report,type Check} from "./Report"
 type Props = {api:string,token:string,ids:string[]}
-type Check = {
-  outcome:"flag"|"pass", reasons:string[],
-  weather:{days:number,rain_mm:number|null,max_c:number|null,max_kmh:number|null},
-  photos:{id:number,label:string,confidence:number}[]
-}
-
-function Report({result}:{result:Check}) {
-  const {t} = useTranslation()
-  const w=result.weather
-  return <article aria-live="polite">
-    <h2>{t(result.outcome)}</h2>
-    {result.reasons.length>0 && <ul>{result.reasons.map(reason=>
-      <li key={reason}>{t(reason)}</li>)}</ul>}
-    <h3>{t("predictions")}</h3>
-    <ol>{result.photos.map(photo=><li key={photo.id}>
-      {t(photo.label)} · {Math.round(photo.confidence*100)}%
-    </li>)}</ol>
-    <h3>{t("weather")} ({w.days}/7)</h3>
-    {w.days>0 && <p>{t("weatherValues",{rain:w.rain_mm,temp:w.max_c,wind:w.max_kmh})}</p>}
-    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">{t("weatherCredit")}</a>
-  </article>
-}
-
-function Upload({url,token}:{url:string,token:string}) {
+function Upload({url,token,saved}:{url:string,token:string,saved:()=>void}) {
   const {t}=useTranslation()
   const [result,setResult]=useState<Check|null>(null)
   const [error,setError]=useState("")
@@ -59,7 +38,7 @@ function Upload({url,token}:{url:string,token:string}) {
       const response=await fetch(url+"/evidence",{method:"POST",
         headers:{Authorization:"Bearer "+token},body:new FormData(event.currentTarget)})
       const data=await response.json()
-      if (response.ok) setResult(data)
+      if (response.ok) {setResult(data);saved()}
       else setError(response.status===401?"expired":i18nKey(data.detail))
     } catch {
       setError("unavailable")
@@ -91,6 +70,7 @@ function Upload({url,token}:{url:string,token:string}) {
 
 export function Evidence({api,token,ids}:Props) {
   const {t}=useTranslation()
+  const [revision,refresh]=useState(0)
   const requested=new URLSearchParams(location.search).get("claim")
   const [id,setId]=useState(requested===null ? ids[0] : ids.includes(requested)?requested:"")
   if (!ids.length) return <p>{t("noClaims")}</p>
@@ -101,7 +81,7 @@ export function Evidence({api,token,ids}:Props) {
         {ids.map(key=><option key={key}>{key}</option>)}
       </select>
     </label>
-    {id ? <Upload key={id} url={api+"/claims/"+id} token={token}/> :
+    {id ? <><Track key={id} api={api} id={id} token={token} revision={revision}/><Upload key={"upload"+id} url={api+"/claims/"+id} token={token} saved={()=>refresh(n=>n+1)}/></> :
       <p role="alert">{t("unknownClaim")}</p>}
   </div>
 }

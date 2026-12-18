@@ -20,3 +20,41 @@ article ul,article ol {padding-left:1.3rem}
 article a {color:#105441}
 input::file-selector-button {background:#e5efe8;border:0;border-radius:.4rem;padding:.6rem;color:#124735}
 @media(max-width:480px){ section {margin:1rem auto} }
+.officer {max-width:65rem;margin:2rem auto;overflow-wrap:anywhere}
+.officer>svg {width:52px}
+.officer>.secondary {margin-top:2rem;width:auto;padding-inline:2rem}
+nav,.filters,.workspace,.breakdowns,.gallery {display:grid;gap:.8rem}
+nav {grid-template-columns:1fr 1fr;margin-bottom:1.4rem}
+nav button[aria-pressed=false],.queue button {background:white;color:#144b3c;border:1px solid #9cb3a8}
+.filters,.breakdowns {grid-template-columns:repeat(3,minmax(0,1fr))}
+.officer select {display:block;margin-top:.4rem;width:100%}
+.line {display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.line button {width:auto;margin:0}
+.plain {background:none;color:#126044;text-decoration:underline}
+.workspace {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:1.7rem}
+.workspace h2 {margin:.5rem 0}
+.queue {align-content:start;overflow-y:auto;max-height:75vh}
+.queue button {text-align:left;padding:1rem;line-height:1.7;margin:0}
+.queue button[aria-pressed=true] {background:#e4f3e4;box-shadow:inset 4px 0 #116549}
+.queue small {font-size:.92rem}
+.warning {color:#933510;font-weight:700}
+.tracking {border-block:1px solid #d2ded5;padding:1rem 0;margin-bottom:1.4rem}
+.tracking h3,.tracking p {margin:.6rem 0}
+.badge,.deadline,.urgent {background:#e7f3e8;color:#144b3c;padding:.5rem .85rem;border-radius:.65rem}
+.urgent {background:#fff0d5;color:#763611}
+.urgent strong,.deadline strong {font-size:1rem;letter-spacing:0}
+.timeline {list-style:none;padding:0 0 0 .9rem;border-left:3px solid #75a58f}
+.timeline time {display:block;font-size:.88rem;color:#456259;margin-bottom:.65rem}
+blockquote {margin:.5rem 0;white-space:pre-wrap}
+.gallery {grid-template-columns:repeat(3,1fr);margin-block:1rem}
+.gallery img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.decision {margin:1rem 0}
+.bar {height:6px;background:#dee9de;border-radius:4px;overflow:hidden;margin:.3rem 0 1rem}
+.bar div {background:#15704c;height:100%}
+.monthly label {min-width:0}
+@media(max-width:760px){
+ .workspace,.filters,.breakdowns {grid-template-columns:minmax(0,1fr)}
+ .queue {max-height:18rem}
+ .filters label {margin:0}
+ .officer {padding:1rem}
+}

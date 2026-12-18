@@ -14,9 +14,11 @@ from .config import settings
 from .db import Audit, Claim, Role, Status, User
 from .evidence import router as evidence_router
 from .photos import MAX_BYTES
+from .reminders import lifespan
+from .tracking import router as tracking_router
 from .whatsapp import router
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.middleware("http")
@@ -98,6 +100,7 @@ def accounts(
     ]
 
 
+app.include_router(tracking_router)
 app.include_router(router)
 app.include_router(evidence_router)
 app.mount(

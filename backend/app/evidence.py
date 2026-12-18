@@ -148,7 +148,9 @@ def upload(
     claim_id: ClaimID, db: DB, user: Farmer, photos: Annotated[list[UploadFile], File()]
 ) -> Result:
     claim = authorized(db, claim_id, user)
-    if claim.status != Status.submitted or db.get(Verification, claim_id):
+    if claim.status not in (Status.submitted, Status.under_review) or db.get(
+        Verification, claim_id
+    ):
         raise HTTPException(409, "alreadyUploaded")
     if not 3 <= len(photos) <= 6:
         raise HTTPException(422, "photoCount")

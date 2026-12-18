@@ -17,3 +17,5 @@ Pillow>=11,<14
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.7.1+cpu
 torchvision==0.22.1+cpu
+APScheduler>=3.11,<4
+cryptography>=44

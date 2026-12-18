@@ -6,6 +6,7 @@ import en from "./en.json"
 import hi from "./hi.json"
 import te from "./te.json"
 import "./style.css"
+import {Officer} from "./Officer"
 import { Evidence } from "./Evidence"
 
 void i18n.use(initReactI18next).init({
@@ -60,14 +61,14 @@ function App() {
           <option key={key} value={key}>{item.native}</option>)}
       </select>
     </header>
-    <section>
+    <section className={result?.role==="officer"?"officer":""}>
       <svg viewBox="0 0 80 60" width="74" aria-hidden="true">
         <circle cx="52" cy="20" r="15" fill="#f9b644"/>
         <path fill="#167152" d="M38 57Q40 22 5 20Q7 48 34 48V57M41 57Q39 29 75 29Q71 51 45 51V57"/>
       </svg>
       <h1>{t(result ? result.role : "title")}</h1>
       {result ? <>
-        <p>{t(result.role+"Count")} <b>{result.count}</b></p>
+        {result.role==="officer"?<Officer api={api} token={result.token}/>:<p>{t(result.role+"Count")} <b>{result.count}</b></p>}
         {result.role==="farmer" && <Evidence api={api} token={result.token} ids={result.ids}/>}
         <button className="secondary" onClick={()=>setResult(undefined)}>{t("out")}</button>
       </> : <form onSubmit={submit}>

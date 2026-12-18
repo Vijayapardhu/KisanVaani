@@ -8,18 +8,19 @@ from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from twilio.request_validator import RequestValidator
 
-from .channel import Channel, Incoming, download, identity, send
+from .channel import SID, Channel, Incoming, download, identity, send
 from .claims import record
 from .config import settings
-from .db import Claim, Conversation, Receipt, Role, User, engine
+from .db import Claim, Contact, Conversation, Receipt, Reminder, Role, User, engine
 from .groq import Transcript, extract, transcribe
 from .messages import message
 from .packet import packet
+from .reminders import failure, inbound
 from .speech import Language, speak
 
 router = APIRouter()
@@ -46,7 +47,9 @@ def file(filename: str) -> FileResponse:
 def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) -> None:
     sender = incoming.sender
     draft = db.get(Conversation, user.id)
-    status = re.fullmatch(r"status\s+(KV-\d{4}-\d{6})", incoming.body.strip(), re.IGNORECASE)
+    status = re.fullmatch(
+        r"status\s+(KV-\d{4}-\d{6})", incoming.body.strip(), re.IGNORECASE
+    )
     if not incoming.count and status:
         claim = db.scalar(
             select(Claim).where(
@@ -85,6 +88,7 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
         return
 
     language: Language = draft.language if draft else note.language
+    db.get_one(Contact, user.id).language = language
     facts = extract(key, note.text, draft.pending_field if draft else None)
     result = record(db, user, note, facts, ip)
     prompt = message(result if isinstance(result, str) else "complete", language)
@@ -93,7 +97,9 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
     if isinstance(result, Claim):
         pdf = allocate(".pdf")
         packet(result, user.username, pdf)
-        reply = f"{result.id}\n{prompt}\n{cfg.public_base_url}/portal/?claim={result.id}"
+        reply = (
+            f"{result.id}\n{prompt}\n{cfg.public_base_url}/portal/?claim={result.id}"
+        )
     audio_path = allocate(".mp3")
     speak(prompt, language, audio_path)
     db.add(Receipt(sid=incoming.sid))
@@ -122,6 +128,7 @@ def process(cfg: Channel, incoming: Incoming, ip: str) -> None:
                     body="Link your sandbox number to a demo farmer first.",
                 )
                 return
+            inbound(db, user, incoming.sender)
             respond(cfg, incoming, ip, db, user)
         except Exception as exc:
             db.rollback()
@@ -139,8 +146,7 @@ def process(cfg: Channel, incoming: Incoming, ip: str) -> None:
                     log.error("Error notification failed (%s)", type(error).__name__)
 
 
-@router.post("/webhook/whatsapp")
-async def webhook(request: Request, tasks: BackgroundTasks) -> Response:
+async def signed(request: Request, path: str) -> tuple[Channel, dict[str, str]]:
     signature = request.headers.get("x-twilio-signature")
     if (
         not signature
@@ -172,11 +178,15 @@ async def webhook(request: Request, tasks: BackgroundTasks) -> Response:
     if (
         len(form) != len(pairs)
         or request.url.query
-        or not validator.validate(
-            cfg.public_base_url + "/webhook/whatsapp", form, signature
-        )
+        or not validator.validate(cfg.public_base_url + path, form, signature)
     ):
         raise HTTPException(403)
+    return cfg, form
+
+
+@router.post("/webhook/whatsapp")
+async def webhook(request: Request, tasks: BackgroundTasks) -> Response:
+    cfg, form = await signed(request, "/webhook/whatsapp")
     try:
         incoming = Incoming.model_validate(form)
     except ValidationError as error:
@@ -185,3 +195,28 @@ async def webhook(request: Request, tasks: BackgroundTasks) -> Response:
         raise HTTPException(403)
     tasks.add_task(process, cfg, incoming, request.client.host)
     return Response("<Response/>", media_type="application/xml")
+
+
+class Delivery(BaseModel):
+    sid: SID = Field(alias="MessageSid")
+    status: str = Field(alias="MessageStatus", max_length=32)
+    code: int | None = Field(None, alias="ErrorCode", ge=0)
+
+
+@router.post("/webhook/reminder")
+async def delivery(request: Request) -> Response:
+    _, form = await signed(request, "/webhook/reminder")
+    try:
+        event = Delivery.model_validate(form)
+    except ValidationError as error:
+        raise HTTPException(422, "Invalid delivery update") from error
+    with Session(engine) as db:
+        attempt = db.scalar(select(Reminder).where(Reminder.sid == event.sid))
+        if event.status in ("failed", "undelivered"):
+            reason = failure(event.code)
+            if attempt:
+                attempt.outcome = reason
+        elif attempt and event.status in ("delivered", "read"):
+            attempt.outcome = "delivered"
+        db.commit()
+    return Response(status_code=204)

@@ -81,12 +81,19 @@ def download(cfg: Channel, note: Incoming) -> tuple[bytes, str]:
 
 
 def send(
-    cfg: Channel, recipient: str, *, body: str | None = None, media: str | None = None
-) -> None:
+    cfg: Channel,
+    recipient: str,
+    *,
+    body: str | None = None,
+    media: str | None = None,
+    callback: str | None = None,
+) -> str:
     client = Client(cfg.twilio_account_sid, cfg.twilio_auth_token.get_secret_value())
-    client.messages.create(
+    message = client.messages.create(
+        status_callback=callback,
         to=recipient,
         from_=cfg.twilio_whatsapp_number,
         body=body,
         media_url=[media] if media else None,
     )
+    return message.sid
