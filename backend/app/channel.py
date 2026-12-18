@@ -1,6 +1,8 @@
 import hashlib
 import hmac
 import re
+import time
+from threading import Lock
 from typing import Annotated
 
 import httpx
@@ -85,6 +87,10 @@ def download(cfg: Channel, note: Incoming) -> tuple[bytes, str]:
     return bytes(data), ext
 
 
+_outbound = Lock()
+_next_send = 0.0
+
+
 def send(
     cfg: Channel,
     recipient: str,
@@ -93,12 +99,19 @@ def send(
     media: str | None = None,
     callback: str | None = None,
 ) -> str:
+    global _next_send
     client = Client(cfg.twilio_account_sid, cfg.twilio_auth_token.get_secret_value())
-    message = client.messages.create(
-        status_callback=callback,
-        to=recipient,
-        from_=cfg.twilio_whatsapp_number,
-        body=body,
-        media_url=[media] if media else None,
-    )
-    return message.sid
+    # The shared sandbox accepts one outbound message per three seconds.
+    with _outbound:
+        delay = _next_send - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        message = client.messages.create(
+            status_callback=callback,
+            to=recipient,
+            from_=cfg.twilio_whatsapp_number,
+            body=body,
+            media_url=[media] if media else None,
+        )
+        _next_send = time.monotonic() + 3
+        return message.sid

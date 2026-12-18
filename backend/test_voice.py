@@ -85,8 +85,7 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
         return httpx.Response(200, json=data, request=httpx.Request("POST", url))
 
     def extraction(data: dict) -> httpx.Response:
-        call = {"function": {"name": "claim", "arguments": json.dumps(data)}}
-        return response({"choices": [{"message": {"tool_calls": [call]}}]})
+        return response({"choices": [{"message": {"content": json.dumps(data)}}]})
 
     api = Mock(
         side_effect=[
@@ -105,6 +104,12 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
     deliver()
     deliver()
     assert outgoing.call_count == 5
+    payload = api.call_args.kwargs["json"]
+    assert payload["model"] == "openai/gpt-oss-20b"
+    schema = payload["response_format"]["json_schema"]
+    assert schema["strict"] and set(schema["schema"]["required"]) == set(
+        Fields.model_fields
+    )
     pdf = outgoing.call_args_list[3].kwargs["media"]
     assert client.get(pdf).content.startswith(b"%PDF")
     with Session(engine) as db:
@@ -165,3 +170,27 @@ def test_download(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(channel, "LIMIT", 20)
     with pytest.raises(ValueError, match="8 MiB"):
         channel.download(cfg, note)
+
+
+def test_sandbox_spacing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import channel
+
+    cfg = channel.Channel(
+        twilio_account_sid="AC" + token_hex(16),
+        twilio_auth_token=token_hex(16),
+        twilio_whatsapp_number="whatsapp:+12025550101",
+        public_base_url="https://demo.example",
+        groq_api_key=token_hex(16),
+    )
+    client = Mock()
+    clock = Mock()
+    clock.monotonic.side_effect = [10, 11, 12, 15]
+    monkeypatch.setattr(channel, "_next_send", 0.0)
+    monkeypatch.setattr(channel, "time", clock)
+    monkeypatch.setattr(channel, "Client", client)
+    channel.send(cfg, "whatsapp:+12025550102", body="Test")
+    channel.send(
+        cfg, "whatsapp:+12025550102", media="https://demo.example/media/test.pdf"
+    )
+    clock.sleep.assert_called_once_with(2)
+    assert client.return_value.messages.create.call_count == 2

@@ -67,28 +67,29 @@ def extract(key: str, text: str, pending: str | None) -> Fields:
         "Return all six keys. Missing facts must be null. Use ISO date, English crop "
         "name, transliterated village and digits for survey number. No guessing."
     )
-    tool = {
-        "name": "claim",
-        "description": "Record reported facts",
-        "parameters": Fields.model_json_schema(),
-    }
     response = httpx.post(
         API + "/chat/completions",
         timeout=25,
         headers={"Authorization": "Bearer " + key},
         json={
-            "model": "llama-3.3-70b-versatile",
+            "model": "openai/gpt-oss-20b",
+            "reasoning_effort": "low",
             "temperature": 0,
             "messages": [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": text},
             ],
-            "tools": [{"type": "function", "function": tool}],
-            "tool_choice": {"type": "function", "function": {"name": "claim"}},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "claim",
+                    "strict": True,
+                    "schema": Fields.model_json_schema(),
+                },
+            },
         },
     )
     response.raise_for_status()
-    call = response.json()["choices"][0]["message"]["tool_calls"][0]["function"]
-    if call["name"] != "claim":
-        raise ValueError("Unexpected extraction tool")
-    return Fields.model_validate_json(call["arguments"])
+    return Fields.model_validate_json(
+        response.json()["choices"][0]["message"]["content"]
+    )
