@@ -1,0 +1,308 @@
+[
+  {
+    "path": "train/flood/Flooded_fields1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Flooded_farmers_field_%28989%29.jpg/120px-Flooded_farmers_field_%28989%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_farmers_field_%28989%29.jpg",
+    "sha256": "84dae5cd1bb42ba6feebbd06fbe5a9daeff7ca168c0850d1b712d14b71f0910e"
+  },
+  {
+    "path": "train/flood/Flooded_fields3.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Flooded_farms_in_Cocoran%2C_California_2023-07-11.jpg/120px-Flooded_farms_in_Cocoran%2C_California_2023-07-11.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_farms_in_Cocoran%2C_California_2023-07-11.jpg",
+    "sha256": "c076368c298bb9bb6217457e8c98e3aa44cffe5929293373a5954bf86ccb8569"
+  },
+  {
+    "path": "train/flood/Flooded_fields4.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Flooded_field_beside_Common_Lane_-_geograph.org.uk_-_7669867.jpg/120px-Flooded_field_beside_Common_Lane_-_geograph.org.uk_-_7669867.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_field_beside_Common_Lane_-_geograph.org.uk_-_7669867.jpg",
+    "sha256": "6a0fc8e37b9abc6b93aed7e6225e458802fa8de5d3399b6c6a271197a75f8595"
+  },
+  {
+    "path": "train/flood/Flooded_fields5.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Flooded_field_beside_Holtby_Lane_-_geograph.org.uk_-_7691618.jpg/120px-Flooded_field_beside_Holtby_Lane_-_geograph.org.uk_-_7691618.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_field_beside_Holtby_Lane_-_geograph.org.uk_-_7691618.jpg",
+    "sha256": "2669637335dba8f16a9e157b828e1deb9db037ba4906b6d90f242d87690e7da4"
+  },
+  {
+    "path": "train/flood/Flooded_fields6.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Flooded_field_in_Healdsburg_-_January_2023_-_Sarah_Stierch.jpg/120px-Flooded_field_in_Healdsburg_-_January_2023_-_Sarah_Stierch.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_field_in_Healdsburg_-_January_2023_-_Sarah_Stierch.jpg",
+    "sha256": "4588d04a7655259f726ad2abea64419cd91008872902f77ecdbf4895dec53a47"
+  },
+  {
+    "path": "train/flood/Flooded_fields7.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Flooded_field_north_of_Common_Lane_-_geograph.org.uk_-_7669869.jpg/120px-Flooded_field_north_of_Common_Lane_-_geograph.org.uk_-_7669869.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_field_north_of_Common_Lane_-_geograph.org.uk_-_7669869.jpg",
+    "sha256": "806f7da11897e3c211173b97198b542b5bb005e7bda8d9daa29186aa52ac1bb0"
+  },
+  {
+    "path": "train/flood/Flooded_fields8.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Flooded_field_of_young_crops_-_geograph.org.uk_-_7669871.jpg/120px-Flooded_field_of_young_crops_-_geograph.org.uk_-_7669871.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_field_of_young_crops_-_geograph.org.uk_-_7669871.jpg",
+    "sha256": "2b48f8e0774bd58ee36717e137625dd9a1f1a18cfb3f427c683d77b5edf16112"
+  },
+  {
+    "path": "train/flood/Flooded_fields11.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Flooding_in_Sebastopol_-_December_2022_-_Sarah_Stierch.jpg/120px-Flooding_in_Sebastopol_-_December_2022_-_Sarah_Stierch.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooding_in_Sebastopol_-_December_2022_-_Sarah_Stierch.jpg",
+    "sha256": "2c0479fa8a8764d100ce5f142e3e72c289ed9117519fb4e757cd523f1eb81626"
+  },
+  {
+    "path": "train/flood/Flooded_fields12.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Flooding_on_Rawcliffe_Ings_-_geograph.org.uk_-_7673295.jpg/120px-Flooding_on_Rawcliffe_Ings_-_geograph.org.uk_-_7673295.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooding_on_Rawcliffe_Ings_-_geograph.org.uk_-_7673295.jpg",
+    "sha256": "00c1340fc51102b09369dc415b3f044fa4c6637b92e0d55caca253a0f113db51"
+  },
+  {
+    "path": "train/flood/Flooded_fields19.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Waterfowl_near_Bayou_Meto%2C_Arkansas.jpg/120px-Waterfowl_near_Bayou_Meto%2C_Arkansas.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Waterfowl_near_Bayou_Meto%2C_Arkansas.jpg",
+    "sha256": "00108f286bf0e0705a8f9e2e9784f5fd1c43a720024b085a7a1baec33f292e59"
+  },
+  {
+    "path": "test/flood/Flooded_fields9.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Flooded_Fields_at_Apperley_Bridge_-_geograph.org.uk_-_5621909.jpg/120px-Flooded_Fields_at_Apperley_Bridge_-_geograph.org.uk_-_5621909.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_Fields_at_Apperley_Bridge_-_geograph.org.uk_-_5621909.jpg",
+    "sha256": "717fd61cd7db215ec3aa49ecd9c5446513613d5bc8f4ae16363317323112ddc6"
+  },
+  {
+    "path": "test/flood/Flooded_fields10.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Flooded_fields_next_to_the_River_Erewash_-_geograph.org.uk_-_4854798.jpg/250px-Flooded_fields_next_to_the_River_Erewash_-_geograph.org.uk_-_4854798.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flooded_fields_next_to_the_River_Erewash_-_geograph.org.uk_-_4854798.jpg",
+    "sha256": "6007bd7768d299886e4ae99bc584d6bba6ea96e31caf678c06fe4207f71031c0"
+  },
+  {
+    "path": "test/flood/Flooded_fields18.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Oxford_23_July_2007_-_01.JPG/120px-Oxford_23_July_2007_-_01.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Oxford_23_July_2007_-_01.JPG",
+    "sha256": "50a781f0a08c622293736f4e5ebfb42bcef2f288eebcca79b90b0694ef6cad0e"
+  },
+  {
+    "path": "train/drought/Cracked_earth1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/20230615Gebberg5.jpg/250px-20230615Gebberg5.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:20230615Gebberg5.jpg",
+    "sha256": "0186b7a0d6980e0533546a374992593449023d4ebcb6b821d4585ddc8b40379a"
+  },
+  {
+    "path": "train/drought/Cracked_earth7.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Cracked_Earth_%28Unsplash%29.jpg/250px-Cracked_Earth_%28Unsplash%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cracked_Earth_%28Unsplash%29.jpg",
+    "sha256": "bc45b194355d31cf000721cecdfa1af88cba9b50b38680181bda766684c27eed"
+  },
+  {
+    "path": "train/drought/Cracked_earth8.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Cracked_earth_-_Flickr_-_Al_Jazeera_English.jpg/250px-Cracked_earth_-_Flickr_-_Al_Jazeera_English.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cracked_earth_-_Flickr_-_Al_Jazeera_English.jpg",
+    "sha256": "5070192d009622e39afe25a2d5ab96916414379fdd080f0a7055d839a72e20aa"
+  },
+  {
+    "path": "train/drought/Cracked_earth9.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Cracked_earth_1_2018-05-15.jpg/250px-Cracked_earth_1_2018-05-15.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cracked_earth_1_2018-05-15.jpg",
+    "sha256": "1ccdcfafc042db43cb592cfc2eafdff58ea2293b15088843f8b635b7d9d58b5b"
+  },
+  {
+    "path": "train/drought/Cracked_earth42.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Green_plant_in_a_dry_land.jpg/250px-Green_plant_in_a_dry_land.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Green_plant_in_a_dry_land.jpg",
+    "sha256": "f7e19c7b852dffe3286cb69942868c9a4299f26fdc14c01950f93a52bf28e594"
+  },
+  {
+    "path": "train/drought/Cracked_earth49.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/NSG_Lengeder_Teiche_-_Kl%C3%A4rteich_7_%2813%29.jpg/250px-NSG_Lengeder_Teiche_-_Kl%C3%A4rteich_7_%2813%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:NSG_Lengeder_Teiche_-_Kl%C3%A4rteich_7_%2813%29.jpg",
+    "sha256": "1b52fec9cc002b7468cda35ed5078a23f6e9b3a6d29d524a9b1ade5d2de09b2d"
+  },
+  {
+    "path": "test/drought/Cracked_earth71.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Soil_cracks_krk.jpg/250px-Soil_cracks_krk.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Soil_cracks_krk.jpg",
+    "sha256": "ea2ff8c390797118e07aeb0ce11bb27f44b3fe38c567104c545e6e725e6e1c45"
+  },
+  {
+    "path": "train/drought/Drought_in_India0.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/2014_druoght.jpg/250px-2014_druoght.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:2014_druoght.jpg",
+    "sha256": "ff408c6cf8fe1d05c98f74d32b5ee500877d0014146c2284221b49bb075c1d13"
+  },
+  {
+    "path": "test/drought/Drought_in_India1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Desolate_Earth_Skin_removing.jpg/250px-Desolate_Earth_Skin_removing.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Desolate_Earth_Skin_removing.jpg",
+    "sha256": "20cee8394c389cb04cb0d255688dbc28b7954725d79d670e4e31dee4f7e7587e"
+  },
+  {
+    "path": "train/drought/Drought_in_Germany5.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Cultivated_landscape_Brodovin.jpg/250px-Cultivated_landscape_Brodovin.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cultivated_landscape_Brodovin.jpg",
+    "sha256": "20d7af5a747ecee54f00e1f24702352d9b6ddb6fe1f5281d58867be7ffe0a32e"
+  },
+  {
+    "path": "test/drought/Drought28.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Dry_land_%28cracked%29_2.jpg/250px-Dry_land_%28cracked%29_2.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Dry_land_%28cracked%29_2.jpg",
+    "sha256": "0a6dfa22dfc7d730f75db14ddf7d8c3b06901f2e6598a46cd895992bf3c13a75"
+  },
+  {
+    "path": "train/hail_lodging/lodging1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Camp_d%27ordi_a_Carme_%28LPCC%2C_457%29.jpg/250px-Camp_d%27ordi_a_Carme_%28LPCC%2C_457%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Camp_d%27ordi_a_Carme_%28LPCC%2C_457%29.jpg",
+    "sha256": "2f3b79cb65af4a0fbcaf36de8ba0ad5d24bc3f2d994efe23c513391027b9e4d6"
+  },
+  {
+    "path": "train/hail_lodging/lodging2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Camp_d%27ordi_a_Tor%C3%A0_%28LPCC%2C_456%29.jpg/250px-Camp_d%27ordi_a_Tor%C3%A0_%28LPCC%2C_456%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Camp_d%27ordi_a_Tor%C3%A0_%28LPCC%2C_456%29.jpg",
+    "sha256": "13cb0292974ee6616d35ceb694f4eac7149e45ad8837ec4ca9bbcb67aa08ae4c"
+  },
+  {
+    "path": "train/hail_lodging/lodging3.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Flaxhaedje_kimin%C3%A7ant.jpg/250px-Flaxhaedje_kimin%C3%A7ant.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flaxhaedje_kimin%C3%A7ant.jpg",
+    "sha256": "b858e515cf922ee0fcfb5c3a4b4eb0aaabcd2e7320bf820b3a487c3dc30c1a31"
+  },
+  {
+    "path": "train/hail_lodging/lodging4.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Flaxhaedje.jpg/250px-Flaxhaedje.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flaxhaedje.jpg",
+    "sha256": "aec3923b92b627522942a07d1e03115f303666087abdce8b97fe8aacb37b0a8d"
+  },
+  {
+    "path": "train/hail_lodging/lodging5.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Gros_flaxhaedje.jpg/250px-Gros_flaxhaedje.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gros_flaxhaedje.jpg",
+    "sha256": "d116639ca22ab76a652850f8c841fc5bccd281f56f8975f49d082afb1eb29612"
+  },
+  {
+    "path": "train/hail_lodging/lodging6.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Les_Plantes_Cultivades._Cereals._Imatge_158.jpg/250px-Les_Plantes_Cultivades._Cereals._Imatge_158.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Les_Plantes_Cultivades._Cereals._Imatge_158.jpg",
+    "sha256": "b12619fc58a03670c00c93af9e4c1ce144e22694ca8e42beb5f5085bcd96cd09"
+  },
+  {
+    "path": "train/hail_lodging/lodging7.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Les_Plantes_Cultivades._Cereals._Imatge_160.jpg/250px-Les_Plantes_Cultivades._Cereals._Imatge_160.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Les_Plantes_Cultivades._Cereals._Imatge_160.jpg",
+    "sha256": "f917c2e7c077560022ec4fe6dee96867b32ff72b75491a00ab6de0c443159520"
+  },
+  {
+    "path": "train/hail_lodging/lodging8.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Les_Plantes_Cultivades._Cereals._Imatge_161.jpg/250px-Les_Plantes_Cultivades._Cereals._Imatge_161.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Les_Plantes_Cultivades._Cereals._Imatge_161.jpg",
+    "sha256": "d980f29159e6ef2cacc18d31393d68bba318c0e7e65272b07fe1825fb6fedefb"
+  },
+  {
+    "path": "train/hail_lodging/lodging9.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Les_Plantes_Cultivades._Cereals._Imatge_264.jpg/250px-Les_Plantes_Cultivades._Cereals._Imatge_264.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Les_Plantes_Cultivades._Cereals._Imatge_264.jpg",
+    "sha256": "724242f87f03d850d0a60b2c76454eeb605ef6b892757a2a38f0170eea7816df"
+  },
+  {
+    "path": "train/hail_lodging/lodging10.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Les_Plantes_Cultivades._Cereals._Imatge_265.jpg/250px-Les_Plantes_Cultivades._Cereals._Imatge_265.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Les_Plantes_Cultivades._Cereals._Imatge_265.jpg",
+    "sha256": "eb3af305c532b1df3875bf38bffff9b2cc20c19458717a111539c35a99c89490"
+  },
+  {
+    "path": "train/hail_lodging/lodging12.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/LPCC-532-Ajagut_en_civada_a_La_Torre_de_Claramunt.jpg/250px-LPCC-532-Ajagut_en_civada_a_La_Torre_de_Claramunt.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:LPCC-532-Ajagut_en_civada_a_La_Torre_de_Claramunt.jpg",
+    "sha256": "b25ffcec790fa17b9682878af7e9e0b9a413fa0906d91bd4d3ed770d4d0494e7"
+  },
+  {
+    "path": "train/hail_lodging/lodging13.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/LPCC-586-Camp_de_s%C3%A8gol_a_Villovela_del_Pir%C3%B3n.jpg/250px-LPCC-586-Camp_de_s%C3%A8gol_a_Villovela_del_Pir%C3%B3n.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:LPCC-586-Camp_de_s%C3%A8gol_a_Villovela_del_Pir%C3%B3n.jpg",
+    "sha256": "49e059e9c38ad460684be89a674896dfa390009d11798a1ab73f8fc9262a0e20"
+  },
+  {
+    "path": "train/hail_lodging/lodging14.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/LPCC-750-Ajagut_en_arrossar.jpg/250px-LPCC-750-Ajagut_en_arrossar.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:LPCC-750-Ajagut_en_arrossar.jpg",
+    "sha256": "a4ec8f133859070a69901384deaf604648e8e963eba2553a9bfe7ebed3c2b0b6"
+  },
+  {
+    "path": "test/hail_lodging/lodging0.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Verse_champ_de_bl%C3%A901.jpg/250px-Verse_champ_de_bl%C3%A901.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Verse_champ_de_bl%C3%A901.jpg",
+    "sha256": "5874e9ef320b22de7de162a994d308fdc7f9e69bb84441225210dc8fca4ed833"
+  },
+  {
+    "path": "test/hail_lodging/lodging11.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Lodged_wheat.jpg/250px-Lodged_wheat.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lodged_wheat.jpg",
+    "sha256": "b036f3322917f1d491c8ffbe25866d6d2fc3d9362f311274ac39907950e1adb1"
+  },
+  {
+    "path": "test/hail_lodging/lodging18.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Wheat_crop_after_heavy_rain_%26_wind.jpg/250px-Wheat_crop_after_heavy_rain_%26_wind.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Wheat_crop_after_heavy_rain_%26_wind.jpg",
+    "sha256": "fecdc9cab2c824dc508f662e176951b5ab990ed716a96a91facfe075653f98ad"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda14.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Lagarta_do_Cartucho_01.jpg/250px-Lagarta_do_Cartucho_01.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lagarta_do_Cartucho_01.jpg",
+    "sha256": "f0ba4ad02fd5e138e15824eab6411fb68adf98acb05ca0b84ffa9a65ff7b4b30"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda15.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Lagarta_do_Cartucho_02.jpg/250px-Lagarta_do_Cartucho_02.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lagarta_do_Cartucho_02.jpg",
+    "sha256": "083975c898bcbf72c47718cbc93d782acfad362f18b81be0ef5f34dc10dc850b"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda17.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Lagarta_do_Cartucho_03.jpg/250px-Lagarta_do_Cartucho_03.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lagarta_do_Cartucho_03.jpg",
+    "sha256": "d3c5e271949a76058215cb6c67bbee4893f861420f2aec913f6998c526452dc7"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda18.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Lagarta_do_Cartucho_04.jpg/250px-Lagarta_do_Cartucho_04.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lagarta_do_Cartucho_04.jpg",
+    "sha256": "43730d3cf7efe1a7a6fcfd0e3079484616b83fb482824fd0f7788f6b1561f8dd"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda19.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Lagarta_do_Cartucho_05.jpg/250px-Lagarta_do_Cartucho_05.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lagarta_do_Cartucho_05.jpg",
+    "sha256": "e1bbc50572da001b1183ce0370208b61b9f4d2a136c9b265d10f69a83f925adc"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda22.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Spodoptera_frugiperda_%28200211-0809%29.jpg/120px-Spodoptera_frugiperda_%28200211-0809%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Spodoptera_frugiperda_%28200211-0809%29.jpg",
+    "sha256": "22e0f937e54f754323b5c5b12fce81d23656c371beb656e3395b2657bcf079c0"
+  },
+  {
+    "path": "train/pest/Spodoptera_frugiperda35.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Zea_mays_damaged_by_Spodoptera_frugiperda_%28200218-0814%29.jpg/120px-Zea_mays_damaged_by_Spodoptera_frugiperda_%28200218-0814%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Zea_mays_damaged_by_Spodoptera_frugiperda_%28200218-0814%29.jpg",
+    "sha256": "4f3996dde6d5d50f4a6e27bc4ef1f16610633c48949b3847cb16b1cfa085867c"
+  },
+  {
+    "path": "test/pest/Spodoptera_frugiperda6.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Armyworm.jpg/120px-Armyworm.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Armyworm.jpg",
+    "sha256": "0d0128ae2669f8fe3460497d3cc91824d4f4616f5ce0eb65d67fd26dbf14b2e1"
+  },
+  {
+    "path": "test/pest/Spodoptera_frugiperda31.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Spodoptera_frugiperda_worm.jpg/250px-Spodoptera_frugiperda_worm.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Spodoptera_frugiperda_worm.jpg",
+    "sha256": "425c16ff8ba526cc3356a7cc42239385c6d5ff27eefb5a474fd0f6b8dc3d1b3b"
+  },
+  {
+    "path": "train/pest/Phyllocnistis_citrella4.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Phyllocnistis_citrella_egg.jpg/250px-Phyllocnistis_citrella_egg.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Phyllocnistis_citrella_egg.jpg",
+    "sha256": "25656b14baff69133144e6139783a3eac45679cb7faf302c5e7b4c8e25d567a2"
+  },
+  {
+    "path": "test/pest/Phyllocnistis_citrella2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Phyllocnistis_citrella_adult.jpg/250px-Phyllocnistis_citrella_adult.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Phyllocnistis_citrella_adult.jpg",
+    "sha256": "aaac86a0bd143cf6a4e8877096c5398fdf24e77a12d41a893474be2ce2d06f23"
+  }
+]

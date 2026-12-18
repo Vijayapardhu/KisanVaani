@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements.txt
+!web/
+!web/package*.json
+!web/src/
+!web/src/**
+!web/index.html
+!web/tsconfig.json
+**/__pycache__/
+**/.env
+**/*.db*

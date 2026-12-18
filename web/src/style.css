@@ -11,3 +11,12 @@ input,button {width:100%;display:block;margin-top:.4rem}
 button {background:#106248;color:white;font-weight:700;border:none;cursor:pointer}
 button:disabled {opacity:.7}
 [role=alert] {color:#9c2b15}
+.evidence {border-top:1px solid #dae5dc;padding:1rem 0;overflow-wrap:anywhere}
+.evidence select {width:100%;margin-top:.35rem}
+.secondary {background:#e5efe8;color:#124735}
+article {padding:1rem;background:#f3f7ef;border-radius:14px}
+article h2,article h3 {margin:.3rem 0;font-size:1.1rem}
+article ul,article ol {padding-left:1.3rem}
+article a {color:#105441}
+input::file-selector-button {background:#e5efe8;border:0;border-radius:.4rem;padding:.6rem;color:#124735}
+@media(max-width:480px){ section {margin:1rem auto} }

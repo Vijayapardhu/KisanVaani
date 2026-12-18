@@ -1,0 +1,188 @@
+from hashlib import sha256
+from statistics import median
+from threading import Lock
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .auth import DB, require
+from .db import Claim, Evidence, Original, Role, Status, User, Verification
+from .model import predict
+from .photos import Photo, near_duplicate, read_photo
+from .weather import Weather, lookup, mismatch
+
+router = APIRouter()
+ClaimID = Annotated[str, Path(pattern=r"^KV-[0-9]{4}-[0-9]{6}$")]
+Reader = Annotated[User, Depends(require(Role.farmer, Role.officer))]
+Farmer = Annotated[User, Depends(require(Role.farmer))]
+write_lock = Lock()
+
+
+class Prediction(BaseModel):
+    id: int
+    label: str
+    confidence: float = Field(ge=0, le=1)
+
+
+class Result(BaseModel):
+    claim_id: str
+    outcome: Literal["pass", "flag"]
+    reasons: list[str]
+    photos: list[Prediction]
+    weather: Weather
+
+
+def authorized(db: Session, claim_id: str, user: User) -> Claim:
+    claim = db.get(Claim, claim_id)
+    if not claim or (user.role == Role.farmer and claim.farmer_id != user.id):
+        raise HTTPException(404, "unknownClaim")
+    return claim
+
+
+def fingerprint(claim: Claim) -> str:
+    crop, village = (
+        " ".join(v.casefold().split()) for v in (claim.crop, claim.village)
+    )
+    return sha256(
+        f"{claim.farmer_id}|{claim.loss_date}|{crop}|{village}".encode()
+    ).hexdigest()
+
+
+def duplicate_claim(db: Session, claim: Claim) -> bool:
+    others = select(Claim).where(
+        Claim.id != claim.id,
+        Claim.farmer_id == claim.farmer_id,
+        Claim.loss_date == claim.loss_date,
+    )
+    key = fingerprint(claim)
+    return any(fingerprint(other) == key for other in db.scalars(others))
+
+
+def reasons_for(
+    db: Session,
+    claim: Claim,
+    photos: list[Photo],
+    predictions: list[Evidence],
+    weather: Weather,
+) -> list[str]:
+    reasons = mismatch(weather, claim.damage_type)
+    if duplicate_claim(db, claim):
+        reasons.append("duplicateClaim")
+    if any(p.label != claim.damage_type for p in predictions):
+        reasons.append("damageMismatch")
+    if any(p.confidence < 0.6 for p in predictions):
+        reasons.append("uncertain")
+    if any(not 0 <= (p.taken_at.date() - claim.loss_date).days <= 3 for p in photos):
+        reasons.append("dateMismatch")
+    for values in ([p.latitude for p in photos], [p.longitude for p in photos]):
+        if max(values) - min(values) > 0.05:
+            reasons.append("gpsMismatch")
+            break
+    hashes = [photo.phash for photo in photos]
+    if any(near_duplicate(a, b) for i, a in enumerate(hashes) for b in hashes[:i]):
+        reasons.append("similarBatch")
+    # The current batch is still in memory when checking stored evidence.
+    if any(
+        near_duplicate(old, h)
+        for old in db.scalars(select(Evidence.phash))
+        for h in hashes
+    ):
+        reasons.append("reusedPhoto")
+    return reasons
+
+
+def save_batch(
+    db: Session,
+    claim: Claim,
+    photos: list[Photo],
+    scores: list[tuple[str, float]],
+    weather: Weather,
+) -> Result:
+    if db.get(Verification, claim.id):
+        raise HTTPException(409, "alreadyUploaded")
+    stored = []
+    for i, (photo, (label, score)) in enumerate(zip(photos, scores, strict=True)):
+        item = Evidence(
+            claim_id=claim.id,
+            path=f"sqlite:{claim.id}/{i}",
+            latitude=photo.latitude,
+            longitude=photo.longitude,
+            taken_at=photo.taken_at,
+            phash=photo.phash,
+            label=label,
+            confidence=score,
+        )
+        stored.append(item)
+    reasons = reasons_for(db, claim, photos, stored, weather)
+    db.add_all(stored)
+    db.flush()
+    predictions = []
+    for row, photo in zip(stored, photos, strict=True):
+        db.add(Original(evidence_id=row.id, jpeg=photo.original))
+        predictions.append(
+            Prediction(id=row.id, label=row.label, confidence=row.confidence)
+        )
+    result = Result(
+        claim_id=claim.id,
+        outcome="flag" if reasons else "pass",
+        reasons=reasons,
+        photos=predictions,
+        weather=weather,
+    )
+    db.add(
+        Verification(
+            claim_id=claim.id,
+            fingerprint=fingerprint(claim),
+            result_json=result.model_dump_json(),
+        )
+    )
+    db.commit()
+    return result
+
+
+@router.post("/claims/{claim_id}/evidence", status_code=201)
+def upload(
+    claim_id: ClaimID, db: DB, user: Farmer, photos: Annotated[list[UploadFile], File()]
+) -> Result:
+    claim = authorized(db, claim_id, user)
+    if claim.status != Status.submitted or db.get(Verification, claim_id):
+        raise HTTPException(409, "alreadyUploaded")
+    if not 3 <= len(photos) <= 6:
+        raise HTTPException(422, "photoCount")
+    batch = [read_photo(upload) for upload in photos]
+    if len({sha256(p.original).digest() for p in batch}) != len(batch):
+        raise HTTPException(422, "sameFile")
+    weather = lookup(
+        claim.loss_date,
+        median(p.latitude for p in batch),
+        median(p.longitude for p in batch),
+    )
+    scores = predict([p.image for p in batch])
+    with write_lock:
+        return save_batch(db, claim, batch, scores, weather)
+
+
+@router.get("/claims/{claim_id}/verification")
+def verification(claim_id: ClaimID, db: DB, user: Reader) -> Result | None:
+    authorized(db, claim_id, user)
+    saved = db.get(Verification, claim_id)
+    return Result.model_validate_json(saved.result_json) if saved else None
+
+
+@router.get("/claims/{claim_id}/photos/{photo_id}")
+def evidence_photo(
+    claim_id: ClaimID, photo_id: Annotated[int, Path(gt=0)], db: DB, user: Reader
+) -> Response:
+    authorized(db, claim_id, user)
+    photo = db.get(Evidence, photo_id)
+    if not photo or photo.claim_id != claim_id:
+        raise HTTPException(404, "unknownPhoto")
+    original = db.get_one(Original, photo_id)
+    return Response(
+        original.jpeg,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store"},
+    )

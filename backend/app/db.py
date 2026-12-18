@@ -109,3 +109,17 @@ class Receipt(Base):
     __tablename__ = "receipts"
     sid: Mapped[str] = mapped_column(primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Original(Base):
+    __tablename__ = "originals"
+    evidence_id: Mapped[int] = mapped_column(ForeignKey("evidence.id"), primary_key=True)
+    jpeg: Mapped[bytes]
+
+
+class Verification(Base):
+    __tablename__ = "verifications"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(index=True)
+    result_json: Mapped[str]
+    timestamp: Mapped[datetime] = mapped_column(server_default=func.now())

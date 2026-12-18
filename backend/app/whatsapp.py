@@ -93,7 +93,7 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
     if isinstance(result, Claim):
         pdf = allocate(".pdf")
         packet(result, user.username, pdf)
-        reply = f"{result.id}\n{prompt}\n{settings.web_origin}/?claim={result.id}"
+        reply = f"{result.id}\n{prompt}\n{cfg.public_base_url}/portal/?claim={result.id}"
     audio_path = allocate(".mp3")
     speak(prompt, language, audio_path)
     db.add(Receipt(sid=incoming.sid))

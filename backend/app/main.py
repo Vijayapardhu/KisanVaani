@@ -1,18 +1,41 @@
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+
 import bcrypt
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
-from .whatsapp import router
 from .auth import DB, Login, Token, issue, require
 from .config import settings
 from .db import Audit, Claim, Role, Status, User
+from .evidence import router as evidence_router
+from .photos import MAX_BYTES
+from .whatsapp import router
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin],
-                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+
+
+@app.middleware("http")
+async def bound_uploads(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    if request.method == "POST" and request.url.path.endswith("/evidence"):
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or len(size) > 10 or int(size) > 6 * MAX_BYTES + 65536:
+            return JSONResponse({"detail": "tooLarge"}, status_code=413)
+    return await call_next(request)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.web_origin],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 @app.exception_handler(RequestValidationError)
@@ -28,18 +51,29 @@ async def failure(request: Request, exc: Exception) -> JSONResponse:
 @app.post("/login")
 def login(data: Login, request: Request, db: DB) -> Token:
     user = db.scalar(select(User).where(User.username == data.username))
-    if not user or not bcrypt.checkpw(data.password.get_secret_value().encode(), user.password_hash):
+    if not user or not bcrypt.checkpw(
+        data.password.get_secret_value().encode(), user.password_hash
+    ):
         raise HTTPException(401, "Invalid credentials")
     if request.client is None:
         raise HTTPException(400, "Client address required")
-    db.add(Audit(user_id=user.id, role=user.role, action="login",
-                 target=str(user.id), ip=request.client.host))
+    db.add(
+        Audit(
+            user_id=user.id,
+            role=user.role,
+            action="login",
+            target=str(user.id),
+            ip=request.client.host,
+        )
+    )
     db.commit()
     return issue(user)
 
 
 @app.get("/claims")
-def claims(db: DB, user: User = Depends(require(Role.farmer, Role.officer))) -> list[dict[str, str]]:
+def claims(
+    db: DB, user: User = Depends(require(Role.farmer, Role.officer))
+) -> list[dict[str, str]]:
     query = select(Claim.id, Claim.status)
     if user.role == Role.farmer:
         query = query.where(Claim.farmer_id == user.id)
@@ -49,13 +83,29 @@ def claims(db: DB, user: User = Depends(require(Role.farmer, Role.officer))) -> 
 @app.get("/officer/summary")
 def summary(db: DB, user: User = Depends(require(Role.officer))) -> dict[Status, int]:
     from sqlalchemy import func
+
     counts = select(Claim.status, func.count()).group_by(Claim.status)
     return dict(db.execute(counts).all())
 
 
 @app.get("/admin/users")
-def accounts(db: DB, user: User = Depends(require(Role.admin))) -> list[dict[str, int | Role]]:
-    return [{"id": key, "role": role} for key, role in db.execute(select(User.id, User.role))]
+def accounts(
+    db: DB, user: User = Depends(require(Role.admin))
+) -> list[dict[str, int | Role]]:
+    return [
+        {"id": key, "role": role}
+        for key, role in db.execute(select(User.id, User.role))
+    ]
 
 
 app.include_router(router)
+app.include_router(evidence_router)
+app.mount(
+    "/portal",
+    StaticFiles(
+        directory=Path(__file__).resolve().parents[2] / "web/dist",
+        html=True,
+        check_dir=False,
+    ),
+    name="portal",
+)

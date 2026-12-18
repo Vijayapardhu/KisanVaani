@@ -6,6 +6,7 @@ import en from "./en.json"
 import hi from "./hi.json"
 import te from "./te.json"
 import "./style.css"
+import { Evidence } from "./Evidence"
 
 void i18n.use(initReactI18next).init({
   resources: {en:{translation:en},hi:{translation:hi},te:{translation:te}},
@@ -14,8 +15,8 @@ void i18n.use(initReactI18next).init({
 
 const routes = {farmer:"/claims", officer:"/officer/summary", admin:"/admin/users"}
 type Role = keyof typeof routes
-type Summary = {role:Role, count:number}
-const api = "http://localhost:8000"
+type Summary = {role:Role, count:number, token:string, ids:string[]}
+const api = location.pathname.startsWith("/portal/") ? location.origin : "http://localhost:8000"
 
 async function signIn(form: FormData): Promise<Summary> {
   const login = await fetch(api+"/login", {
@@ -27,7 +28,7 @@ async function signIn(form: FormData): Promise<Summary> {
   const response = await fetch(api+routes[role], {headers:{Authorization:"Bearer "+access_token}})
   if (!response.ok) throw new Error("unavailable")
   const data = await response.json()
-  return {role, count:role === "officer" ? Object.values<number>(data).reduce((a,b)=>a+b,0) : data.length}
+  return {role,token:access_token,ids:role==="farmer"?data.map((row:{id:string})=>row.id):[], count:role === "officer" ? Object.values<number>(data).reduce((a,b)=>a+b,0) : data.length}
 }
 
 function App() {
@@ -67,7 +68,8 @@ function App() {
       <h1>{t(result ? result.role : "title")}</h1>
       {result ? <>
         <p>{t(result.role+"Count")} <b>{result.count}</b></p>
-        <button onClick={()=>setResult(undefined)}>{t("out")}</button>
+        {result.role==="farmer" && <Evidence api={api} token={result.token} ids={result.ids}/>}
+        <button className="secondary" onClick={()=>setResult(undefined)}>{t("out")}</button>
       </> : <form onSubmit={submit}>
         <label>{t("user")}<input required name="username" autoComplete="username" autoCapitalize="none"/></label>
         <label>{t("password")}<input required name="password" type="password" autoComplete="current-password"/></label>
