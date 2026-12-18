@@ -1,0 +1,105 @@
+from collections.abc import Iterator
+from datetime import date, datetime
+from enum import StrEnum
+
+from sqlalchemy import ForeignKey, URL, create_engine, event, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlite3 import Connection
+
+from .config import settings
+
+engine = create_engine(URL.create("sqlite", database=str(settings.database_path)))
+
+
+@event.listens_for(engine, "connect")
+def foreign_keys(connection: Connection, record: object) -> None:
+    connection.execute("PRAGMA foreign_keys=ON")
+
+
+def session() -> Iterator[Session]:
+    with Session(engine) as db:
+        yield db
+
+
+class Role(StrEnum):
+    farmer = "farmer"
+    officer = "officer"
+    admin = "admin"
+
+
+class Status(StrEnum):
+    submitted = "submitted"
+    under_review = "under_review"
+    verified = "verified"
+    approved = "approved"
+    rejected = "rejected"
+    settled = "settled"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[bytes]
+    role: Mapped[Role]
+    phone: Mapped[str | None] = mapped_column(unique=True)
+
+
+class Claim(Base):
+    __tablename__ = "claims"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    crop: Mapped[str]
+    damage_type: Mapped[str]
+    loss_date: Mapped[date]
+    area_acres: Mapped[float]
+    village: Mapped[str]
+    survey_no: Mapped[str]
+    transcript: Mapped[str | None]
+    status: Mapped[Status]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    language: Mapped[str]
+    draft_json: Mapped[str]
+    pending_field: Mapped[str | None]
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"))
+    path: Mapped[str]
+    latitude: Mapped[float]
+    longitude: Mapped[float]
+    taken_at: Mapped[datetime]
+    phash: Mapped[str]
+    label: Mapped[str]
+    confidence: Mapped[float]
+
+
+class Transition(Base):
+    __tablename__ = "transitions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"))
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[Status]
+    timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Audit(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[Role]
+    action: Mapped[str]
+    target: Mapped[str]
+    timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+    ip: Mapped[str]

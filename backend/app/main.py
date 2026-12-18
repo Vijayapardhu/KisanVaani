@@ -1,0 +1,57 @@
+import bcrypt
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+
+from .auth import DB, Login, Token, issue, require
+from .config import settings
+from .db import Audit, Claim, Role, Status, User
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin],
+                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse({"detail": "Invalid request"}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def failure(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "Internal server error"}, status_code=500)
+
+
+@app.post("/login")
+def login(data: Login, request: Request, db: DB) -> Token:
+    user = db.scalar(select(User).where(User.username == data.username))
+    if not user or not bcrypt.checkpw(data.password.get_secret_value().encode(), user.password_hash):
+        raise HTTPException(401, "Invalid credentials")
+    if request.client is None:
+        raise HTTPException(400, "Client address required")
+    db.add(Audit(user_id=user.id, role=user.role, action="login",
+                 target=str(user.id), ip=request.client.host))
+    db.commit()
+    return issue(user)
+
+
+@app.get("/claims")
+def claims(db: DB, user: User = Depends(require(Role.farmer, Role.officer))) -> list[dict[str, str]]:
+    query = select(Claim.id, Claim.status)
+    if user.role == Role.farmer:
+        query = query.where(Claim.farmer_id == user.id)
+    return [{"id": key, "status": status.value} for key, status in db.execute(query)]
+
+
+@app.get("/officer/summary")
+def summary(db: DB, user: User = Depends(require(Role.officer))) -> dict[Status, int]:
+    from sqlalchemy import func
+    counts = select(Claim.status, func.count()).group_by(Claim.status)
+    return dict(db.execute(counts).all())
+
+
+@app.get("/admin/users")
+def accounts(db: DB, user: User = Depends(require(Role.admin))) -> list[dict[str, int | Role]]:
+    return [{"id": key, "role": role} for key, role in db.execute(select(User.id, User.role))]

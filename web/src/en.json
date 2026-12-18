@@ -1,0 +1,19 @@
+{
+  "native": "English",
+  "language": "Language",
+  "brand": "KisanVaani",
+  "title": "Sign in to KisanVaani",
+  "user": "Username",
+  "password": "Password",
+  "enter": "Sign in",
+  "busy": "Signing in…",
+  "invalid": "Check your username and password.",
+  "unavailable": "Could not connect. Please try again.",
+  "farmer": "Farmer portal",
+  "officer": "Officer dashboard",
+  "admin": "Administration",
+  "farmerCount": "My claims",
+  "officerCount": "Total claims",
+  "adminCount": "Registered users",
+  "out": "Sign out"
+}
