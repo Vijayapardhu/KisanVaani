@@ -103,3 +103,9 @@ class Audit(Base):
     target: Mapped[str]
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
     ip: Mapped[str]
+
+
+class Receipt(Base):
+    __tablename__ = "receipts"
+    sid: Mapped[str] = mapped_column(primary_key=True)
+    timestamp: Mapped[datetime] = mapped_column(server_default=func.now())

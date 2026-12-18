@@ -1,21 +1,12 @@
 import os
 from datetime import date
-from pathlib import Path
-from secrets import token_urlsafe
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 
-def test_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
-    monkeypatch.setenv("WEB_ORIGIN", "http://localhost:5173")
-    monkeypatch.setenv("JWT_SECRET", token_urlsafe(32))
-    roles = ["farmer", "officer", "admin"]
-    for role in roles:
-        monkeypatch.setenv(role.upper() + "_PASSWORD", token_urlsafe(24))
-
+def test_access() -> None:
+    roles = ['farmer', 'officer', 'admin']
     from app.seed import seed
     from app.main import app
     from app.db import Claim, Role, Status, User, engine

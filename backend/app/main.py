@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
+from .whatsapp import router
 from .auth import DB, Login, Token, issue, require
 from .config import settings
 from .db import Audit, Claim, Role, Status, User
@@ -55,3 +56,6 @@ def summary(db: DB, user: User = Depends(require(Role.officer))) -> dict[Status,
 @app.get("/admin/users")
 def accounts(db: DB, user: User = Depends(require(Role.admin))) -> list[dict[str, int | Role]]:
     return [{"id": key, "role": role} for key, role in db.execute(select(User.id, User.role))]
+
+
+app.include_router(router)

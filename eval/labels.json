@@ -1,0 +1,392 @@
+[
+  {
+    "id": "en1",
+    "language": "en",
+    "text": "I grow rice on 1 acres in Rampur. Survey number 21. On June 1, 2025, flooding damaged my crop.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "flood",
+      "area_acres": 1,
+      "loss_date": "2025-06-01",
+      "village": "Rampur",
+      "survey_no": "21"
+    }
+  },
+  {
+    "id": "en2",
+    "language": "en",
+    "text": "Survey number 22. On June 2, 2025, drought damaged my crop. I grow cotton on 2 acres in Rampur.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "drought",
+      "area_acres": 2,
+      "loss_date": "2025-06-02",
+      "village": "Rampur",
+      "survey_no": "22"
+    }
+  },
+  {
+    "id": "en3",
+    "language": "en",
+    "text": "On June 3, 2025, pests damaged my crop. I grow maize on 3 acres in Rampur. Survey number 23.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "pest",
+      "area_acres": 3,
+      "loss_date": "2025-06-03",
+      "village": "Rampur",
+      "survey_no": "23"
+    }
+  },
+  {
+    "id": "en4",
+    "language": "en",
+    "text": "I grow rice on 4 acres in Rampur. Survey number 24. On June 4, 2025, hail damaged my crop.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "hail/lodging",
+      "area_acres": 4,
+      "loss_date": "2025-06-04",
+      "village": "Rampur",
+      "survey_no": "24"
+    }
+  },
+  {
+    "id": "en5",
+    "language": "en",
+    "text": "Survey number 25. On June 5, 2025, flooding damaged my crop. I grow cotton on 5 acres in Rampur.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "flood",
+      "area_acres": 5,
+      "loss_date": "2025-06-05",
+      "village": "Rampur",
+      "survey_no": "25"
+    }
+  },
+  {
+    "id": "en6",
+    "language": "en",
+    "text": "On June 6, 2025, drought damaged my crop. I grow maize on 6 acres in Rampur. Survey number 26.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "drought",
+      "area_acres": 6,
+      "loss_date": "2025-06-06",
+      "village": "Rampur",
+      "survey_no": "26"
+    }
+  },
+  {
+    "id": "en7",
+    "language": "en",
+    "text": "I grow rice on 7 acres in Rampur. Survey number 27. On June 7, 2025, pests damaged my crop.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "pest",
+      "area_acres": 7,
+      "loss_date": "2025-06-07",
+      "village": "Rampur",
+      "survey_no": "27"
+    }
+  },
+  {
+    "id": "en8",
+    "language": "en",
+    "text": "Survey number 28. On June 8, 2025, hail damaged my crop. I grow cotton on 8 acres in Rampur.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "hail/lodging",
+      "area_acres": 8,
+      "loss_date": "2025-06-08",
+      "village": "Rampur",
+      "survey_no": "28"
+    }
+  },
+  {
+    "id": "en9",
+    "language": "en",
+    "text": "On June 9, 2025, flooding damaged my crop. I grow maize on 9 acres in Rampur. Survey number 29.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "flood",
+      "area_acres": 9,
+      "loss_date": "2025-06-09",
+      "village": "Rampur",
+      "survey_no": "29"
+    }
+  },
+  {
+    "id": "en10",
+    "language": "en",
+    "text": "I grow rice on 10 acres in Rampur. Survey number 30. On June 10, 2025, drought damaged my crop.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "drought",
+      "area_acres": 10,
+      "loss_date": "2025-06-10",
+      "village": "Rampur",
+      "survey_no": "30"
+    }
+  },
+  {
+    "id": "hi1",
+    "language": "hi",
+    "text": "रामपुर में मेरी 1 एकड़ धान की फसल है. सर्वे नंबर 21. 1 जून 2025 को बाढ़ से फसल खराब हुई.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "flood",
+      "area_acres": 1,
+      "loss_date": "2025-06-01",
+      "village": "Rampur",
+      "survey_no": "21"
+    }
+  },
+  {
+    "id": "hi2",
+    "language": "hi",
+    "text": "सर्वे नंबर 22. 2 जून 2025 को सूखे से फसल खराब हुई. रामपुर में मेरी 2 एकड़ कपास की फसल है.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "drought",
+      "area_acres": 2,
+      "loss_date": "2025-06-02",
+      "village": "Rampur",
+      "survey_no": "22"
+    }
+  },
+  {
+    "id": "hi3",
+    "language": "hi",
+    "text": "3 जून 2025 को कीटों से फसल खराब हुई. रामपुर में मेरी 3 एकड़ मक्का की फसल है. सर्वे नंबर 23.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "pest",
+      "area_acres": 3,
+      "loss_date": "2025-06-03",
+      "village": "Rampur",
+      "survey_no": "23"
+    }
+  },
+  {
+    "id": "hi4",
+    "language": "hi",
+    "text": "रामपुर में मेरी 4 एकड़ धान की फसल है. सर्वे नंबर 24. 4 जून 2025 को ओलों से फसल खराब हुई.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "hail/lodging",
+      "area_acres": 4,
+      "loss_date": "2025-06-04",
+      "village": "Rampur",
+      "survey_no": "24"
+    }
+  },
+  {
+    "id": "hi5",
+    "language": "hi",
+    "text": "सर्वे नंबर 25. 5 जून 2025 को बाढ़ से फसल खराब हुई. रामपुर में मेरी 5 एकड़ कपास की फसल है.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "flood",
+      "area_acres": 5,
+      "loss_date": "2025-06-05",
+      "village": "Rampur",
+      "survey_no": "25"
+    }
+  },
+  {
+    "id": "hi6",
+    "language": "hi",
+    "text": "6 जून 2025 को सूखे से फसल खराब हुई. रामपुर में मेरी 6 एकड़ मक्का की फसल है. सर्वे नंबर 26.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "drought",
+      "area_acres": 6,
+      "loss_date": "2025-06-06",
+      "village": "Rampur",
+      "survey_no": "26"
+    }
+  },
+  {
+    "id": "hi7",
+    "language": "hi",
+    "text": "रामपुर में मेरी 7 एकड़ धान की फसल है. सर्वे नंबर 27. 7 जून 2025 को कीटों से फसल खराब हुई.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "pest",
+      "area_acres": 7,
+      "loss_date": "2025-06-07",
+      "village": "Rampur",
+      "survey_no": "27"
+    }
+  },
+  {
+    "id": "hi8",
+    "language": "hi",
+    "text": "सर्वे नंबर 28. 8 जून 2025 को ओलों से फसल खराब हुई. रामपुर में मेरी 8 एकड़ कपास की फसल है.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "hail/lodging",
+      "area_acres": 8,
+      "loss_date": "2025-06-08",
+      "village": "Rampur",
+      "survey_no": "28"
+    }
+  },
+  {
+    "id": "hi9",
+    "language": "hi",
+    "text": "9 जून 2025 को बाढ़ से फसल खराब हुई. रामपुर में मेरी 9 एकड़ मक्का की फसल है. सर्वे नंबर 29.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "flood",
+      "area_acres": 9,
+      "loss_date": "2025-06-09",
+      "village": "Rampur",
+      "survey_no": "29"
+    }
+  },
+  {
+    "id": "hi10",
+    "language": "hi",
+    "text": "रामपुर में मेरी 10 एकड़ धान की फसल है. सर्वे नंबर 30. 10 जून 2025 को सूखे से फसल खराब हुई.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "drought",
+      "area_acres": 10,
+      "loss_date": "2025-06-10",
+      "village": "Rampur",
+      "survey_no": "30"
+    }
+  },
+  {
+    "id": "te1",
+    "language": "te",
+    "text": "రాంపూర్ గ్రామంలో నాకు 1 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 21. 2025 జూన్ 1న వరద వల్ల పంట నష్టం జరిగింది.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "flood",
+      "area_acres": 1,
+      "loss_date": "2025-06-01",
+      "village": "Rampur",
+      "survey_no": "21"
+    }
+  },
+  {
+    "id": "te2",
+    "language": "te",
+    "text": "సర్వే నంబర్ 22. 2025 జూన్ 2న కరువు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 2 ఎకరాల పత్తి పంట ఉంది.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "drought",
+      "area_acres": 2,
+      "loss_date": "2025-06-02",
+      "village": "Rampur",
+      "survey_no": "22"
+    }
+  },
+  {
+    "id": "te3",
+    "language": "te",
+    "text": "2025 జూన్ 3న పురుగులు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 3 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 23.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "pest",
+      "area_acres": 3,
+      "loss_date": "2025-06-03",
+      "village": "Rampur",
+      "survey_no": "23"
+    }
+  },
+  {
+    "id": "te4",
+    "language": "te",
+    "text": "రాంపూర్ గ్రామంలో నాకు 4 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 24. 2025 జూన్ 4న వడగళ్ళు వల్ల పంట నష్టం జరిగింది.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "hail/lodging",
+      "area_acres": 4,
+      "loss_date": "2025-06-04",
+      "village": "Rampur",
+      "survey_no": "24"
+    }
+  },
+  {
+    "id": "te5",
+    "language": "te",
+    "text": "సర్వే నంబర్ 25. 2025 జూన్ 5న వరద వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 5 ఎకరాల పత్తి పంట ఉంది.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "flood",
+      "area_acres": 5,
+      "loss_date": "2025-06-05",
+      "village": "Rampur",
+      "survey_no": "25"
+    }
+  },
+  {
+    "id": "te6",
+    "language": "te",
+    "text": "2025 జూన్ 6న కరువు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 6 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 26.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "drought",
+      "area_acres": 6,
+      "loss_date": "2025-06-06",
+      "village": "Rampur",
+      "survey_no": "26"
+    }
+  },
+  {
+    "id": "te7",
+    "language": "te",
+    "text": "రాంపూర్ గ్రామంలో నాకు 7 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 27. 2025 జూన్ 7న పురుగులు వల్ల పంట నష్టం జరిగింది.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "pest",
+      "area_acres": 7,
+      "loss_date": "2025-06-07",
+      "village": "Rampur",
+      "survey_no": "27"
+    }
+  },
+  {
+    "id": "te8",
+    "language": "te",
+    "text": "సర్వే నంబర్ 28. 2025 జూన్ 8న వడగళ్ళు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 8 ఎకరాల పత్తి పంట ఉంది.",
+    "expected": {
+      "crop": "cotton",
+      "damage_type": "hail/lodging",
+      "area_acres": 8,
+      "loss_date": "2025-06-08",
+      "village": "Rampur",
+      "survey_no": "28"
+    }
+  },
+  {
+    "id": "te9",
+    "language": "te",
+    "text": "2025 జూన్ 9న వరద వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 9 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 29.",
+    "expected": {
+      "crop": "maize",
+      "damage_type": "flood",
+      "area_acres": 9,
+      "loss_date": "2025-06-09",
+      "village": "Rampur",
+      "survey_no": "29"
+    }
+  },
+  {
+    "id": "te10",
+    "language": "te",
+    "text": "రాంపూర్ గ్రామంలో నాకు 10 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 30. 2025 జూన్ 10న కరువు వల్ల పంట నష్టం జరిగింది.",
+    "expected": {
+      "crop": "rice",
+      "damage_type": "drought",
+      "area_acres": 10,
+      "loss_date": "2025-06-10",
+      "village": "Rampur",
+      "survey_no": "30"
+    }
+  }
+]

@@ -11,7 +11,7 @@ def main() -> None:
     os.environ["DATABASE_PATH"] = str(root / "local.db")
     from app.seed import seed
     seed()
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, access_log=False)
 
 
 if __name__ == "__main__":
