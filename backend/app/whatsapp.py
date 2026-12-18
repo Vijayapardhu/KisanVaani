@@ -13,10 +13,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from twilio.request_validator import RequestValidator
 
-from .channel import SID, Channel, Incoming, download, identity, send
+from .accounts import chat_farmer
+from .channel import SID, Channel, Incoming, download, send
+from .chat import handle, link_account
 from .claims import record
 from .config import settings
-from .db import Claim, Contact, Conversation, Receipt, Reminder, Role, User, engine
+from .db import (
+    Claim,
+    Contact,
+    Conversation,
+    PhotoTarget,
+    Receipt,
+    Reminder,
+    User,
+    engine,
+)
 from .groq import Transcript, extract, transcribe
 from .messages import message
 from .packet import packet
@@ -95,11 +106,12 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
     reply = prompt
     pdf = None
     if isinstance(result, Claim):
+        previous = db.get(PhotoTarget, user.id)
+        if previous:
+            db.delete(previous)
         pdf = allocate(".pdf")
         packet(result, user.username, pdf)
-        reply = (
-            f"{result.id}\n{prompt}\n{cfg.public_base_url}/portal/?claim={result.id}"
-        )
+        reply = f"{result.id}\n{prompt}\nstatus {result.id}"
     audio_path = allocate(".mp3")
     speak(prompt, language, audio_path)
     db.add(Receipt(sid=incoming.sid))
@@ -116,19 +128,15 @@ def process(cfg: Channel, incoming: Incoming, ip: str) -> None:
         try:
             if db.get(Receipt, incoming.sid):
                 return
-            user = db.scalar(
-                select(User).where(
-                    User.phone == identity(incoming.sender), User.role == Role.farmer
-                )
-            )
-            if not user:
-                send(
-                    cfg,
-                    incoming.sender,
-                    body="Link your sandbox number to a demo farmer first.",
-                )
+            if not incoming.count and incoming.body.strip().lower().startswith(
+                "connect "
+            ):
+                link_account(db, cfg, incoming)
                 return
+            user = chat_farmer(db, incoming.sender)
             inbound(db, user, incoming.sender)
+            if handle(db, cfg, incoming, user):
+                return
             respond(cfg, incoming, ip, db, user)
         except Exception as exc:
             db.rollback()

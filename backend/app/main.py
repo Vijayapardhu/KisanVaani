@@ -7,8 +7,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
 
+from .accounts import limiter
+from .accounts import router as account_router
 from .auth import DB, Login, Token, issue, require
 from .config import settings
 from .db import Audit, Claim, Role, Status, User
@@ -19,6 +23,11 @@ from .tracking import router as tracking_router
 from .whatsapp import router
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.include_router(account_router)
 
 
 @app.middleware("http")
@@ -51,6 +60,7 @@ async def failure(request: Request, exc: Exception) -> JSONResponse:
 
 
 @app.post("/login")
+@limiter.limit("15/minute")
 def login(data: Login, request: Request, db: DB) -> Token:
     user = db.scalar(select(User).where(User.username == data.username))
     if not user or not bcrypt.checkpw(

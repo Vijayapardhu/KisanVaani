@@ -44,7 +44,7 @@ def packet(claim: Claim, farmer: str, path: Path) -> None:
         ("Date of intimation", notified.strftime("%d %b %Y, %H:%M IST")),
         ("Village", claim.village),
         ("Survey number", claim.survey_no),
-        ("Evidence", "0 photos received  /  3 required online"),
+        ("Evidence", "0 photos received  /  3 originals required"),
     ]
     for index, (title, value) in enumerate(rows):
         y = 641 - index * 53

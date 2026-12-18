@@ -142,3 +142,26 @@ class Reminder(Base):
     outcome: Mapped[str]
     sid: Mapped[str | None] = mapped_column(unique=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AccessCode(Base):
+    __tablename__ = "access_codes"
+    digest: Mapped[str] = mapped_column(primary_key=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    purpose: Mapped[str]
+    expires: Mapped[datetime]
+
+
+class ChatPhoto(Base):
+    __tablename__ = "chat_photos"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    digest: Mapped[str] = mapped_column(primary_key=True)
+    jpeg: Mapped[bytes]
+    received: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PhotoTarget(Base):
+    __tablename__ = "photo_targets"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"))
+    expires: Mapped[datetime]

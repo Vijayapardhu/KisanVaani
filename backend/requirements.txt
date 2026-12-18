@@ -19,3 +19,4 @@ torch==2.7.1+cpu
 torchvision==0.22.1+cpu
 APScheduler>=3.11,<4
 cryptography>=44
+slowapi>=0.1.9,<1

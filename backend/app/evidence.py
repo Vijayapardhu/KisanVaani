@@ -5,11 +5,21 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .auth import DB, require
-from .db import Claim, Evidence, Original, Role, Status, User, Verification
+from .db import (
+    ChatPhoto,
+    Claim,
+    Evidence,
+    Original,
+    PhotoTarget,
+    Role,
+    Status,
+    User,
+    Verification,
+)
 from .model import predict
 from .photos import Photo, near_duplicate, read_photo
 from .weather import Weather, lookup, mismatch
@@ -139,6 +149,8 @@ def save_batch(
             result_json=result.model_dump_json(),
         )
     )
+    db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
+    db.execute(delete(ChatPhoto).where(ChatPhoto.claim_id == claim.id))
     db.commit()
     return result
 
@@ -155,6 +167,10 @@ def upload(
     if not 3 <= len(photos) <= 6:
         raise HTTPException(422, "photoCount")
     batch = [read_photo(upload) for upload in photos]
+    return verify_batch(db, claim, batch)
+
+
+def verify_batch(db: Session, claim: Claim, batch: list[Photo]) -> Result:
     if len({sha256(p.original).digest() for p in batch}) != len(batch):
         raise HTTPException(422, "sameFile")
     weather = lookup(

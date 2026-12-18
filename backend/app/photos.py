@@ -38,10 +38,13 @@ def coordinate(
 
 
 def read_photo(upload: UploadFile) -> Photo:
-    data = upload.file.read(MAX_BYTES + 1)
+    return parse_photo(upload.file.read(MAX_BYTES + 1), upload.content_type)
+
+
+def parse_photo(data: bytes, content_type: str | None) -> Photo:
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "tooLarge")
-    if upload.content_type != "image/jpeg" or not data.startswith(b"\xff\xd8\xff"):
+    if content_type != "image/jpeg" or not data.startswith(b"\xff\xd8\xff"):
         raise HTTPException(415, "jpegOnly")
     try:
         with Image.open(BytesIO(data), formats=["JPEG"]) as source:

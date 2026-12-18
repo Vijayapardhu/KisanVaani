@@ -20,14 +20,89 @@ PROMPTS = {
     "village": ("Which village is the farm in?", "खेत किस गाँव में है?", "పొలం ఏ గ్రామంలో ఉంది?"),
     "survey_no": ("What is the survey number?", "सर्वे नंबर क्या है?", "సర్వే నంబర్ ఏమిటి?"),
     "complete": (
-        "Claim recorded. Upload three original photos on the website.",
-        "दावा दर्ज हुआ। वेबसाइट पर तीन मूल फ़ोटो अपलोड करें।",
-        "క్లెయిమ్ నమోదైంది. వెబ్‌సైట్‌లో మూడు అసలు ఫోటోలు అప్‌లోడ్ చేయండి.",
+        "Claim recorded. Send three original JPEGs here, one at a time. Choose Attach, then Document. Keep GPS and capture time.",
+        "दावा दर्ज हुआ। अटैच में दस्तावेज़ चुनकर GPS और समय वाली तीन मूल JPEG फ़ोटो एक-एक करके भेजें।",
+        "క్లెయిమ్ నమోదైంది. అటాచ్‌లో డాక్యుమెంట్ ఎంచుకొని GPS, సమయం ఉన్న మూడు అసలు JPEG ఫోటోలను ఒక్కొక్కటిగా పంపండి.",
     ),
     "invalid": (
-        "Send one voice note up to 8 MB. Upload photos only on the website.",
-        "8 एमबी तक का एक वॉइस नोट भेजें। फ़ोटो केवल वेबसाइट पर भेजें।",
-        "8 ఎంబీ లోపు ఒక వాయిస్ నోట్ పంపండి. ఫోటోలు వెబ్‌సైట్‌లో మాత్రమే పంపండి.",
+        "Send one voice note or original JPEG, up to 8 MB. Text help for instructions.",
+        "एक वॉइस नोट या मूल JPEG भेजें, अधिकतम 8 MB। मदद के लिए help लिखें।",
+        "ఒక వాయిస్ నోట్ లేదా అసలు JPEG పంపండి. గరిష్ఠం 8 MB. సహాయం కోసం help పంపండి.",
+    ),
+    "start": (
+        "Send a voice note about crop damage in English, Hindi or Telugu. Include crop, cause, date, acres, village and survey number. Send status to track or login for a private link.",
+        "फसल, कारण, तारीख, एकड़, गाँव और सर्वे नंबर का वॉइस नोट भेजें। स्थिति के लिए status या निजी लिंक के लिए login लिखें।",
+        "పంట, కారణం, తేదీ, ఎకరాలు, గ్రామం, సర్వే నంబర్ వాయిస్ నోట్‌లో చెప్పండి. స్థితికి status లేదా వ్యక్తిగత లింకుకు login పంపండి.",
+    ),
+    "privateLink": (
+        "Private sign-in link. Open once within 10 minutes. Do not share.",
+        "निजी प्रवेश लिंक। 10 मिनट में एक बार खोलें। साझा न करें।",
+        "వ్యక్తిగత ప్రవేశ లింక్. 10 నిమిషాల్లో ఒకసారి తెరవండి. ఎవరికీ పంపవద్దు.",
+    ),
+    "linked": (
+        "Account linked. Send a voice note to begin.",
+        "खाता जुड़ गया। वॉइस नोट भेजें।",
+        "ఖాతా జత అయింది. వాయిస్ నోట్ పంపండి.",
+    ),
+    "linkedElsewhere": (
+        "Already linked. Send login to access your chat claims.",
+        "खाता पहले से जुड़ा है। अपने दावे देखने के लिए login भेजें।",
+        "ఇప్పటికే జత అయింది. క్లెయిమ్‌ల కోసం login పంపండి.",
+    ),
+    "badCode": (
+        "Link expired. Reopen the portal to connect.",
+        "लिंक समाप्त। पोर्टल फिर खोलें।",
+        "లింక్ గడువు ముగిసింది. పోర్టల్ మళ్లీ తెరవండి.",
+    ),
+    "noPending": (
+        "No matching claim needs photos. Send status to check your claims.",
+        "फ़ोटो के लिए कोई मेल खाता दावा नहीं मिला। status भेजें।",
+        "ఫోటోలు అవసరమైన క్లెయిమ్ లేదు. status పంపండి.",
+    ),
+    "pickClaim": (
+        "Choose a claim first. Send photos followed by its ID, then send the pictures.",
+        "पहले photos और दावा संख्या भेजें। फिर फ़ोटो भेजें।",
+        "ముందు photos అని రాసి క్లెయిమ్ ఐడీ పంపండి. తరువాత ఫోటోలు పంపండి.",
+    ),
+    "needOriginal": (
+        "This file needs an original JPEG with GPS and capture time. Try Document or open the link and select all three originals.",
+        "GPS और समय वाली मूल JPEG चाहिए। दस्तावेज़ भेजें या लिंक पर तीनों मूल फ़ोटो चुनें।",
+        "GPS, సమయం ఉన్న అసలు JPEG అవసరం. డాక్యుమెంట్‌గా పంపండి లేదా లింక్‌లో మూడు ఫోటోలు ఎంచుకోండి.",
+    ),
+    "tooLarge": (
+        "Use JPEGs under 8 MB.",
+        "8 MB से छोटी JPEG भेजें।",
+        "8 MB కంటే చిన్న JPEG పంపండి.",
+    ),
+    "selected": (
+        "Claim selected for 30 minutes. Send original JPEGs one by one.",
+        "दावा 30 मिनट के लिए चुना गया। मूल JPEG एक-एक करके भेजें।",
+        "30 నిమిషాల పాటు ఈ క్లెయిమ్ ఎంచుకున్నారు. అసలు JPEGలు ఒక్కొక్కటిగా పంపండి.",
+    ),
+    "different": (
+        "You sent that file already. Send a different original.",
+        "यह फ़ोटो पहले ही मिली। दूसरी भेजें।",
+        "ఈ ఫోటో ఇప్పటికే వచ్చింది. ఇంకొకటి పంపండి.",
+    ),
+    "nextPhoto": (
+        "Photo saved. Send the next original.",
+        "फ़ोटो मिली। अगली भेजें।",
+        "ఫోటో అందింది. తదుపరి ఫోటో పంపండి.",
+    ),
+    "retryThird": (
+        "Weather unavailable. Please resend the third photo later.",
+        "मौसम उपलब्ध नहीं। तीसरी फ़ोटो बाद में फिर भेजें।",
+        "వాతావరణ సమాచారం రాలేదు. మూడవ ఫోటో తరువాత పంపండి.",
+    ),
+    "flag": (
+        "Photos received. Officer review needed.",
+        "फ़ोटो मिलीं। अधिकारी की समीक्षा ज़रूरी है।",
+        "ఫోటోలు అందాయి. అధికారి సమీక్ష అవసరం.",
+    ),
+    "pass": (
+        "Photo checks passed. Track your claim with the command below.",
+        "फ़ोटो की जाँच सफल रही। नीचे दिए संदेश से स्थिति देखें।",
+        "ఫోటోల తనిఖీ పూర్తయింది. కింది సందేశంతో స్థితి చూడండి.",
     ),
     "retry": (
         "Could not process your message. Please try again.",

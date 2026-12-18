@@ -45,12 +45,12 @@ def identity(sender: str) -> str:
     ).hexdigest()
 
 
-def download(cfg: Channel, note: Incoming) -> tuple[bytes, str]:
+def media_bytes(cfg: Channel, note: Incoming, allowed: set[str]) -> tuple[bytes, str]:
     prefix = f"https://api.twilio.com/2010-04-01/Accounts/{cfg.twilio_account_sid}/Messages/{note.sid}/Media/"
     mime = (note.mime or "").partition(";")[0]
     if (
         note.count != 1
-        or mime not in TYPES
+        or mime not in allowed
         or not note.url
         or not re.fullmatch(re.escape(prefix) + r"ME[0-9a-fA-F]{32}", note.url)
     ):
@@ -68,6 +68,11 @@ def download(cfg: Channel, note: Incoming) -> tuple[bytes, str]:
             if len(data) + len(block) > LIMIT:
                 raise ValueError("Media exceeds 8 MiB")
             data.extend(block)
+    return bytes(data), mime
+
+
+def download(cfg: Channel, note: Incoming) -> tuple[bytes, str]:
+    data, mime = media_bytes(cfg, note, set(TYPES))
     ext = TYPES[mime]
     valid = {
         "ogg": data.startswith(b"OggS") and b"OpusHead" in data[:128],

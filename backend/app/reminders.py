@@ -19,9 +19,9 @@ from .tracking import deadline
 
 log = logging.getLogger(__name__)
 PROMPTS = {
-    "en": "Upload three original photos before the 72-hour deadline.",
-    "hi": "72 घंटे की समय सीमा से पहले तीन मूल फ़ोटो अपलोड करें।",
-    "te": "72 గంటల గడువు ముగిసేలోపు మూడు అసలు ఫోటోలు అప్‌లోడ్ చేయండి.",
+    "en": "Send three original JPEGs as documents here before the 72-hour deadline.",
+    "hi": "72 घंटे की समय सीमा से पहले तीन मूल फ़ोटो दस्तावेज़ के रूप में भेजें।",
+    "te": "72 గంటల గడువు ముగిసేలోపు మూడు అసలు ఫోటోలు డాక్యుమెంట్‌గా పంపండి.",
 }
 
 
@@ -77,7 +77,7 @@ def deliver(db: Session, claim: Claim, attempt: Reminder, now: datetime) -> None
     prompt = (
         PROMPTS[contact.language] if contact.language else "\n".join(PROMPTS.values())
     )
-    body = f"{claim.id} · {prompt}\n{cfg.public_base_url}/portal/?claim={claim.id}"
+    body = f"{claim.id} · {prompt}\nhelp · status · login"
     attempt.sid = send(
         cfg, address, body=body, callback=cfg.public_base_url + "/webhook/reminder"
     )
