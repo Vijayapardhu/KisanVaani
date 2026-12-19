@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Bell, MapPin, WifiOff } from "lucide-react"
+import { Bell, MapPin, WifiOff, CalendarDays, Search } from "lucide-react"
+import { ArrowLeft, Files, RotateCw, ChevronRight } from "lucide-react"
 import { reason, request } from "./Tracking"
 import {
   VaaQueue,
@@ -43,7 +44,7 @@ export function Vaa({ api, token }: Props) {
     crop: "",
     date: "",
   })
-  const [tasks, showTasks]=useState(false)
+  const [tasks, showTasks] = useState(false)
   const [selected, setSelected] = useState("")
   const [reload, setReload] = useState(0)
   const [revision, setRevision] = useState(0)
@@ -202,6 +203,10 @@ export function Vaa({ api, token }: Props) {
 
   const unread = notifications.filter((item) => !item.read_at).length
   const counters = me?.counters || emptyCounters
+  const pages = [
+    ["queue", Files],
+    ["opTasks", MapPin],
+  ] as const
 
   async function toggleNotes() {
     const opening = !showNotes
@@ -231,120 +236,183 @@ export function Vaa({ api, token }: Props) {
     }
   }
 
+  function navigate(key: string) {
+    setSelected("")
+  }
+
+  const home = !selected
+  const totalClaims =
+    me?.counters.new +
+    me?.counters.pending +
+    me?.counters.returned +
+    me?.counters.forwarded
+
   return (
-    <div className="vaaApp">
-      <header className="vaaTop">
-        <div className="vaaTitle">
-          <h1>{t("vaaTitle")}</h1>
-          <p>
-            {me?.username}
-            {me?.villages.length ? (
-              <>
-                {" · "}
-                <MapPin size={14} />
-                {me.villages.map((village) => village.village).join(", ")}
-              </>
-            ) : (
-              " · " + t("vaaNoVillages")
-            )}
-          </p>
-        </div>
-        <div className="vaaTools">
-          <button className="fwVisitButton" onClick={()=>showTasks(!tasks)}>{t(tasks?"maoQueue":"opTasks")}</button>
-          {!online && (
-            <span className="vaaOfflinePill" role="status">
-              <WifiOff size={15} /> {t("offlineMode")}
-              {queueCount > 0 && ` · ${queueCount}`}
-            </span>
-          )}
-          {online && queueCount > 0 && (
-            <span className="vaaSyncPill" role="status">
-              {t("vaaQueueCount", { count: queueCount })}
-            </span>
-          )}
-          <button
-            type="button"
-            className="vaaBell"
-            aria-label={t("vaaNotifications")}
-            aria-expanded={showNotes}
-            onClick={() => void toggleNotes()}
-          >
-            <Bell size={20} />
-            {unread > 0 && <span className="vaaBadge">{unread}</span>}
-          </button>
-        </div>
-      </header>
-
-      {(error || notice) && (
-        <div className="vaaMessages">
-          {error && (
-            <p role="alert" className="vaaError">
-              {t(error)}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="vaaNotice">
-              {t(notice)}
-            </p>
-          )}
-        </div>
-      )}
-
-      {showNotes && (
-        <aside className="vaaNotesPanel">
-          <div className="vaaNotesHead">
-            <h2>{t("vaaNotifications")}</h2>
+    <div className="desk">
+      <aside>
+        <strong>{t("vaaTitle")}</strong>
+        <nav>
+          {pages.map(([key, Icon]) => (
             <button
-              type="button"
-              className="plain"
-              onClick={() => setShowNotes(false)}
+              key={key}
+              aria-pressed={home && key === "queue" || (!selected && key === "queue")}
+              onClick={() => navigate(key)}
             >
-              {t("close")}
+              <Icon size={19} />
+              {t(key)}
             </button>
+          ))}
+        </nav>
+        {online && queueCount > 0 && (
+          <div className="vaaSyncPill" role="status">
+            {t("vaaQueueCount", { count: queueCount })}
           </div>
-          {typeof Notification !== "undefined" &&
-            Notification.permission !== "granted" && (
+        )}
+      </aside>
+      <div className="deskBody portalScroll" key={selected || "queue"}>
+        {selected && (
+          <button className="plain" onClick={() => setSelected("")}>
+            <ArrowLeft size={16} /> {t("queue")}
+          </button>
+        )}
+        <div className="line">
+          <h1>{selected || t("queue")}</h1>
+          {!selected && (
+            <button className="plain" onClick={refresh}>
+              <RotateCw size={15} /> {t("refresh")}
+            </button>
+          )}
+        </div>
+        {error && <p role="alert">{t(error)}</p>}
+        {!selected && (
+          <>
+            <div className="metrics">
+              <button onClick={() => {}}>
+                <span>{t("all")}</span>
+                <b>{totalClaims}</b>
+              </button>
+              <button onClick={() => setFilters({ ...filters, state: "new" })}>
+                <span>{t("new")}</span>
+                <b>{me?.counters.new ?? 0}</b>
+              </button>
+              <button onClick={() => setFilters({ ...filters, state: "pending" })}>
+                <span>{t("pending")}</span>
+                <b>{me?.counters.pending ?? 0}</b>
+              </button>
+              <button onClick={() => setFilters({ ...filters, state: "returned" })}>
+                <span>{t("returned")}</span>
+                <b>{me?.counters.returned ?? 0}</b>
+              </button>
+              <button onClick={() => setFilters({ ...filters, state: "forwarded" })}>
+                <span>{t("forwarded")}</span>
+                <b>{me?.counters.forwarded ?? 0}</b>
+              </button>
+            </div>
+            <div className="filters">
+              <label className="vaaSearch">
+                <span>{t("vaaSearch")}</span>
+                <div>
+                  <Search size={17} />
+                  <input
+                    type="search"
+                    value={filters.q}
+                    onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+                    placeholder={t("vaaSearchHint")}
+                  />
+                </div>
+              </label>
+              <label>
+                <span>{t("villageName")}</span>
+                <select
+                  value={filters.village}
+                  onChange={(e) => setFilters({ ...filters, village: e.target.value })}
+                >
+                  <option value="">{t("allVillages")}</option>
+                  {me?.villages.map((village) => (
+                    <option key={village.village_key} value={village.village_key}>
+                      {village.village}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>{t("crop")}</span>
+                <input
+                  value={filters.crop}
+                  onChange={(e) => setFilters({ ...filters, crop: e.target.value })}
+                  placeholder={t("vaaCropHint")}
+                />
+              </label>
+              <label>
+                <span>{t("lossDate")}</span>
+                <input
+                  type="date"
+                  value={filters.date}
+                  onChange={(e) => setFilters({ ...filters, date: e.target.value })}
+                />
+              </label>
               <button
                 type="button"
-                className="vaaBtn secondary"
-                disabled={Notification.permission === "denied"}
-                onClick={() => void enableAlerts()}
+                className="plain vaaRefresh"
+                onClick={refresh}
+                disabled={loading}
               >
-                {Notification.permission === "denied"
-                  ? t("alertsBlocked")
-                  : t("enableAlerts")}
+                <RotateCw size={16} className={loading ? "spin" : ""} />
+                {t("refresh")}
               </button>
-            )}
-          {!notifications.length && (
-            <p className="vaaEmpty">{t("noNotifications")}</p>
-          )}
-          <ul className="vaaNotesList">
-            {notifications.map((item) => (
-              <li key={item.id} className={item.read_at ? "" : "unread"}>
+            </div>
+            <p className="vaaShown">
+              {t("vaaShown", { count: items.length, total })}
+            </p>
+            <div className="claimTable">
+              <div className="caseRow">
+                <span>{t("queue")}</span>
+                <span>{t("farmer")}</span>
+                <span>{t("crop")}</span>
+                <span>{t("lossDate")}</span>
+                <span>{t("evidence")}</span>
+                <span>{t("status")}</span>
+              </div>
+              {items.map((row) => (
                 <button
-                  type="button"
-                  onClick={() => {
-                    showTasks(item.kind==="field_task")
-                    if (item.claim_id) setSelected(item.claim_id)
-                    setShowNotes(false)
-                  }}
+                  className={
+                    "caseRow" +
+                    (row.overdue ? " isOverdue" : "") +
+                    " bucket-" +
+                    row.vaa_state
+                  }
+                  key={row.id}
+                  onClick={() => setSelected(row.id)}
                 >
-                  <b>
-                    {t("vaaNotif_" + item.kind, { defaultValue: item.kind })}
-                  </b>
+                  <strong>{row.id}</strong>
                   <span>
-                    {item.claim_id ? item.claim_id + " · " : ""}
-                    {istTime(item.created_at)}
+                    {row.farmer_name || t("notShared")}
+                    <small>
+                      <MapPin size={13} /> {row.village} · {t("survey")}{" "}
+                      {row.survey_no}
+                    </small>
                   </span>
+                  <span>
+                    {row.crop} · {t(row.damage_type)}
+                    <small>
+                      <CalendarDays size={13} /> {t("lossDate")} {row.loss_date} ·{" "}
+                      {row.photo_count}/3 {t("photosShort")}
+                    </small>
+                  </span>
+                  <span className={row.overdue || row.outcome === "flag" ? "warning" : ""}>
+                    {t(row.overdue ? "overdue" : "pending")}
+                  </span>
+                  <span className={"chip " + row.vaa_state}>
+                    {t("vaaState_" + row.vaa_state)}
+                  </span>
+                  <ChevronRight size={16} />
                 </button>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
-
-      <main className="vaaBody portalScroll" tabIndex={0}>
-        {tasks ? <FieldWork s={{api,token}} vaa open={id=>{showTasks(false);setSelected(id)}}/> : selected ? (
+              ))}
+              {!items.length && !error && <p>{t("noCases")}</p>}
+            </div>
+          </>
+        )}
+        {selected && (
           <VaaDetail
             key={selected}
             api={api}
@@ -357,26 +425,11 @@ export function Vaa({ api, token }: Props) {
               refresh()
             }}
           />
-        ) : (
-          <VaaQueue
-            me={
-              me || {
-                id: 0,
-                username: "",
-                villages: [],
-                counters,
-              }
-            }
-            items={items}
-            total={total}
-            filters={filters}
-            setFilters={setFilters}
-            loading={loading}
-            refresh={refresh}
-            onSelect={(id) => setSelected(id)}
-          />
         )}
-      </main>
+        {!selected && tasks && (
+          <FieldWork s={{ api, token }} vaa open={id => { setSelected("") }} />
+        )}
+      </div>
     </div>
   )
 }

@@ -4,8 +4,7 @@ import { Tractor, Route, CircleAlert, Bell, ChartColumn, ClipboardCheck, Files, 
 import { IntensityMap } from "./MaoMap"
 import "./maoDashboard.css"
 
-const pages = {
-  overview: ["mdOverview", LayoutDashboard], map: ["mdMap", MapPinned],
+export const pages = {  overview: ["mdOverview", LayoutDashboard], map: ["mdMap", MapPinned],
   register: ["mdRegister", Files], queue: ["maoQueue", ClipboardCheck],
   staff: ["opStaff", Users], farmers: ["opFarmers", Tractor], visits: ["opTasks", Route],
   workload: ["maoWorkload", ChartColumn], alerts:["opAlerts",CircleAlert], notifications: ["maoNotifications", Bell],

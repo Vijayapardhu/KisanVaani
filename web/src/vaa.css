@@ -1,4 +1,115 @@
-/* VAA field verification panel: mobile-first, full-height workspace. */
+/* VAA field verification panel: desk layout like officer dashboard */
+.portal.vaaPortal .desk {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
+.portal.vaaPortal .desk aside {
+  background: #103e32;
+  color: #fff;
+  padding: 2rem 1rem;
+  position: sticky;
+  top: 0;
+  border-radius: 0;
+}
+
+.portal.vaaPortal .desk aside strong {
+  display: block;
+  padding: 0 0.5rem 1.6rem;
+  font-size: 1.1rem;
+}
+
+.portal.vaaPortal .desk aside nav {
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+
+.portal.vaaPortal .desk aside nav button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  background: #28644f;
+  color: white;
+  padding: 0.9rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.94rem;
+  border: 0;
+}
+
+.portal.vaaPortal .desk aside nav button[aria-pressed="false"] {
+  border: 0;
+  color: #d8eade;
+  background: transparent;
+}
+
+.portal.vaaPortal .desk aside nav button:hover {
+  background: #245543;
+}
+
+.portal.vaaPortal .desk aside svg {
+  flex: none;
+}
+
+.portal.vaaPortal .deskBody {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 2rem);
+}
+
+.portal.vaaPortal .deskBody > .line {
+  margin-bottom: 1.2rem;
+}
+
+.portal.vaaPortal .desk h1 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+
+.portal.vaaPortal .desk h3 {
+  margin: 0.4rem 0;
+  font-size: 1.08rem;
+}
+
+.portal.vaaPortal .desk .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.portal.vaaPortal .desk .metrics button {
+  background: white;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 0;
+  font-weight: 500;
+  color: inherit;
+  text-align: left;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.portal.vaaPortal .desk .metrics b {
+  display: block;
+  font-size: 2.1rem;
+  line-height: 1.2;
+  margin-top: 0.7rem;
+}
+
+.portal.vaaPortal .desk .metrics button:first-child {
+  background: #116849;
+  color: white;
+}
+
+.portal.vaaPortal .desk .metrics button:hover {
+  border-color: #409574;
+  box-shadow: 0 3px 10px #134a3320;
+}
+
+/* Original VAA styles below */
 .portal.vaaPortal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -824,12 +935,12 @@
   border-radius: 2px;
 }
 .lgVillage {
-  background: #cfe3d580;
-  border: 1.5px dashed #2e6f54;
+  background: #ffcc8380;
+  border: 1.5px solid #273e49;
 }
 .lgParcel {
-  background: #f3cf7a66;
-  border: 1.5px solid #a86a0c;
+  background: #ff763d66;
+  border: 1.5px solid #8b371c;
 }
 .lgRecorded {
   background: transparent;
@@ -1144,3 +1255,7 @@
     animation: none;
   }
 }
+
+.vaaMapScope {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:.85rem}
+.vaaMapScope button {padding:6px 10px;background:white;color:#165d47;border:1px solid #cadbd2;cursor:pointer}
+.vaaMapScope button[aria-pressed=true] {background:#165d47;color:white}

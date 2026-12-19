@@ -2,6 +2,8 @@ import React from "react"
 import { useTranslation } from "react-i18next"
 
 export type GeoPolygon = {
+  demo?: boolean
+  geometry?: GeoPolygon
   type: string
   coordinates: unknown
 }
@@ -18,16 +20,19 @@ type Props = {
   parcel?: GeoPolygon | null
   recorded?: GeoPolygon | null
   photos: MapPhoto[]
+  name: string
+  survey: string
   compact?: boolean
 }
 
 type XY = { x: number; y: number }
 
 function ringsOf(geometry: GeoPolygon | null | undefined): number[][][] {
-  if (!geometry || geometry.type !== "Polygon") return []
+  if (geometry?.type === "Feature") return ringsOf(geometry.geometry)
+  if (!geometry || !["Polygon","MultiPolygon"].includes(geometry.type)) return []
   const rings = geometry.coordinates
   if (!Array.isArray(rings)) return []
-  return rings.filter(
+  return (geometry.type === "MultiPolygon" ? rings.flat() : rings).filter(
     (ring): ring is number[][] =>
       Array.isArray(ring) &&
       ring.every(
@@ -75,15 +80,18 @@ function project(points: { lat: number; lon: number }[]) {
   }
 }
 
-function MapView({ village, parcel, recorded, photos, compact }: Props) {
+function MapView({ village, parcel, recorded, photos, compact, name, survey }: Props) {
   const { t } = useTranslation()
   const polygonSets = {
     village: ringsOf(village),
     parcel: ringsOf(parcel),
     recorded: ringsOf(recorded),
   }
+  const [wide, setWide] = React.useState(photos.length > 0)
+  const hasSite = !!(polygonSets.parcel.length || polygonSets.recorded.length)
+  const focus = hasSite && !wide
   const polygonPoints: { lat: number; lon: number }[] = []
-  for (const rings of Object.values(polygonSets)) {
+  for (const rings of focus ? [polygonSets.parcel, polygonSets.recorded] : Object.values(polygonSets)) {
     for (const ring of rings) {
       for (const pair of ring) {
         polygonPoints.push({ lon: pair[0], lat: pair[1] })
@@ -92,7 +100,7 @@ function MapView({ village, parcel, recorded, photos, compact }: Props) {
   }
   const all = [
     ...polygonPoints,
-    ...photos.map((photo) => ({ lat: photo.latitude, lon: photo.longitude })),
+    ...(focus ? [] : photos.map((photo) => ({ lat: photo.latitude, lon: photo.longitude }))),
   ]
   if (!all.length)
     return <p className="vaaEmpty">{t("noMapData")}</p>
@@ -119,29 +127,38 @@ function MapView({ village, parcel, recorded, photos, compact }: Props) {
             .join(" ") + " Z",
       )
       .join(" ")
+  const site = polygonSets.parcel[0] || polygonSets.recorded[0]
+  const anchor = site?.length ? mapOrigin(site[0][1],site[0][0]) : null
   const villagePath = pathForRings(polygonSets.village)
   const parcelPath = pathForRings(polygonSets.parcel)
   const recordedPath = pathForRings(polygonSets.recorded)
   return (
     <div className={"vaaMap" + (compact ? " compact" : "")}>
+      <div className="vaaMapScope">
+        <strong>{name} · {t("survey")} {survey}</strong>
+        {hasSite && <div>
+          <button type="button" aria-pressed={focus} onClick={()=>setWide(false)}>{t("atlasSite")}</button>
+          <button type="button" aria-pressed={wide} onClick={()=>setWide(true)}>{t("mdFit")}</button>
+        </div>}
+      </div>
       <svg viewBox="0 0 360 250" role="img" aria-label={t("photosMap")}>
-        <rect x="0" y="0" width="360" height="250" rx="12" fill="#eef4ec" />
+        <rect x="0" y="0" width="360" height="250" rx="12" fill="#f9f8f1" />
         {villagePath && (
           <path
             d={villagePath}
-            fill="#cfe3d5"
+            fillRule="evenodd" fill="#ffcc83"
             fillOpacity="0.35"
-            stroke="#2e6f54"
+            stroke="#273e49"
             strokeWidth="2"
-            strokeDasharray="7 4"
+
           />
         )}
         {parcelPath && (
           <path
             d={parcelPath}
-            fill="#f3cf7a"
+            fillRule="evenodd" fill="#ff763d"
             fillOpacity="0.35"
-            stroke="#a86a0c"
+            stroke="#8b371c"
             strokeWidth="2"
           />
         )}
@@ -153,6 +170,9 @@ function MapView({ village, parcel, recorded, photos, compact }: Props) {
             strokeWidth="2.4"
             strokeDasharray="3 3"
           />
+        )}
+        {wide && anchor && (
+          <circle cx={anchor.x} cy={anchor.y} r="4" fill="#eb5743" stroke="#432d24" />
         )}
         {photos.map((photo, index) => {
           const p = mapOrigin(photo.latitude, photo.longitude)
@@ -181,6 +201,7 @@ function MapView({ village, parcel, recorded, photos, compact }: Props) {
           )
         })}
       </svg>
+      {(village?.demo || parcel?.demo) && <small>{t("atlasDemo")}</small>}
       <div className="vaaMapLegend">
         {villagePath && <span><i className="lgVillage" />{t("villageBoundary")}</span>}
         {parcelPath && <span><i className="lgParcel" />{t("parcelPolygon")}</span>}
