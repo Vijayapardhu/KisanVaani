@@ -88,6 +88,7 @@ class User(Base):
     org_id: Mapped[str | None]
     scope_type: Mapped[str | None]  # e.g. "mandal"
     scope_codes: Mapped[str | None]  # JSON array of LGD codes
+    notification_preferences: Mapped[str | None] = mapped_column(default=None)  # JSON: sms_opt_in, whatsapp_opt_in
     active: Mapped[bool] = mapped_column(default=True, server_default="1")
 
 
@@ -673,6 +674,7 @@ def migrate() -> None:
             "org_id": "VARCHAR",
             "scope_type": "VARCHAR",
             "scope_codes": "VARCHAR",
+            "notification_preferences": "VARCHAR",
             "active": "BOOLEAN NOT NULL DEFAULT 1",
         },
         "claims": {

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from .limits import limiter
 from .accounts import router as account_router
@@ -36,7 +36,7 @@ from .tracking import router as tracking_router
 from .vaa import router as vaa_router
 from .whatsapp import router
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, docs_url="/docs", redoc_url="/redoc", openapi_url="/openapi.json")
 
 
 app.state.limiter = limiter
@@ -98,6 +98,17 @@ def login(data: Login, request: Request, db: DB) -> Token:
     )
     db.commit()
     return issue(user, scopes_for(db, user))
+
+
+@app.get("/health")
+def health(db: DB):
+    """Health check: database connectivity and basic status."""
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "ok"
+    except Exception:
+        db_status = "error"
+    return {"status": "ok" if db_status == "ok" else "degraded", "database": db_status}
 
 
 @app.get("/claims")

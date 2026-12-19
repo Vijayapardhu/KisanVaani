@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KisanVaani — Mandi Price Test</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 20px; background: #f5f7fa; color: #1a1a1a; }
+  .container { max-width: 700px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .card { background: white; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  label { display: block; font-size: 0.85rem; color: #555; margin-bottom: 4px; font-weight: 600; }
+  select, input[type="text"] { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; margin-bottom: 10px; }
+  button { background: #0d6efd; color: white; border: none; padding: 9px 16px; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-right: 6px; margin-bottom: 6px; }
+  button:hover { background: #0b5ed7; }
+  button.secondary { background: #6c757d; }
+  button.secondary:hover { background: #5c636a; }
+  button.danger { background: #dc3545; }
+  button.danger:hover { background: #bb2d3b; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .col { flex: 1 1 140px; }
+  .result { margin-top: 10px; padding: 10px; border-radius: 6px; background: #eef4ff; border: 1px solid #cfe2ff; }
+  .result.error { background: #fdecea; border-color: #f5c2c7; color: #842029; }
+  .result.ok { background: #e7f4e8; border-color: #b7e4bc; color: #1b5e20; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #ddd; font-size: 0.95rem; }
+  th { background: #f2f4f8; color: #444; }
+  tr:hover { background: #f9fafb; }
+  .muted { color: #666; font-size: 0.9rem; }
+  #status { font-weight: 600; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>KisanVaani — Mandi Price Test</h1>
+  <p class="muted">Backend: <span id="apiBase">http://127.0.0.1:8000</span> &nbsp;|&nbsp; <span id="health" class="muted">checking…</span></p>
+
+  <div class="card">
+    <h2>1. Latest price</h2>
+    <div class="row">
+      <div class="col">
+        <label>Commodity</label>
+        <select id="commodity"><option>Loading…</option></select>
+      </div>
+      <div class="col">
+        <label>State</label>
+        <select id="state">
+          <option value="36">Telangana (36)</option>
+          <option value="28">Andhra Pradesh (28)</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>District code (optional)</label>
+        <input type="text" id="district" placeholder="e.g. 511">
+      </div>
+      <div class="col">
+        <label>Market code (optional)</label>
+        <input type="text" id="market" placeholder="e.g. 12345">
+      </div>
+    </div>
+    <div class="row">
+      <button onclick="loadCommodities()">Refresh commodities</button>
+      <button onclick="getLatest()">Get latest price</button>
+      <button class="secondary" onclick="getPrices()">All prices (table)</button>
+    </div>
+    <div id="latestResult" class="result"></div>
+    <div id="pricesTable"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Actions</h2>
+    <div class="row">
+      <button class="danger" onclick="refreshPrices()">Refresh prices from e-NAM</button>
+      <button class="secondary" onclick="checkHealth()">Health check</button>
+    </div>
+    <div id="actionResult" class="result"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Raw JSON</h2>
+    <pre id="rawJson" style="background:#f8f9fa;padding:10px;border-radius:6px;font-size:0.85rem;overflow:auto;max-height:300px;"></pre>
+  </div>
+
+  <p id="status" class="muted">Ready.</p>
+</div>
+
+<script>
+const BASE = document.getElementById('apiBase').textContent.trim();
+
+async function api(path, opts = {}) {
+  const res = await fetch(BASE + path, opts);
+  let data;
+  try { data = await res.json(); } catch { data = { status: res.status, text: await res.text() }; }
+  if (!res.ok) throw new Error(JSON.stringify(data));
+  return data;
+}
+
+function show(elId, html, error = false) {
+  const el = document.getElementById(elId);
+  el.innerHTML = html;
+  el.className = 'result' + (error ? ' error' : '');
+}
+
+async function checkHealth() {
+  try {
+    const h = await api('/health/prices');
+    document.getElementById('health').textContent = `Health: ${h.status} (${h.record_count} records, newest ${h.newest_fetched_at})`;
+    document.getElementById('health').className = h.status === 'ok' ? 'muted ok' : 'muted error';
+    show('actionResult', `<b>Health:</b> ${h.status}<br/>Records: ${h.record_count}<br/>Newest: ${h.newest_fetched_at}<br/>Stale: ${h.stale}`, h.status !== 'ok');
+  } catch (e) {
+    document.getElementById('health').textContent = 'Health: unreachable';
+    document.getElementById('health').className = 'muted error';
+    show('actionResult', 'Health check failed: ' + e.message, true);
+  }
+}
+
+async function loadCommodities() {
+  try {
+    const data = await api('/api/prices/commodities?state=36');
+    const sel = document.getElementById('commodity');
+    sel.innerHTML = '';
+    data.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.internal_id;
+      o.textContent = `${c.name} (${c.internal_id})`;
+      sel.appendChild(o);
+    });
+    show('rawJson', JSON.stringify(data, null, 2));
+    document.getElementById('status').textContent = `Loaded ${data.length} commodities.`;
+  } catch (e) {
+    show('rawJson', 'Error loading commodities: ' + e.message, true);
+  }
+}
+
+async function getLatest() {
+  const commodity = document.getElementById('commodity').value;
+  const state = document.getElementById('state').value;
+  const district = document.getElementById('district').value || undefined;
+  const market = document.getElementById('market').value || undefined;
+  try {
+    const qs = new URLSearchParams({ commodity, state });
+    if (district) qs.set('district', district);
+    if (market) qs.set('market', market);
+    const row = await api('/api/prices/latest?' + qs.toString());
+    if (!row) {
+      show('latestResult', 'No price found for this commodity/state.', true);
+      return;
+    }
+    show('latestResult', `
+      <b>${row.commodity_id}</b> in state <b>${row.state_code}</b><br/>
+      Market: ${row.market_name || '—'} (${row.market_code || '—'})<br/>
+      Modal: ₹${row.modal_price ?? '—'} | Min: ₹${row.min_price ?? '—'} | Max: ₹${row.max_price ?? '—'}<br/>
+      Date: ${row.price_date} &nbsp; Source: <b>${row.source}</b> &nbsp; Fetched: ${row.fetched_at}
+    `);
+    document.getElementById('status').textContent = 'Latest price loaded.';
+  } catch (e) {
+    show('latestResult', 'Error: ' + e.message, true);
+  }
+}
+
+async function getPrices() {
+  const commodity = document.getElementById('commodity').value;
+  const state = document.getElementById('state').value;
+  try {
+    const qs = new URLSearchParams({ commodity, state });
+    const rows = await api('/api/prices?' + qs.toString());
+    if (!rows.length) {
+      document.getElementById('pricesTable').innerHTML = '<p class="muted">No prices found.</p>';
+      return;
+    }
+    let html = '<table><thead><tr><th>Commodity</th><th>State</th><th>District</th><th>Market</th><th>Modal</th><th>Min</th><th>Max</th><th>Date</th><th>Source</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      html += `<tr><td>${r.commodity_id}</td><td>${r.state_code}</td><td>${r.district_code||'—'}</td><td>${r.market_name||'—'}</td><td>₹${r.modal_price??'—'}</td><td>₹${r.min_price??'—'}</td><td>₹${r.max_price??'—'}</td><td>${r.price_date}</td><td>${r.source}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('pricesTable').innerHTML = html;
+    show('rawJson', JSON.stringify(rows, null, 2));
+    document.getElementById('status').textContent = `Loaded ${rows.length} price rows.`;
+  } catch (e) {
+    document.getElementById('pricesTable').innerHTML = '<p class="error">Error: ' + e.message + '</p>';
+  }
+}
+
+async function refreshPrices() {
+  try {
+    show('actionResult', 'Fetching from e-NAM… please wait.', false);
+    const data = await api('/api/prices/refresh', { method: 'POST' });
+    show('actionResult', `Refresh complete: e-NAM stored ${data.enam || 0}, Agmarknet stored ${data.agmarknet || 0}.`, false);
+    document.getElementById('status').textContent = 'Prices refreshed.';
+  } catch (e) {
+    show('actionResult', 'Refresh failed: ' + e.message, true);
+  }
+}
+
+// Init
+checkHealth();
+loadCommodities();
+</script>
+</body>
+</html>
