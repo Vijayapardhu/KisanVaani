@@ -14,6 +14,7 @@ def isolated_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None
         env.setenv("DATABASE_PATH", str(tmp_path_factory.mktemp("db") / "test.db"))
         env.setenv("WEB_ORIGIN", "http://localhost:5173")
         env.setenv("JWT_SECRET", token_urlsafe(32))
+        env.setenv("REFRESH_TOKEN_SECRET", token_urlsafe(32))
         for role in ("farmer", "officer", "admin", "vaa", "mao"):
             env.setenv(role.upper() + "_PASSWORD", token_urlsafe(24))
         yield

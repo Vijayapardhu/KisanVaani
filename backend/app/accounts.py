@@ -11,7 +11,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .limits import limiter
-from .auth import DB, Login, Token, issue
+from .auth import (
+    DB,
+    Login,
+    Token,
+    issue,
+    create_session,
+    revoke_all_sessions,
+    decode_refresh_token,
+    update_last_activity,
+)
 from .channel import (
     Channel,
     identity,
@@ -19,7 +28,7 @@ from .channel import (
     telegram_link_ready,
     whatsapp_ready,
 )
-from .db import AccessCode, Contact, Role, User
+from .db import AccessCode, Contact, Role, User, UserSession
 from .evidence import Farmer
 from .tracking import audit
 
@@ -44,6 +53,11 @@ class Exchange(BaseModel):
     code: str = Field(pattern=r"^[a-f0-9]{48}$")
 
 
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    refresh_token: str = Field(min_length=1)
+
+
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
 def register(request: Request, data: Registration, db: DB) -> Token:
@@ -59,8 +73,12 @@ def register(request: Request, data: Registration, db: DB) -> Token:
         raise HTTPException(409, "usernameTaken") from err
     audit(db, user, request, "register", str(user.id))
     audit(db, user, request, "login", str(user.id))
+    tokens = issue(user)
+    create_session(
+        db, user, tokens.refresh_token, request.client.host if request.client else None, None
+    )
     db.commit()
-    return issue(user)
+    return tokens
 
 
 def grant(db: Session, user: User, purpose: str) -> str:
@@ -104,8 +122,12 @@ def exchange(request: Request, data: Exchange, db: DB) -> Token:
     if not user.phone:
         raise HTTPException(401, "expiredLink")
     audit(db, user, request, "login", str(user.id))
+    tokens = issue(user)
+    create_session(
+        db, user, tokens.refresh_token, request.client.host if request.client else None, None
+    )
     db.commit()
-    return issue(user)
+    return tokens
 
 
 def chat_url(cfg: Channel, text: str) -> str:
@@ -256,6 +278,7 @@ def resume(request: Request, response: Response, db: DB):
     user = db.get(User, entry.farmer_id)
     if not user or user.role != Role.farmer:
         raise HTTPException(401, "Invalid session")
+    update_last_activity(db, user)
     contact = db.get(Contact, user.id)
     response.headers["Cache-Control"] = "no-store"
     return {
@@ -267,7 +290,42 @@ def resume(request: Request, response: Response, db: DB):
 
 @router.post("/auth/logout")
 def logout(request: Request, response: Response, db: DB):
+    digest = browser_digest(request)
+    entry = db.get(AccessCode, digest)
+    if entry and entry.purpose == "browser":
+        revoke_all_sessions(db, entry.farmer_id)
     forget(request, db)
     db.commit()
     response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax")
     return {"logged_out": True}
+
+
+@router.post("/auth/refresh")
+@limiter.limit("30/minute")
+def refresh(
+    request: Request, data: RefreshRequest, db: DB
+) -> Token:
+    payload = decode_refresh_token(data.refresh_token)
+    user_id = int(payload["sub"])
+    user = db.get(User, user_id)
+    if not user or not user.active:
+        raise HTTPException(401, "Unknown account")
+    # Revoke the old refresh token's session
+    token_hash = sha256(data.refresh_token.encode()).hexdigest()
+    session_row = db.scalar(
+        select(UserSession).where(
+            UserSession.token_hash == token_hash,
+            UserSession.user_id == user_id,
+            UserSession.revoked.is_(False),
+        )
+    )
+    if not session_row:
+        raise HTTPException(401, "Refresh token revoked or invalid")
+    session_row.revoked = True
+    # Create a new session and issue new tokens
+    tokens = issue(user)
+    create_session(
+        db, user, tokens.refresh_token, request.client.host if request.client else None, None
+    )
+    db.commit()
+    return tokens

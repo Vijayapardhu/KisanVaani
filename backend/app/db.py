@@ -87,6 +87,23 @@ class User(Base):
     scope_type: Mapped[str | None]  # e.g. "mandal"
     scope_codes: Mapped[str | None]  # JSON array of LGD codes
     active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    last_activity: Mapped[datetime | None] = mapped_column(
+        server_default=func.now()
+    )
+
+
+class UserSession(Base):
+    """Tracks active user sessions for concurrent session management and idle timeout."""
+    __tablename__ = "user_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(index=True)  # SHA-256 of refresh token
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    last_activity: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    ip: Mapped[str | None]
+    user_agent: Mapped[str | None]
+    revoked: Mapped[bool] = mapped_column(default=False, server_default="0")
 
 
 class Claim(Base):
@@ -596,6 +613,7 @@ def migrate() -> None:
             "scope_type": "VARCHAR",
             "scope_codes": "VARCHAR",
             "active": "BOOLEAN NOT NULL DEFAULT 1",
+            "last_activity": "DATETIME",
         },
         "claims": {
             "village_lgd": "VARCHAR",
