@@ -1,0 +1,992 @@
+{
+  "cards": {
+    "kisan": {
+      "title": [
+        "PM-KISAN",
+        "पीएम-किसान",
+        "పీఎం కిసాన్"
+      ],
+      "benefits": [
+        "Eligible families receive ₹6,000 a year in three ₹2,000 instalments, paid into their bank account.",
+        "पात्र परिवारों के बैंक खाते में सालाना ₹6,000 आते हैं, ₹2,000 की तीन किस्तों में।",
+        "అర్హత ఉన్న కుటుంబాలకు ఏడాదికి ₹6,000 మూడు విడతల్లో ఒక్కోసారి ₹2,000 చొప్పున బ్యాంకు ఖాతాలో జమ అవుతాయి."
+      ],
+      "who": [
+        "Families with cultivable land in their name, subject to exclusions. Institutional holders, income-tax payers and certain officials and professionals are excluded.",
+        "परिवार के नाम खेती योग्य जमीन हो। संस्थागत भूधारक, आयकरदाता और कुछ सरकारी पदों व पेशों से जुड़े लोग पात्र नहीं हैं। अन्य शर्तें भी लागू हैं।",
+        "కుటుంబం పేరున సాగు భూమి ఉండాలి. సంస్థలు, ఆదాయపు పన్ను చెల్లించేవారు, కొన్ని పదవులు లేదా వృత్తుల్లో ఉన్నవారికి వర్తించదు. ఇతర మినహాయింపులూ ఉన్నాయి."
+      ],
+      "docs": [
+        "Keep Aadhaar, mobile number, bank passbook and land records ready. e-KYC is mandatory.",
+        "आधार, मोबाइल नंबर, बैंक पासबुक और जमीन के कागज़ तैयार रखें। ई-केवाईसी ज़रूरी है।",
+        "ఆధార్, మొబైల్ నంబర్, బ్యాంకు పాస్‌బుక్, భూమి రికార్డులు సిద్ధం చేసుకోండి. ఈ-కేవైసీ తప్పనిసరి."
+      ],
+      "apply": [
+        "Choose New Farmer Registration in Farmers Corner on PM-KISAN or visit a Common Service Centre. Complete e-KYC and check Know Your Status.",
+        "पीएम-किसान के Farmers Corner में New Farmer Registration चुनें या जन सेवा केंद्र जाएँ। ई-केवाईसी पूरी करके Know Your Status में स्थिति देखें।",
+        "పీఎం కిసాన్‌లో Farmers Corner → New Farmer Registration ఎంచుకోండి లేదా సమీప సేవా కేంద్రానికి వెళ్లండి. ఈ-కేవైసీ పూర్తి చేసి Know Your Statusలో చూడండి."
+      ]
+    },
+    "crop": {
+      "title": [
+        "PMFBY · Crop insurance",
+        "पीएमएफबीवाई · फसल बीमा",
+        "పీఎంఎఫ్‌బీవై · పంట బీమా"
+      ],
+      "benefits": [
+        "Insurance for specified crop losses during the covered season. The payout depends on the notified risks, insured amount and assessment.",
+        "बीमित मौसम में तय जोखिमों से फसल नुकसान का बीमा। भुगतान जोखिम, बीमित राशि और नुकसान के आकलन पर निर्भर है।",
+        "బీమా ఉన్న సీజన్‌లో పేర్కొన్న కారణాలతో పంట నష్టానికి రక్షణ. పరిహారం బీమా మొత్తం, ప్రమాదం, నష్టం అంచనాపై ఆధారపడుతుంది."
+      ],
+      "who": [
+        "Check that your state participates and your area, crop and season are notified. Tenants and sharecroppers need accepted cultivation proof.",
+        "राज्य में योजना लागू हो और आपका क्षेत्र, फसल व मौसम अधिसूचित हों। पट्टेदार और बटाईदार खेती का मान्य प्रमाण रखें।",
+        "మీ రాష్ట్రంలో పథకం అమల్లో ఉండి మీ ప్రాంతం, పంట, సీజన్ జాబితాలో ఉండాలి. కౌలు, భాగస్వామ్య రైతులకు ఆమోదించిన సాగు రుజువు అవసరం."
+      ],
+      "docs": [
+        "Aadhaar, bank passbook, land or tenancy proof and sowing certificate or permitted declaration. State rules may require additional proof.",
+        "आधार, बैंक पासबुक, जमीन या पट्टे का प्रमाण और बुवाई प्रमाणपत्र या मान्य घोषणा। राज्य अतिरिक्त प्रमाण माँग सकता है।",
+        "ఆధార్, బ్యాంకు పాస్‌బుక్, భూమి లేదా కౌలు పత్రం, విత్తినట్లు ధ్రువపత్రం లేదా అనుమతించిన ప్రకటన. రాష్ట్రం అదనపు ఆధారాలు అడగవచ్చు."
+      ],
+      "apply": [
+        "Before the seasonal deadline, enrol through Farmer Corner, a participating bank or a Common Service Centre. Pay the premium and keep your receipt. For an existing policy and damage, call 14447 promptly.",
+        "मौसम की अंतिम तारीख से पहले Farmer Corner, भागीदार बैंक या जन सेवा केंद्र से बीमा कराएँ। प्रीमियम भरकर रसीद रखें। पहले से बीमा है और नुकसान हुआ है तो तुरंत 14447 पर कॉल करें।",
+        "సీజన్ గడువులోగా Farmer Corner, పథకంలో ఉన్న బ్యాంకు లేదా సేవా కేంద్రంలో నమోదు చేసుకోండి. ప్రీమియం చెల్లించి రసీదు ఉంచండి. ఇప్పటికే బీమా ఉండి నష్టం జరిగితే వెంటనే 14447కి కాల్ చేయండి."
+      ]
+    },
+    "ap": {
+      "title": [
+        "Annadatha Sukhibhava",
+        "अन्नदाता सुखीभव",
+        "అన్నదాత సుఖీభవ"
+      ],
+      "benefits": [
+        "Andhra Pradesh lists ₹20,000 per eligible family per year, including ₹6,000 from PM-KISAN where applicable. Do not add the two amounts.",
+        "आंध्र प्रदेश में पात्र परिवार के लिए सालाना ₹20,000 बताए गए हैं। जहाँ लागू हो, इसमें पीएम-किसान के ₹6,000 शामिल हैं। दोनों रकम अलग से न जोड़ें।",
+        "అర్హత ఉన్న కుటుంబానికి ఏడాదికి ₹20,000 అని ఆంధ్రప్రదేశ్ ప్రభుత్వం తెలిపింది. వర్తించే వారికి పీఎం కిసాన్ ₹6,000 ఇందులోనే ఉన్నాయి. రెండూ విడిగా కలపకండి."
+      ],
+      "who": [
+        "Families owning cultivable land and eligible forest rights cultivators. Tenant farmers should check their Crop Cultivator Rights Card status locally.",
+        "खेती योग्य जमीन वाले परिवार और पात्र वनाधिकार किसान। पट्टे पर खेती करने वाले अपने सीसीआरसी की स्थिति स्थानीय केंद्र पर जाँचें।",
+        "సాగు భూమి ఉన్న కుటుంబాలు, అర్హులైన అటవీ హక్కుల సాగుదారులు. కౌలు రైతులు తమ పంట సాగుదారు హక్కుల కార్డు (CCRC) స్థితిని స్థానికంగా చూసుకోండి."
+      ],
+      "docs": [
+        "Prepare Aadhaar, bank details and land records. Bring your forest rights or cultivation card if relevant. Confirm the current checklist locally.",
+        "आधार, बैंक विवरण और भूमि रिकॉर्ड रखें। लागू हो तो वनाधिकार पत्र या खेती का कार्ड भी ले जाएँ। ताज़ा सूची केंद्र पर पूछें।",
+        "ఆధార్, బ్యాంకు వివరాలు, భూమి రికార్డులు ఉంచుకోండి. వర్తిస్తే అటవీ హక్కుల పత్రం లేదా CCRC తీసుకెళ్లండి. తాజా జాబితా కేంద్రంలో అడగండి."
+      ],
+      "apply": [
+        "Ask the village agriculture assistant at your Rythu Seva Kendra to check your beneficiary record, land entry and bank linkage. Request corrections there if needed.",
+        "रैतु सेवा केंद्र में ग्राम कृषि सहायक से लाभार्थी सूची, जमीन की प्रविष्टि और बैंक लिंक जाँचने को कहें। ज़रूरत हो तो सुधार का अनुरोध करें।",
+        "రైతు సేవా కేంద్రంలో గ్రామ వ్యవసాయ సహాయకుడిని మీ పేరు లబ్ధిదారుల జాబితాలో ఉందో, భూమి వివరాలు, బ్యాంకు అనుసంధానం సరిగ్గా ఉన్నాయో చూడమని అడగండి. తప్పులుంటే సవరణ కోరండి."
+      ]
+    },
+    "ts": {
+      "title": [
+        "Rythu Bharosa",
+        "रैतु भरोसा",
+        "రైతు భరోసా"
+      ],
+      "benefits": [
+        "Telangana lists investment support of ₹6,000 per eligible acre per season. Confirm the season and eligible area locally.",
+        "तेलंगाना में प्रति मौसम पात्र जमीन के हर एकड़ पर ₹6,000 की कृषि सहायता बताई गई है। मौसम और पात्र रकबा स्थानीय कार्यालय से जाँचें।",
+        "తెలంగాణలో అర్హమైన ప్రతి ఎకరాకు సీజన్‌కు ₹6,000 పెట్టుబడి సాయం ప్రకటించారు. మీ అర్హత గల విస్తీర్ణం, సీజన్ స్థానికంగా నిర్ధారించుకోండి."
+      ],
+      "who": [
+        "For farmers with eligible agricultural land in Telangana. The state verifies the parcel and farmer records. Ask about your tenure category.",
+        "तेलंगाना की पात्र कृषि भूमि के किसानों के लिए। राज्य जमीन और किसान का रिकॉर्ड जाँचता है। अपनी भूधारण श्रेणी की पुष्टि करें।",
+        "తెలంగాణలో అర్హమైన వ్యవసాయ భూమికి వర్తిస్తుంది. ప్రభుత్వం భూమి, రైతు రికార్డులు పరిశీలిస్తుంది. మీ భూ హక్కుల రకానికి వర్తిస్తుందో అడగండి."
+      ],
+      "docs": [
+        "Prepare Aadhaar, land or pattadar passbook details, bank passbook and mobile number. Confirm any additional proof with the officer.",
+        "आधार, जमीन या पट्टादार पासबुक का विवरण, बैंक पासबुक और मोबाइल नंबर तैयार रखें। अन्य प्रमाण अधिकारी से पूछें।",
+        "ఆధార్, భూమి వివరాలు లేదా పట్టాదారు పాస్‌బుక్, బ్యాంకు పాస్‌బుక్, మొబైల్ నంబర్ సిద్ధం చేసుకోండి. అదనపు పత్రాల గురించి అధికారిని అడగండి."
+      ],
+      "apply": [
+        "Ask your mandal agriculture office to verify the survey number and payment record. Ask whether registration or a correction is needed this season.",
+        "मंडल कृषि कार्यालय में सर्वे नंबर और भुगतान रिकॉर्ड जाँचें। पूछें कि इस मौसम में पंजीकरण या सुधार ज़रूरी है या नहीं।",
+        "మండల వ్యవసాయ కార్యాలయంలో సర్వే నంబర్, చెల్లింపు వివరాలు చూసుకోండి. ఈ సీజన్‌లో నమోదు లేదా సవరణ అవసరమో అడగండి."
+      ]
+    },
+    "bima": {
+      "title": [
+        "Rythu Bima · Life insurance",
+        "रैतु बीमा · जीवन बीमा",
+        "రైతు బీమా · జీవిత బీమా"
+      ],
+      "benefits": [
+        "If an insured farmer dies, the registered nominee can receive ₹5 lakh. The state pays the premium. This covers life, not crop loss.",
+        "बीमित किसान की मृत्यु पर दर्ज नामित व्यक्ति को ₹5 लाख मिल सकते हैं। प्रीमियम राज्य भरता है। यह जीवन बीमा है, फसल बीमा नहीं।",
+        "బీమా ఉన్న రైతు మరణిస్తే నమోదైన నామినీకి ₹5 లక్షలు అందవచ్చు. ప్రీమియం రాష్ట్రం చెల్లిస్తుంది. ఇది జీవిత బీమా, పంట బీమా కాదు."
+      ],
+      "who": [
+        "Eligible Telangana farmers aged 18–59 must be enrolled. Confirm the applicable age cut-off and land record with your agriculture extension officer.",
+        "तेलंगाना के 18–59 वर्ष के पात्र किसानों का नामांकन ज़रूरी है। आयु की कटऑफ तारीख और भूमि रिकॉर्ड कृषि विस्तार अधिकारी से जाँचें।",
+        "తెలంగాణలో 18–59 ఏళ్ల అర్హులైన రైతులకు నమోదు అవసరం. వయసు లెక్కించే తేదీ, భూమి రికార్డులు వ్యవసాయ విస్తరణ అధికారితో నిర్ధారించండి."
+      ],
+      "docs": [
+        "For enrolment, prepare identity, age and land proof and nominee details. For a claim, ask about the death certificate, nominee form and bank details.",
+        "नामांकन के लिए पहचान, उम्र, जमीन के प्रमाण और नामित व्यक्ति का विवरण रखें। दावे के लिए मृत्यु प्रमाणपत्र, नामांकन फॉर्म और बैंक विवरण की पुष्टि करें।",
+        "నమోదుకు గుర్తింపు, వయసు, భూమి రుజువులు, నామినీ వివరాలు సిద్ధం చేసుకోండి. క్లెయిమ్‌కు మరణ ధ్రువపత్రం, నామినీ ఫారం, బ్యాంకు వివరాల గురించి అడగండి."
+      ],
+      "apply": [
+        "Contact the local agriculture extension officer for enrolment and nominee registration. After a death, the nominee should contact the officer promptly to initiate the claim.",
+        "नामांकन और नामित व्यक्ति दर्ज कराने के लिए कृषि विस्तार अधिकारी से मिलें। मृत्यु होने पर नामित व्यक्ति जल्द उसी अधिकारी से दावा शुरू कराए।",
+        "నమోదు, నామినీ వివరాల కోసం స్థానిక వ్యవసాయ విస్తరణ అధికారిని కలవండి. మరణం జరిగితే నామినీ వెంటనే ఆ అధికారిని సంప్రదించి క్లెయిమ్ ప్రారంభించాలి."
+      ]
+    }
+  },
+  "groups": {
+    "machine": {
+      "who": [
+        "Check whether your farmer category, equipment model and district are included in the current round.",
+        "अपनी किसान श्रेणी, मशीन मॉडल और जिला इस चरण में शामिल हैं या नहीं, जाँचें।",
+        "ఈ విడతలో మీ రైతు వర్గం, యంత్రం మోడల్, జిల్లా ఉన్నాయో చూడండి."
+      ],
+      "docs": [
+        "Keep farmer registration, ID, farm details and equipment quotation ready. For hiring, ask for the rental checklist.",
+        "किसान पंजीकरण, पहचान, खेत का विवरण और मशीन का कोटेशन रखें। किराये के लिए अलग सूची पूछें।",
+        "రైతు నమోదు, గుర్తింపు, పొలం వివరాలు, యంత్రం కొటేషన్ ఉంచుకోండి. అద్దెకు కావాల్సినవి అడగండి."
+      ],
+      "apply": [
+        "Ask the block agriculture office which models are approved. Confirm approval before purchase or reserve a rental slot.",
+        "ब्लॉक कृषि कार्यालय से स्वीकृत मॉडल पूछें। खरीद से पहले मंज़ूरी जाँचें या किराये की तारीख तय करें।",
+        "మండల వ్యవసాయ కార్యాలయంలో ఆమోదించిన మోడళ్లు అడగండి. కొనుగోలుకు ముందు అనుమతి చూసుకోండి లేదా అద్దె తేదీ బుక్ చేయండి."
+      ]
+    },
+    "water": {
+      "who": [
+        "Check whether the proposed site, water source and type of work are covered in your area.",
+        "अपने क्षेत्र में प्रस्तावित जगह, जल स्रोत और काम की पात्रता जाँचें।",
+        "మీ ప్రాంతంలో ప్రతిపాదిత స్థలం, నీటి వనరు, పని అర్హమో తెలుసుకోండి."
+      ],
+      "docs": [
+        "Prepare land-use proof, survey number, site and water-source details and an estimate if available.",
+        "भूमि उपयोग प्रमाण, सर्वे नंबर, जगह और जल स्रोत का विवरण और उपलब्ध हो तो लागत अनुमान रखें।",
+        "భూమి వినియోగ రుజువు, సర్వే నంబర్, స్థలం, నీటి వనరు వివరాలు, ఉంటే ఖర్చు అంచనా సిద్ధం చేయండి."
+      ],
+      "apply": [
+        "Show the site details to the local agriculture office. Check the application window and arrange any required inspection before work begins.",
+        "स्थानीय कृषि कार्यालय में जगह का विवरण दिखाएँ। आवेदन अवधि पूछें और काम से पहले ज़रूरी निरीक्षण करवाएँ।",
+        "స్థానిక వ్యవసాయ కార్యాలయంలో స్థలం వివరాలు చూపించండి. దరఖాస్తు గడువు, పని ప్రారంభించే ముందు అవసరమైన తనిఖీ గురించి అడగండి."
+      ]
+    },
+    "group": {
+      "who": [
+        "Check whether your producer group meets the local membership and village rules.",
+        "अपने उत्पादक समूह की सदस्य संख्या और गाँव की शर्तें जाँचें।",
+        "మీ ఉత్పత్తిదారుల బృందం సభ్యుల సంఖ్య, గ్రామానికి సంబంధించిన నిబంధనలు చూడండి."
+      ],
+      "docs": [
+        "Prepare a member list, group resolution, proposed activity and group bank details.",
+        "सदस्य सूची, समूह का प्रस्ताव, काम की जानकारी और समूह के बैंक विवरण रखें।",
+        "సభ్యుల జాబితా, బృంద తీర్మానం, పని ప్రతిపాదన, బృందం బ్యాంకు వివరాలు ఉంచుకోండి."
+      ],
+      "apply": [
+        "Ask the district agriculture team about group registration and submit the group plan through the designated office.",
+        "जिला कृषि टीम से समूह पंजीकरण पूछें और तय कार्यालय में समूह की योजना जमा करें।",
+        "జిల్లా వ్యవసాయ బృందాన్ని గ్రూపు నమోదు గురించి అడిగి సూచించిన కార్యాలయంలో ప్రణాళిక ఇవ్వండి."
+      ]
+    },
+    "crop": {
+      "who": [
+        "Check whether your field, crop and season appear in the current local notice.",
+        "मौजूदा सूचना में अपना खेत, फसल और मौसम जाँचें।",
+        "తాజా ప్రకటనలో మీ పొలం, పంట, సీజన్ ఉన్నాయో చూడండి."
+      ],
+      "docs": [
+        "Prepare farmer ID, field record, crop and acreage details. Keep sale receipts if claiming procurement support.",
+        "किसान पहचान, खेत का रिकॉर्ड, फसल और रकबा तैयार रखें। बिक्री सहायता के लिए रसीद रखें।",
+        "రైతు గుర్తింపు, భూమి రికార్డు, పంట, విస్తీర్ణం వివరాలు ఉంచుకోండి. అమ్మకం సాయానికి రసీదు ఉంచండి."
+      ],
+      "apply": [
+        "Ask the local agriculture office for the seasonal form. Verify your plot number and crop before submission and keep the receipt.",
+        "कृषि कार्यालय से मौसम का फॉर्म लें। जमा करने से पहले खेत नंबर और फसल जाँचें। रसीद रखें।",
+        "వ్యవసాయ కార్యాలయంలో సీజన్ ఫారం అడగండి. ఇచ్చే ముందు భూమి నంబర్, పంట చూసుకుని రసీదు ఉంచుకోండి."
+      ]
+    },
+    "advice": {
+      "who": [
+        "Ask whether your village and crop are covered. Separate rules apply to supplies or grants.",
+        "पूछें कि आपका गाँव और फसल शामिल हैं या नहीं। सामग्री या अनुदान की शर्तें अलग हैं।",
+        "మీ గ్రామం, పంట పరిధిలో ఉన్నాయో అడగండి. సామగ్రి లేదా రాయితీ నిబంధనలు వేరు."
+      ],
+      "docs": [
+        "For an enquiry, describe the crop, village and problem. Ask for the specific checklist before applying for supplies.",
+        "पूछताछ में फसल, गाँव और समस्या बताएँ। सामग्री के आवेदन से पहले सही दस्तावेज़ सूची लें।",
+        "విచారణకు పంట, గ్రామం, సమస్య చెప్పండి. సామగ్రికి దరఖాస్తు ముందు పత్రాల జాబితా అడగండి."
+      ],
+      "apply": [
+        "Contact the local agriculture extension office. Request the current programme name, form and closing date for your crop.",
+        "स्थानीय कृषि विस्तार कार्यालय से फसल की चालू योजना, फॉर्म और अंतिम तारीख पूछें।",
+        "వ్యవసాయ విస్తరణ కార్యాలయంలో మీ పంటకు ప్రస్తుత పథకం, ఫారం, చివరి తేదీ అడగండి."
+      ]
+    },
+    "hort": {
+      "who": [
+        "Check the district list of supported horticultural crops, area limits and activities.",
+        "जिले की बागवानी फसलों, रकबे की सीमा और पात्र कामों की सूची जाँचें।",
+        "జిల్లాలో అర్హమైన ఉద్యాన పంటలు, విస్తీర్ణ పరిమితి, పనుల జాబితా చూడండి."
+      ],
+      "docs": [
+        "Prepare plot details, cultivation proof, crop and proposed area. Add a cost estimate for equipment.",
+        "खेत का विवरण, खेती का प्रमाण, फसल और प्रस्तावित रकबा रखें। उपकरण के लिए लागत अनुमान रखें।",
+        "భూమి వివరాలు, సాగు రుజువు, పంట, ప్రతిపాదిత విస్తీర్ణం, పరికరాలకు ఖర్చు అంచనా ఉంచుకోండి."
+      ],
+      "apply": [
+        "Ask the horticulture officer for the current component and inspection process before buying or planting.",
+        "खरीद या रोपाई से पहले बागवानी अधिकारी से चालू घटक और निरीक्षण की प्रक्रिया पूछें।",
+        "కొనుగోలు లేదా నాటే ముందు ఉద్యాన అధికారిని ప్రస్తుత పథకం, తనిఖీ విధానం గురించి అడగండి."
+      ]
+    },
+    "cluster": {
+      "who": [
+        "Participation depends on the approved village or project and the activity offered there.",
+        "पात्रता चयनित गाँव या परियोजना और वहाँ के काम पर निर्भर है।",
+        "ఎంపికైన గ్రామం లేదా ప్రాజెక్టు, అక్కడి పనిని బట్టి అర్హత ఉంటుంది."
+      ],
+      "docs": [
+        "Prepare village, farmer registration, crop and field details. Ask the project officer for the activity checklist.",
+        "गाँव, किसान पंजीकरण, फसल और खेत का विवरण रखें। परियोजना अधिकारी से काम की सूची लें।",
+        "గ్రామం, రైతు నమోదు, పంట, భూమి వివరాలు ఉంచండి. ప్రాజెక్టు అధికారి వద్ద పత్రాల జాబితా తీసుకోండి."
+      ],
+      "apply": [
+        "Ask the block agriculture officer whether your village is selected and where to join the project beneficiary list.",
+        "ब्लॉक कृषि अधिकारी से पूछें कि आपका गाँव चुना गया है या नहीं और लाभार्थी सूची में नाम कहाँ दर्ज कराएँ।",
+        "మండల వ్యవసాయ అధికారిని మీ గ్రామం ఎంపికైందా, లబ్ధిదారుల జాబితాలో ఎక్కడ చేరాలో అడగండి."
+      ]
+    },
+    "income": {
+      "who": [
+        "Check your household and farm records against the state beneficiary list and exclusions.",
+        "राज्य की लाभार्थी सूची और अपात्रता नियमों से परिवार और खेत का रिकॉर्ड मिलाएँ।",
+        "రాష్ట్ర లబ్ధిదారుల జాబితా, మినహాయింపులతో కుటుంబం, భూమి రికార్డులు చూసుకోండి."
+      ],
+      "docs": [
+        "Prepare identity, bank details and land or cultivation records. For landless categories ask for the alternative proof.",
+        "पहचान, बैंक विवरण और खेती या जमीन का रिकॉर्ड रखें। भूमिहीन श्रेणी के लिए वैकल्पिक प्रमाण पूछें।",
+        "గుర్తింపు, బ్యాంకు వివరాలు, భూమి లేదా సాగు పత్రాలు సిద్ధం చేసుకోండి. భూమిలేని వర్గానికి ప్రత్యామ్నాయ రుజువు అడగండి."
+      ],
+      "apply": [
+        "Ask the local agriculture office to check the beneficiary list and bank linkage. Request enrolment or corrections as advised.",
+        "कृषि कार्यालय से लाभार्थी सूची और बैंक लिंक जाँच कराएँ। निर्देश अनुसार पंजीकरण या सुधार कराएँ।",
+        "వ్యవసాయ కార్యాలయంలో లబ్ధిదారుల జాబితా, బ్యాంకు అనుసంధానం చూసుకుని నమోదు లేదా సవరణ కోరండి."
+      ]
+    },
+    "project": {
+      "who": [
+        "Confirm whether your activity is eligible for the current project round and whether bank approval is needed.",
+        "चालू चरण में अपने काम की पात्रता और बैंक मंज़ूरी की ज़रूरत जाँचें।",
+        "ఈ దశలో మీ పని అర్హత, బ్యాంకు అనుమతి అవసరమో చూడండి."
+      ],
+      "docs": [
+        "Prepare ID, bank details, project plan, cost estimate and site details.",
+        "पहचान, बैंक विवरण, परियोजना योजना, लागत अनुमान और जगह का विवरण रखें।",
+        "గుర్తింపు, బ్యాంకు వివరాలు, ప్రాజెక్టు ప్రణాళిక, ఖర్చు అంచనా, స్థలం వివరాలు ఉంచుకోండి."
+      ],
+      "apply": [
+        "Take your proposal to the district nodal office. Confirm the application period and financing terms before committing funds.",
+        "प्रस्ताव जिला नोडल कार्यालय ले जाएँ। पैसा लगाने से पहले आवेदन अवधि और वित्त की शर्तें जाँचें।",
+        "ప్రతిపాదనను జిల్లా నోడల్ కార్యాలయానికి తీసుకెళ్లండి. పెట్టుబడి ముందు గడువు, ఆర్థిక షరతులు తెలుసుకోండి."
+      ]
+    },
+    "loss": {
+      "who": [
+        "Check the covered crop, location, loss event and registration conditions for the affected season.",
+        "प्रभावित मौसम की फसल, जगह, नुकसान का कारण और पंजीकरण की शर्तें जाँचें।",
+        "నష్టం జరిగిన సీజన్‌లో పంట, స్థలం, నష్టం కారణం, నమోదు నిబంధనలు చూడండి."
+      ],
+      "docs": [
+        "Keep registration or policy details, cultivation proof, bank details, damage date and photos ready.",
+        "पंजीकरण या पॉलिसी, खेती का प्रमाण, बैंक विवरण, नुकसान की तारीख और फ़ोटो रखें।",
+        "నమోదు లేదా పాలసీ, సాగు రుజువు, బ్యాంకు వివరాలు, నష్టం తేదీ, ఫోటోలు సిద్ధం చేయండి."
+      ],
+      "apply": [
+        "Report loss immediately to your local agriculture office. Confirm the reporting deadline and obtain an acknowledgement.",
+        "नुकसान तुरंत कृषि कार्यालय को बताएँ। सूचना देने की समय सीमा जाँचें और पावती लें।",
+        "నష్టం వెంటనే వ్యవసాయ కార్యాలయానికి తెలియజేయండి. గడువు నిర్ధారించి రసీదు తీసుకోండి."
+      ]
+    }
+  },
+  "regional": {
+    "Andaman and Nicobar Islands": {
+      "group": "water",
+      "title": [
+        "Minor irrigation",
+        "लघु सिंचाई",
+        "చిన్న నీటిపారుదల"
+      ],
+      "benefits": [
+        "Help with farm irrigation works under the islands’ programme.",
+        "द्वीपों की योजना में खेत की सिंचाई के काम के लिए मदद।",
+        "దీవుల్లో పొలం నీటిపారుదల పనులకు సహాయం."
+      ]
+    },
+    "Arunachal Pradesh": {
+      "group": "project",
+      "title": [
+        "Atma Nirbhar Krishi",
+        "आत्मनिर्भर कृषि",
+        "ఆత్మనిర్భర్ కృషి"
+      ],
+      "benefits": [
+        "Subsidy linked to bank finance for approved farm projects.",
+        "मंज़ूर कृषि परियोजनाओं के लिए बैंक ऋण से जुड़ी सब्सिडी।",
+        "ఆమోదించిన వ్యవసాయ ప్రాజెక్టులకు బ్యాంకు రుణంతో కలిపి రాయితీ."
+      ],
+      "docs": [
+        "The programme lists Aadhaar, PAN, passbook front page, bank no-dues certificate, land availability certificate, detailed project report and ST proof. Confirm the applicable category.",
+        "सूची में आधार, पैन, पासबुक का पहला पन्ना, बैंक का बकाया नहीं प्रमाणपत्र, भूमि उपलब्धता प्रमाणपत्र, परियोजना रिपोर्ट और एसटी प्रमाण हैं। अपनी श्रेणी जाँचें।",
+        "జాబితాలో ఆధార్, పాన్, పాస్‌బుక్ మొదటి పేజీ, బ్యాంకు బకాయి లేదని పత్రం, భూమి లభ్యత పత్రం, సమగ్ర ప్రాజెక్టు నివేదిక, ఎస్టీ రుజువు ఉన్నాయి. మీ వర్గానికి ఏవి కావాలో అడగండి."
+      ]
+    },
+    "Assam": {
+      "group": "group",
+      "title": [
+        "Assam tractor scheme",
+        "असम ट्रैक्टर योजना",
+        "అసోం ట్రాక్టర్ పథకం"
+      ],
+      "benefits": [
+        "Support for farmer groups to buy a shared tractor and implements.",
+        "किसान समूह को साझा ट्रैक्टर और औज़ार खरीदने में मदद।",
+        "రైతు బృందానికి ఉమ్మడి ట్రాక్టర్, పనిముట్లు కొనేందుకు సహాయం."
+      ],
+      "who": [
+        "The published guidelines specify groups of 8–10 adult farmers from the same village. Check whether new groups are being accepted.",
+        "दिशानिर्देश में एक गाँव के 8–10 वयस्क किसानों का समूह है। नए समूह लिए जा रहे हैं या नहीं, पूछें।",
+        "మార్గదర్శకాల ప్రకారం ఒకే గ్రామానికి చెందిన 8–10 మంది వయోజన రైతుల బృందం కావాలి. కొత్త బృందాలకు అవకాశం ఉందో అడగండి."
+      ]
+    },
+    "Bihar": {
+      "group": "machine",
+      "title": [
+        "Farm machinery · OFMAS",
+        "कृषि यंत्र · ओएफएमएएस",
+        "వ్యవసాయ యంత్రాలు · ఓఎఫ్‌ఎంఏఎస్"
+      ],
+      "benefits": [
+        "Subsidy on selected farm machinery through Bihar’s OFMAS system.",
+        "बिहार के ओएफएमएएस से चुने हुए कृषि यंत्रों पर अनुदान।",
+        "బిహార్ ఓఎఫ్‌ఎంఏఎస్ ద్వారా ఎంపిక చేసిన వ్యవసాయ యంత్రాలపై రాయితీ."
+      ],
+      "apply": [
+        "Use Bihar OFMAS to select the machine and submit the farmer application. Save the reference and wait for authorisation before buying.",
+        "बिहार ओएफएमएएस पर यंत्र चुनकर किसान आवेदन जमा करें। आवेदन संख्या रखें और खरीद से पहले मंज़ूरी लें।",
+        "బిహార్ ఓఎఫ్‌ఎంఏఎస్‌లో యంత్రం ఎంచుకుని రైతు దరఖాస్తు ఇవ్వండి. సంఖ్య ఉంచి కొనేముందు అనుమతి తీసుకోండి."
+      ]
+    },
+    "Chhattisgarh": {
+      "group": "crop",
+      "title": [
+        "Krishi Unnati",
+        "कृषि उन्नति",
+        "కృషి ఉన్నతి"
+      ],
+      "benefits": [
+        "Support linked to paddy sold through the notified procurement system.",
+        "निर्धारित खरीदी व्यवस्था में बेचे गए धान पर सहायता।",
+        "ప్రభుత్వ కొనుగోలు వ్యవస్థలో అమ్మిన ధాన్యానికి సాయం."
+      ],
+      "apply": [
+        "Register on Chhattisgarh’s Integrated Farmer Portal. Verify paddy sales at the procurement centre and keep the sale receipt.",
+        "छत्तीसगढ़ के एकीकृत किसान पोर्टल पर पंजीकरण करें। खरीद केंद्र पर धान बिक्री का रिकॉर्ड जाँचें और रसीद रखें।",
+        "ఛత్తీస్‌గఢ్ సమీకృత రైతు పోర్టల్‌లో నమోదు చేసి కొనుగోలు కేంద్రంలో ధాన్యం అమ్మకం వివరాలు చూసుకుని రసీదు ఉంచుకోండి."
+      ]
+    },
+    "Delhi": {
+      "group": "advice",
+      "title": [
+        "Plant protection",
+        "पौध संरक्षण",
+        "మొక్కల రక్షణ"
+      ],
+      "benefits": [
+        "Advice on pests, weeds and diseases, with plant protection supplies where available.",
+        "कीट, खरपतवार और रोग रोकने की सलाह और उपलब्धता अनुसार सामग्री।",
+        "చీడపీడలు, కలుపు, తెగుళ్ల నివారణకు సలహా. అందుబాటులో ఉంటే పంట రక్షణ సామగ్రి."
+      ]
+    },
+    "Goa": {
+      "group": "advice",
+      "title": [
+        "Goa farm assistance",
+        "गोवा कृषि सहायता",
+        "గోవా వ్యవసాయ సహాయం"
+      ],
+      "benefits": [
+        "The agriculture charter lists support by crop and farm activity. Ask which component covers your crop.",
+        "कृषि विभाग की सूची में फसल और काम के अनुसार मदद है। अपनी फसल का विकल्प पूछें।",
+        "వ్యవసాయ శాఖ జాబితాలో పంట, పని ప్రకారం సాయం ఉంది. మీ పంటకు ఏది వర్తిస్తుందో అడగండి."
+      ]
+    },
+    "Gujarat": {
+      "group": "machine",
+      "title": [
+        "Mini tractor and power tiller",
+        "मिनी ट्रैक्टर और पावर टिलर",
+        "మినీ ట్రాక్టర్, పవర్ టిల్లర్"
+      ],
+      "benefits": [
+        "Help with the purchase cost of an approved mini tractor or power tiller.",
+        "स्वीकृत मिनी ट्रैक्टर या पावर टिलर की खरीद पर सहायता।",
+        "ఆమోదించిన మినీ ట్రాక్టర్ లేదా పవర్ టిల్లర్ కొనుగోలుకు సాయం."
+      ]
+    },
+    "Haryana": {
+      "group": "crop",
+      "title": [
+        "Meri Fasal Mera Byora",
+        "मेरी फसल मेरा ब्यौरा",
+        "మేరీ ఫసల్ మేరా బ్యోరా"
+      ],
+      "benefits": [
+        "Register your crop and acreage for procurement and related services. Registration alone does not guarantee payment.",
+        "खरीद और कृषि सेवाओं के लिए फसल और रकबा दर्ज करें। पंजीकरण भुगतान की गारंटी नहीं है।",
+        "కొనుగోలు, వ్యవసాయ సేవల కోసం పంట, విస్తీర్ణం నమోదు చేసుకోవచ్చు. నమోదుతోనే చెల్లింపు ఖాయం కాదు."
+      ],
+      "apply": [
+        "Use Farmer Registration on the Haryana crop portal. Select the season and enter the crop against the correct parcel. Save the acknowledgement.",
+        "हरियाणा फसल पोर्टल पर किसान पंजीकरण चुनें। मौसम चुनकर सही खेत में फसल दर्ज करें और पावती रखें।",
+        "హరియాణా పంట పోర్టల్‌లో రైతు నమోదు ఎంచుకోండి. సీజన్ ఎంచుకుని సరైన భూమి నంబర్‌తో పంట నమోదు చేసి రసీదు ఉంచండి."
+      ]
+    },
+    "Himachal Pradesh": {
+      "group": "cluster",
+      "title": [
+        "Him Unnati",
+        "हिम उन्नति",
+        "హిమ్ ఉన్నతి"
+      ],
+      "benefits": [
+        "Coordinated support for agriculture and allied activities in selected clusters.",
+        "चुने हुए समूह क्षेत्रों में खेती और उससे जुड़े कामों के लिए साझा सहायता।",
+        "ఎంపిక చేసిన క్లస్టర్లలో వ్యవసాయం, అనుబంధ పనులకు సమన్వయ సహాయం."
+      ]
+    },
+    "Jammu and Kashmir": {
+      "group": "hort",
+      "title": [
+        "Horticulture Technology Mission",
+        "बागवानी तकनीक मिशन",
+        "ఉద్యాన సాంకేతిక మిషన్"
+      ],
+      "benefits": [
+        "Orchard support may include improved saplings, hail nets and cold storage.",
+        "बागों के लिए उन्नत पौधे, ओला रोधी जाल और शीत भंडारण में मदद मिल सकती है।",
+        "తోటల కోసం మెరుగైన మొక్కలు, వడగళ్ల వలలు, శీతల నిల్వకు సాయం లభించవచ్చు."
+      ]
+    },
+    "Jharkhand": {
+      "group": "loss",
+      "title": [
+        "Fasal Rahat",
+        "फसल राहत",
+        "ఫసల్ రాహత్"
+      ],
+      "benefits": [
+        "Relief for assessed crop damage from eligible natural events.",
+        "मान्य प्राकृतिक घटनाओं से फसल के आकलित नुकसान पर राहत।",
+        "పథకంలో ఉన్న ప్రకృతి విపత్తులతో పంట నష్టం అంచనా ఆధారంగా సహాయం."
+      ]
+    },
+    "Karnataka": {
+      "group": "water",
+      "title": [
+        "Watershed development",
+        "जलागम विकास",
+        "వాటర్‌షెడ్ అభివృద్ధి"
+      ],
+      "benefits": [
+        "Local watershed projects support soil conservation and water management.",
+        "स्थानीय परियोजनाओं से मिट्टी संरक्षण और पानी के प्रबंधन में मदद।",
+        "స్థానిక ప్రాజెక్టుల ద్వారా నేల సంరక్షణ, నీటి నిర్వహణకు తోడ్పాటు."
+      ]
+    },
+    "Kerala": {
+      "group": "loss",
+      "title": [
+        "State crop insurance",
+        "राज्य फसल बीमा",
+        "రాష్ట్ర పంట బీమా"
+      ],
+      "benefits": [
+        "Compensation for covered losses to crops enrolled in Kerala’s insurance scheme.",
+        "केरल में बीमित फसलों को तय कारणों से नुकसान पर मुआवज़ा।",
+        "కేరళ పథకంలో బీమా ఉన్న పంటలకు నిర్దేశిత నష్టాలపై పరిహారం."
+      ],
+      "who": [
+        "The crop must be insured under the Kerala scheme before the loss. Check whether the cause and crop are covered with your Krishi Bhavan.",
+        "नुकसान से पहले केरल की योजना में फसल बीमित हो। कृषि भवन से फसल और कारण की पुष्टि करें।",
+        "నష్టానికి ముందే కేరళ పథకంలో పంటకు బీమా ఉండాలి. పంట, కారణం పరిధిలో ఉన్నాయో కృషి భవన్‌లో అడగండి."
+      ]
+    },
+    "Ladakh": {
+      "group": "advice",
+      "title": [
+        "Ladakh farm services",
+        "लद्दाख कृषि सेवाएँ",
+        "లడఖ్ వ్యవసాయ సేవలు"
+      ],
+      "benefits": [
+        "Guidance on farm inputs, cultivation methods and available government programmes.",
+        "खेती की सामग्री, तकनीक और उपलब्ध सरकारी योजनाओं की जानकारी।",
+        "వ్యవసాయ సామగ్రి, సాగు పద్ధతులు, అందుబాటులో ఉన్న ప్రభుత్వ పథకాలపై సలహా."
+      ]
+    },
+    "Lakshadweep": {
+      "group": "hort",
+      "title": [
+        "Coconut development",
+        "नारियल विकास",
+        "కొబ్బరి అభివృద్ధి"
+      ],
+      "benefits": [
+        "Farm inputs and subsidised equipment such as copra dryers for coconut production.",
+        "नारियल उत्पादन के लिए सामग्री और कोपरा सुखाने जैसी मशीनों पर सब्सिडी।",
+        "కొబ్బరి ఉత్పత్తికి సామగ్రి, కొబ్బరి ఎండబెట్టే యంత్రాల వంటి పరికరాలపై రాయితీ."
+      ]
+    },
+    "Madhya Pradesh": {
+      "group": "income",
+      "title": [
+        "Kisan Kalyan",
+        "किसान कल्याण",
+        "కిసాన్ కళ్యాణ్"
+      ],
+      "benefits": [
+        "Madhya Pradesh provides additional income support to qualifying farmer families.",
+        "मध्य प्रदेश पात्र किसान परिवारों को अतिरिक्त आय सहायता देता है।",
+        "మధ్యప్రదేశ్ అర్హులైన రైతు కుటుంబాలకు అదనపు ఆదాయ సాయం అందిస్తుంది."
+      ],
+      "who": [
+        "Check your PM-KISAN eligibility and Madhya Pradesh land records with the village patwari.",
+        "गाँव के पटवारी से पीएम-किसान पात्रता और मध्य प्रदेश के भूमि रिकॉर्ड की जाँच कराएँ।",
+        "గ్రామ పట్వారీతో పీఎం కిసాన్ అర్హత, మధ్యప్రదేశ్ భూమి రికార్డులు పరిశీలించండి."
+      ]
+    },
+    "Maharashtra": {
+      "group": "income",
+      "title": [
+        "Namo Shetkari",
+        "नमो शेतकरी",
+        "నమో శేత్కరీ"
+      ],
+      "benefits": [
+        "Maharashtra supplements PM-KISAN support with a state payment for eligible farmers.",
+        "महाराष्ट्र पात्र किसानों को पीएम-किसान के साथ अतिरिक्त राज्य सहायता देता है।",
+        "మహారాష్ట్ర అర్హత కలిగిన రైతులకు పీఎం కిసాన్‌తో పాటు రాష్ట్ర సాయం అందిస్తుంది."
+      ],
+      "who": [
+        "For eligible PM-KISAN farmer families in Maharashtra. Verify your PM-KISAN record and state payment status.",
+        "महाराष्ट्र के पात्र पीएम-किसान परिवारों के लिए। अपना पीएम-किसान रिकॉर्ड और राज्य भुगतान की स्थिति जाँचें।",
+        "మహారాష్ట్రలో అర్హులైన పీఎం కిసాన్ రైతు కుటుంబాలకు. పీఎం కిసాన్ రికార్డు, రాష్ట్ర చెల్లింపు స్థితి చూడండి."
+      ]
+    },
+    "Meghalaya": {
+      "group": "group",
+      "title": [
+        "FOCUS producer groups",
+        "फोकस उत्पादक समूह",
+        "ఫోకస్ ఉత్పత్తిదారుల బృందాలు"
+      ],
+      "benefits": [
+        "Producer groups can get support for equipment, pooling produce, transport and market access.",
+        "उत्पादक समूह को मशीन, उपज इकट्ठा करने, परिवहन और बाज़ार तक पहुँचने में मदद।",
+        "ఉత్పత్తిదారుల బృందాలకు యంత్రాలు, పంట సేకరణ, రవాణా, మార్కెట్ సాయం."
+      ]
+    },
+    "Mizoram": {
+      "group": "project",
+      "title": [
+        "Bana Kaih",
+        "बाना काइह",
+        "బానా కైహ్"
+      ],
+      "benefits": [
+        "Financing support for approved livelihood and enterprise projects, including farming.",
+        "खेती सहित मंज़ूर आजीविका और उद्यम परियोजनाओं के लिए वित्तीय मदद।",
+        "సాగుతో సహా ఆమోదించిన జీవనోపాధి, వ్యాపార ప్రాజెక్టులకు ఆర్థిక సాయం."
+      ]
+    },
+    "Nagaland": {
+      "group": "cluster",
+      "title": [
+        "Rashtriya Krishi Vikas Yojana",
+        "राष्ट्रीय कृषि विकास योजना",
+        "రాష్ట్రీయ కృషి వికాస్ యోజన"
+      ],
+      "benefits": [
+        "Approved state projects can support farm infrastructure and production.",
+        "राज्य की स्वीकृत परियोजनाओं में खेती के ढाँचे और उत्पादन को मदद।",
+        "ఆమోదించిన రాష్ట్ర ప్రాజెక్టుల్లో వ్యవసాయ సదుపాయాలు, ఉత్పత్తికి సహాయం."
+      ]
+    },
+    "Odisha": {
+      "group": "income",
+      "title": [
+        "CM-KISAN",
+        "सीएम-किसान",
+        "సీఎం కిసాన్"
+      ],
+      "benefits": [
+        "Support for crop inputs and a separate livelihood component for eligible landless agricultural households.",
+        "खेती की सामग्री के लिए मदद और पात्र भूमिहीन कृषि परिवारों के लिए अलग आजीविका सहायता।",
+        "సాగు సామగ్రికి సహాయం, అర్హులైన భూమిలేని వ్యవసాయ కుటుంబాలకు ప్రత్యేక జీవనోపాధి సాయం."
+      ],
+      "who": [
+        "Rural small and marginal farmers can check crop support. Landless agricultural households should check the livelihood category separately.",
+        "ग्रामीण छोटे और सीमांत किसान फसल सहायता जाँचें। भूमिहीन कृषि परिवार आजीविका श्रेणी अलग से जाँचें।",
+        "గ్రామీణ చిన్న, సన్నకారు రైతులు పంట సాయం చూడండి. భూమిలేని వ్యవసాయ కుటుంబాలు జీవనోపాధి విభాగం చూడండి."
+      ],
+      "apply": [
+        "Use Farmer Registration on Odisha’s CM-KISAN portal with your mobile number. Select your category and track the application after submission.",
+        "ओडिशा सीएम-किसान पोर्टल पर मोबाइल नंबर से किसान पंजीकरण करें। श्रेणी चुनें और आवेदन की स्थिति देखें।",
+        "ఒడిశా సీఎం కిసాన్ పోర్టల్‌లో మొబైల్ నంబర్‌తో రైతు నమోదు చేయండి. వర్గం ఎంచుకుని దరఖాస్తు స్థితి చూడండి."
+      ]
+    },
+    "Puducherry": {
+      "group": "crop",
+      "title": [
+        "Field crop incentive",
+        "फसल उत्पादन प्रोत्साहन",
+        "పంట ఉత్పత్తి ప్రోత్సాహకం"
+      ],
+      "benefits": [
+        "Cultivation support for notified field crops under Puducherry’s incentive rules.",
+        "पुदुचेरी की तय फसलों की खेती के लिए प्रोत्साहन सहायता।",
+        "పుదుచ్చేరి నిబంధనల ప్రకారం నిర్దేశిత పంటల సాగుకు ప్రోత్సాహకం."
+      ]
+    },
+    "Rajasthan": {
+      "group": "water",
+      "title": [
+        "Raj Kisan · Farm pond",
+        "राज किसान · खेत तलाई",
+        "రాజ్ కిసాన్ · పొలం చెరువు"
+      ],
+      "benefits": [
+        "Farm pond support helps store rainwater for irrigation.",
+        "खेत तलाई से सिंचाई के लिए बारिश का पानी जमा करने में मदद।",
+        "సాగుకు వర్షపు నీటిని నిల్వ చేసే పొలం చెరువుకు సహాయం."
+      ]
+    },
+    "Tamil Nadu": {
+      "group": "cluster",
+      "title": [
+        "Kalaignarin village agriculture",
+        "कलैञर ग्राम कृषि",
+        "కలైజ్ఞర్ గ్రామ వ్యవసాయం"
+      ],
+      "benefits": [
+        "Integrated agricultural and horticultural support in selected villages.",
+        "चुने गाँवों में कृषि और बागवानी की संयुक्त सहायता।",
+        "ఎంపిక చేసిన గ్రామాల్లో వ్యవసాయ, ఉద్యాన పనులకు సమగ్ర సాయం."
+      ]
+    },
+    "Tripura": {
+      "group": "water",
+      "title": [
+        "PM-KUSUM solar pumps",
+        "पीएम-कुसुम सौर पंप",
+        "పీఎం కుసుమ్ సౌర పంపులు"
+      ],
+      "benefits": [
+        "Support for approved solar irrigation pumps. Farmers may have to pay part of the cost.",
+        "मंज़ूर सौर सिंचाई पंप के लिए मदद। किसान को लागत का हिस्सा देना पड़ सकता है।",
+        "ఆమోదించిన సౌర సాగు పంపులకు సహాయం. రైతు ఖర్చులో కొంత భరించాల్సి రావచ్చు."
+      ]
+    },
+    "Uttar Pradesh": {
+      "group": "hort",
+      "title": [
+        "RKVY · Horticulture",
+        "आरकेवीवाई · बागवानी",
+        "ఆర్‌కేవీవై · ఉద్యానవనం"
+      ],
+      "benefits": [
+        "Local projects include fruit orchards, flowers and beekeeping. Options vary by district.",
+        "स्थानीय परियोजनाओं में फल, फूल और मधुमक्खी पालन शामिल हैं। विकल्प जिले के अनुसार बदलते हैं।",
+        "స్థానిక ప్రాజెక్టుల్లో పండ్ల తోటలు, పూల సాగు, తేనెటీగల పెంపకం ఉంటాయి. జిల్లాను బట్టి మారుతాయి."
+      ]
+    },
+    "Uttarakhand": {
+      "group": "machine",
+      "title": [
+        "Farm mechanisation",
+        "कृषि मशीनीकरण",
+        "వ్యవసాయ యాంత్రీకరణ"
+      ],
+      "benefits": [
+        "Assistance to access approved agricultural machinery through state programmes.",
+        "राज्य योजनाओं में स्वीकृत कृषि यंत्र लेने के लिए सहायता।",
+        "రాష్ట్ర పథకాల ద్వారా ఆమోదించిన వ్యవసాయ యంత్రాలు పొందేందుకు సహాయం."
+      ]
+    },
+    "West Bengal": {
+      "group": "income",
+      "title": [
+        "Krishak Bandhu",
+        "कृषक बंधु",
+        "కృషక్ బంధు"
+      ],
+      "benefits": [
+        "Seasonal farm support linked to recorded land area, with separate death assistance under scheme rules.",
+        "दर्ज भूमि के अनुसार मौसमी सहायता और नियमों के तहत अलग मृत्यु सहायता।",
+        "నమోదైన భూ విస్తీర్ణం ప్రకారం సీజన్ సాయం, నిబంధనల మేరకు ప్రత్యేక మరణ సహాయం."
+      ],
+      "who": [
+        "West Bengal farmers with recorded cultivable land or recorded sharecropping rights should check their registration. Death assistance has separate conditions.",
+        "पश्चिम बंगाल में दर्ज कृषि भूमि या दर्ज बटाई अधिकार वाले किसान पंजीकरण जाँचें। मृत्यु सहायता की शर्तें अलग हैं।",
+        "పశ్చిమ బెంగాల్‌లో నమోదైన సాగు భూమి లేదా నమోదైన భాగస్వామ్య సాగు హక్కులున్న రైతులు నమోదు చూసుకోండి. మరణ సహాయానికి వేరు షరతులు."
+      ]
+    },
+    "Chandigarh": {
+      "group": "crop",
+      "title": [
+        "Rabi wheat seed support",
+        "रबी गेहूँ बीज सहायता",
+        "రబీ గోధుమ విత్తన సహాయం"
+      ],
+      "benefits": [
+        "Improved wheat seed for the Rabi season at a subsidised price.",
+        "रबी के लिए उन्नत गेहूँ बीज रियायती दर पर।",
+        "రబీలో మెరుగైన గోధుమ విత్తనాలు రాయితీ ధరకు."
+      ]
+    },
+    "Dadra and Nagar Haveli and Daman and Diu": {
+      "group": "machine",
+      "title": [
+        "Farm equipment services",
+        "कृषि उपकरण सेवाएँ",
+        "వ్యవసాయ పరికరాల సేవలు"
+      ],
+      "benefits": [
+        "Ask about access to tractors and other equipment through the agriculture department.",
+        "कृषि विभाग से ट्रैक्टर और दूसरे उपकरणों की उपलब्धता पूछें।",
+        "వ్యవసాయ శాఖ ద్వారా ట్రాక్టర్లు, ఇతర పరికరాలు వాడుకునే అవకాశం గురించి అడగండి."
+      ]
+    },
+    "Manipur": {
+      "group": "advice",
+      "title": [
+        "Farm programme guidance",
+        "कृषि योजना मार्गदर्शन",
+        "వ్యవసాయ పథకాల మార్గదర్శనం"
+      ],
+      "benefits": [
+        "The agriculture office can identify current programmes for your crop and district.",
+        "कृषि कार्यालय आपकी फसल और जिले की चालू योजनाएँ बता सकता है।",
+        "మీ పంట, జిల్లాకు ప్రస్తుతం ఉన్న పథకాలను వ్యవసాయ కార్యాలయంలో తెలుసుకోవచ్చు."
+      ]
+    },
+    "Punjab": {
+      "group": "machine",
+      "title": [
+        "Crop residue machinery",
+        "पराली प्रबंधन यंत्र",
+        "పంట అవశేషాల యంత్రాలు"
+      ],
+      "benefits": [
+        "Machinery banks can provide access to crop residue management equipment on hire.",
+        "मशीन बैंक से पराली प्रबंधन के यंत्र किराये पर मिल सकते हैं।",
+        "యంత్రాల కేంద్రాల నుంచి పంట అవశేషాల నిర్వహణ పరికరాలు అద్దెకు పొందవచ్చు."
+      ]
+    },
+    "Sikkim": {
+      "group": "advice",
+      "title": [
+        "Organic agriculture support",
+        "जैविक खेती सहायता",
+        "సేంద్రియ వ్యవసాయ సహాయం"
+      ],
+      "benefits": [
+        "Guidance on organic cultivation and local support for sustainable farming.",
+        "जैविक खेती और स्थानीय कृषि सहायता पर मार्गदर्शन।",
+        "సేంద్రియ సాగు, స్థానిక వ్యవసాయ సహాయంపై మార్గదర్శనం."
+      ]
+    }
+  },
+  "names": {
+    "Andaman and Nicobar Islands": [
+      "Andaman and Nicobar Islands",
+      "अंडमान और निकोबार द्वीपसमूह",
+      "అండమాన్ నికోబార్ దీవులు"
+    ],
+    "Andhra Pradesh": [
+      "Andhra Pradesh",
+      "आंध्र प्रदेश",
+      "ఆంధ్రప్రదేశ్"
+    ],
+    "Arunachal Pradesh": [
+      "Arunachal Pradesh",
+      "अरुणाचल प्रदेश",
+      "అరుణాచల్ ప్రదేశ్"
+    ],
+    "Assam": [
+      "Assam",
+      "असम",
+      "అసోం"
+    ],
+    "Bihar": [
+      "Bihar",
+      "बिहार",
+      "బిహార్"
+    ],
+    "Chandigarh": [
+      "Chandigarh",
+      "चंडीगढ़",
+      "చండీగఢ్"
+    ],
+    "Chhattisgarh": [
+      "Chhattisgarh",
+      "छत्तीसगढ़",
+      "ఛత్తీస్‌గఢ్"
+    ],
+    "Dadra and Nagar Haveli and Daman and Diu": [
+      "Dadra and Nagar Haveli and Daman and Diu",
+      "दादरा नगर हवेली और दमन दीव",
+      "దాద్రా నగర్ హవేలీ, దమన్ దీవ్"
+    ],
+    "Delhi": [
+      "Delhi",
+      "दिल्ली",
+      "ఢిల్లీ"
+    ],
+    "Goa": [
+      "Goa",
+      "गोवा",
+      "గోవా"
+    ],
+    "Gujarat": [
+      "Gujarat",
+      "गुजरात",
+      "గుజరాత్"
+    ],
+    "Haryana": [
+      "Haryana",
+      "हरियाणा",
+      "హరియాణా"
+    ],
+    "Himachal Pradesh": [
+      "Himachal Pradesh",
+      "हिमाचल प्रदेश",
+      "హిమాచల్ ప్రదేశ్"
+    ],
+    "Jammu and Kashmir": [
+      "Jammu and Kashmir",
+      "जम्मू और कश्मीर",
+      "జమ్మూ కశ్మీర్"
+    ],
+    "Jharkhand": [
+      "Jharkhand",
+      "झारखंड",
+      "ఝార్ఖండ్"
+    ],
+    "Karnataka": [
+      "Karnataka",
+      "कर्नाटक",
+      "కర్ణాటక"
+    ],
+    "Kerala": [
+      "Kerala",
+      "केरल",
+      "కేరళ"
+    ],
+    "Ladakh": [
+      "Ladakh",
+      "लद्दाख",
+      "లడఖ్"
+    ],
+    "Lakshadweep": [
+      "Lakshadweep",
+      "लक्षद्वीप",
+      "లక్షద్వీప్"
+    ],
+    "Madhya Pradesh": [
+      "Madhya Pradesh",
+      "मध्य प्रदेश",
+      "మధ్యప్రదేశ్"
+    ],
+    "Maharashtra": [
+      "Maharashtra",
+      "महाराष्ट्र",
+      "మహారాష్ట్ర"
+    ],
+    "Manipur": [
+      "Manipur",
+      "मणिपुर",
+      "మణిపూర్"
+    ],
+    "Meghalaya": [
+      "Meghalaya",
+      "मेघालय",
+      "మేఘాలయ"
+    ],
+    "Mizoram": [
+      "Mizoram",
+      "मिज़ोरम",
+      "మిజోరం"
+    ],
+    "Nagaland": [
+      "Nagaland",
+      "नागालैंड",
+      "నాగాలాండ్"
+    ],
+    "Odisha": [
+      "Odisha",
+      "ओडिशा",
+      "ఒడిశా"
+    ],
+    "Puducherry": [
+      "Puducherry",
+      "पुदुचेरी",
+      "పుదుచ్చేరి"
+    ],
+    "Punjab": [
+      "Punjab",
+      "पंजाब",
+      "పంజాబ్"
+    ],
+    "Rajasthan": [
+      "Rajasthan",
+      "राजस्थान",
+      "రాజస్థాన్"
+    ],
+    "Sikkim": [
+      "Sikkim",
+      "सिक्किम",
+      "సిక్కిం"
+    ],
+    "Tamil Nadu": [
+      "Tamil Nadu",
+      "तमिलनाडु",
+      "తమిళనాడు"
+    ],
+    "Telangana": [
+      "Telangana",
+      "तेलंगाना",
+      "తెలంగాణ"
+    ],
+    "Tripura": [
+      "Tripura",
+      "त्रिपुरा",
+      "త్రిపుర"
+    ],
+    "Uttar Pradesh": [
+      "Uttar Pradesh",
+      "उत्तर प्रदेश",
+      "ఉత్తరప్రదేశ్"
+    ],
+    "Uttarakhand": [
+      "Uttarakhand",
+      "उत्तराखंड",
+      "ఉత్తరాఖండ్"
+    ],
+    "West Bengal": [
+      "West Bengal",
+      "पश्चिम बंगाल",
+      "పశ్చిమ బెంగాల్"
+    ]
+  }
+}

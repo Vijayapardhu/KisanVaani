@@ -17,8 +17,12 @@ from .auth import DB, Login, Token, issue, require
 from .config import settings
 from .db import Audit, Claim, Role, Status, User
 from .evidence import router as evidence_router
+from .farmer_info import router as farmer_router
+from .meta import router as meta_router
 from .photos import MAX_BYTES
 from .reminders import lifespan
+from .scheme_api import router as scheme_router
+from .telegram import router as telegram_router
 from .tracking import router as tracking_router
 from .whatsapp import router
 
@@ -28,13 +32,17 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(account_router)
+app.include_router(farmer_router)
+app.include_router(scheme_router)
 
 
 @app.middleware("http")
 async def bound_uploads(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    if request.method == "POST" and request.url.path.endswith("/evidence"):
+    if request.method == "POST" and request.url.path.endswith(
+        ("/evidence", "/evidence/live")
+    ):
         size = request.headers.get("content-length", "")
         if not size.isdecimal() or len(size) > 10 or int(size) > 6 * MAX_BYTES + 65536:
             return JSONResponse({"detail": "tooLarge"}, status_code=413)
@@ -112,6 +120,8 @@ def accounts(
 
 app.include_router(tracking_router)
 app.include_router(router)
+app.include_router(meta_router)
+app.include_router(telegram_router)
 app.include_router(evidence_router)
 app.mount(
     "/portal",

@@ -406,10 +406,77 @@ dialog [role="alert"] {
   border-bottom: 0;
 }
 .farmer form,
-.farmer article {
+.farmer article,
+.live {
   padding: 1.5rem;
   border-radius: 16px;
   background: #f0f5ec;
+}
+.live h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.4rem;
+}
+.live p {
+  margin: 0.45rem 0;
+}
+.live-camera video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  margin: 0.8rem 0;
+  border-radius: 12px;
+  background: #102f26;
+  object-fit: cover;
+}
+.live-shots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+}
+.live-shots figure {
+  position: relative;
+  margin: 0;
+}
+.live-shots img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.live-shots .exit {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+  background: #fffefa;
+}
+.live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+.live-actions .submit {
+  width: auto;
+  margin: 0;
+  padding: 0 1.2rem;
+}
+.manual {
+  margin-top: 1rem;
+}
+.manual summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.5rem 0;
+}
+.manual form {
+  margin-top: 0.8rem;
 }
 .gallery a {
   min-width: 0;
@@ -534,7 +601,8 @@ html:not(:lang(en)) h1 {
     padding: 0.6rem;
   }
   .farmer form,
-  .farmer article {
+  .farmer article,
+  .live {
     padding: 1rem;
   }
   .queue button {
@@ -558,4 +626,38 @@ html:not(:lang(en)) h1 {
   .entryForm {
     padding-inline: 5vw;
   }
+}
+
+/* Keep the signed-in workspace in the viewport, including on mobile browsers. */
+body:has(.portal) {
+  margin: 0;
+}
+.portal:is(.officerPortal, .farmerPortal) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  gap: clamp(10px, 2vh, 22px);
+  overflow: clip;
+}
+.portal:is(.officerPortal, .farmerPortal) > section {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  margin-block: 0;
+  width: 100%;
+  overflow: clip;
+}
+.portalScroll, .desk aside {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.portalScroll::-webkit-scrollbar, .desk aside::-webkit-scrollbar {
+  display: none;
+}
+.portalScroll:focus-visible {
+  outline-offset: -3px;
 }

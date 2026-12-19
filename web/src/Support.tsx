@@ -1,25 +1,8 @@
 import React, { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ArrowUpRight, Camera, Mic, MessagesSquare, X } from "lucide-react"
+import { ArrowUpRight, Camera, Mic, MessagesSquare, Send, X } from "lucide-react"
 
 export const api = location.pathname.startsWith("/portal/") ? location.origin : "/api"
-
-function ChatIcon() {
-  return (
-    <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 17A9.6 9.6 0 1 1 7 20L2 21.6Z"
-        stroke="currentColor"
-        fill="none"
-        strokeWidth="1.9"
-      />
-      <path
-        fill="currentColor"
-        d="M8 6.6q-2.3 1.2-1 4.3 1.8 4 6.3 5.9 3.8 1.2 4.1-2.4l-3.1-1.5-1.4 1.4q-2.5-1.1-3.5-3.5l1.1-1.3-1.3-3Z"
-      />
-    </svg>
-  )
-}
 
 export function Support({ token }: { token?: string }) {
   const { t } = useTranslation()
@@ -36,7 +19,7 @@ export function Support({ token }: { token?: string }) {
             method: "POST",
             headers: { Authorization: "Bearer " + token },
           })
-        : await fetch(api + "/support/whatsapp")
+        : await fetch(api + "/support/telegram")
       if (!response.ok) {
         setError(
           response.status === 401
@@ -47,9 +30,21 @@ export function Support({ token }: { token?: string }) {
         )
         return
       }
-      const data = await response.json()
+      let data = await response.json()
+      if (!token && !data.url) {
+        const fallback = await fetch(api + "/support/whatsapp")
+        if (!fallback.ok) {
+          setError(fallback.status === 503 ? "chatOffline" : "unavailable")
+          return
+        }
+        data = await fallback.json()
+      }
       if (!data.url) {
         setError("chatOffline")
+        return
+      }
+      if (!token) {
+        location.href = data.url
         return
       }
       setUrl(data.url)
@@ -60,7 +55,7 @@ export function Support({ token }: { token?: string }) {
   return (
     <>
       <button className="chat" onClick={open}>
-        <ChatIcon />
+        <Send size={21} aria-hidden="true" />
         {t("chatButton")}
         <ArrowUpRight size={18} />
       </button>
@@ -71,7 +66,7 @@ export function Support({ token }: { token?: string }) {
             <X />
           </button>
         </div>
-        <p className="muted">{t("chatInfo")}</p>
+        <p className="muted">{t(url.includes("start=login") ? "telegramLogin" : "chatInfo")}</p>
         <p>
           <Mic />
           {t("chatVoice")}
@@ -88,7 +83,9 @@ export function Support({ token }: { token?: string }) {
           <div role="alert">{t(error)}</div>
         ) : url ? (
           <>
-            <small>{t(url.includes("connect+") ? "pairNote" : "joinNote")}</small>
+            <small>
+              {t(url.includes("connect_") || url.includes("connect+") ? "pairNote" : "joinNote")}
+            </small>
             <a className="submit" href={url} target="_blank" rel="noreferrer">
               {t("openChat")}
               <ArrowUpRight size={18} />

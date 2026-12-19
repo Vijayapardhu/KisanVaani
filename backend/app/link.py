@@ -10,7 +10,7 @@ from .db import Role, User, engine
 
 def link() -> None:
     username = input("Demo farmer username: ")
-    address = "whatsapp:" + getpass("Synthetic sandbox number including +: ")
+    address = getpass("Sender address (whatsapp:+... or telegram:<chat_id>): ")
     try:
         TypeAdapter(Address).validate_python(address)
     except ValidationError:

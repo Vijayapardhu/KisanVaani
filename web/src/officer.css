@@ -1,0 +1,334 @@
+.portal.officerPortal {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 1051px) {
+  .portal.officerPortal {
+    padding: 1.25rem clamp(16px, 1.5vw, 32px);
+    gap: 1.25rem;
+  }
+  .officerPortal .desk {
+    grid-template-columns: clamp(210px, 15vw, 270px) minmax(0, 1fr);
+  }
+}
+.portal section.officer {
+  padding: 0;
+  background: #f6f8f5;
+  border: 1px solid #dbe4dc;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  color: #153d33;
+}
+.desk aside {
+  background: #103e32;
+  color: #fff;
+  padding: 2rem 1rem;
+}
+.desk aside strong {
+  display: block;
+  padding: 0 0.5rem 1.6rem;
+  font-size: 1.1rem;
+}
+.desk nav {
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+.desk nav button,
+.desk .plain {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: auto;
+  margin: 0;
+  text-align: left;
+}
+.desk nav button {
+  background: #28644f;
+  color: white;
+  padding: 0.9rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.94rem;
+}
+.desk nav button[aria-pressed="false"] {
+  border: 0;
+  color: #d8eade;
+  background: transparent;
+}
+.desk nav button:hover {
+  background: #245543;
+}
+.desk svg {
+  flex: none;
+}
+.deskBody {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 2rem);
+}
+.portal .desk h1 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.deskBody > .line {
+  margin-bottom: 1.2rem;
+}
+.desk h3 {
+  margin: 0.4rem 0;
+  font-size: 1.08rem;
+}
+.metrics,
+.distribution > div,
+.contactPanel,
+.profileForm {
+  display: grid;
+  gap: 0.8rem;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metrics button,
+.distribution,
+.claimTable,
+.desk .tracking,
+.contactPanel,
+.profileForm {
+  background: white;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  padding: 1rem;
+}
+.metrics button,
+.distribution button,
+.caseRow {
+  color: inherit;
+  text-align: left;
+  font-size: 0.88rem;
+  margin: 0;
+  font-weight: 500;
+}
+.metrics button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.metrics b {
+  display: block;
+  font-size: 2.1rem;
+  line-height: 1.2;
+  margin-top: 0.7rem;
+}
+.metrics button:first-child {
+  background: #116849;
+  color: white;
+}
+.metrics button:nth-child(3) b {
+  color: #a46506;
+}
+.metrics button:last-child b,
+.desk .warning {
+  color: #aa4324;
+}
+.metrics button:hover,
+.distribution button:hover {
+  border-color: #409574;
+  box-shadow: 0 3px 10px #134a3320;
+}
+.distribution {
+  margin: 1rem 0 1.5rem;
+}
+.distribution > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.1rem 1rem;
+}
+.distribution button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  background: transparent;
+  padding: 0.6rem 0.2rem;
+  gap: 0.3rem;
+}
+.distribution progress {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: #188256;
+  height: 9px;
+}
+.claimTable {
+  overflow: hidden;
+  padding: 0;
+}
+.claimTable p {
+  padding: 1rem;
+}
+.caseRow {
+  display: grid;
+  grid-template-columns: 1.28fr 1.04fr 1fr 1.27fr 1.06fr 16px;
+  background: #fff;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-radius: 0;
+  border-top: 1px solid #e4ebe7;
+}
+.caseRow:first-child {
+  background: #e7efe9;
+  color: #486456;
+  font-size: 0.8rem;
+  font-weight: bold;
+  border: 0;
+}
+button.caseRow:hover {
+  background: #f0f9f2;
+}
+.caseRow small {
+  display: block;
+  color: #597065;
+  margin-top: 3px;
+}
+.chip {
+  background: #dcf1e5;
+  color: #19583c;
+  padding: 0.33rem 0.55rem;
+  border-radius: 9px;
+  width: fit-content;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.chip.under_review {
+  background: #fff1d7;
+  color: #774216;
+}
+.chip.rejected {
+  background: #ffe4de;
+  color: #872b13;
+}
+.chip.submitted {
+  background: #e6eef8;
+  color: #234977;
+}
+.contactPanel {
+  grid-template-columns: 1fr 1.2fr;
+  background: #f5faf6;
+  margin: 1.4rem 0;
+}
+.contactPanel h3,
+.contactPanel a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0.7rem;
+}
+.contactPanel a {
+  color: #056746;
+  overflow-wrap: anywhere;
+}
+.profileForm {
+  margin: 1.2rem 0;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+}
+.profileForm h3,
+.profileForm span {
+  grid-column: 1/-1;
+}
+.profileForm label {
+  min-width: 0;
+  margin: 0;
+}
+.desk .filters label,
+.desk .filters input {
+  min-width: 0;
+}
+@media (max-width: 1050px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .desk aside {
+    padding: 0.5rem;
+  }
+  .desk aside strong {
+    display: none;
+  }
+  .desk nav {
+    grid-template-columns: repeat(4, 1fr);
+    margin: 0;
+  }
+  .desk nav button {
+    justify-content: center;
+  }
+}
+@media (max-width: 760px) {
+  .desk nav button {
+    flex-direction: column;
+    text-align: center;
+    font-size: 0.76rem;
+    padding: 0.6rem 0.15rem;
+  }
+  .metrics,
+  .distribution > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .caseRow {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+  .caseRow:first-child,
+  .caseRow svg {
+    display: none;
+  }
+  .caseRow strong {
+    grid-column: 1/-1;
+  }
+  .caseRow small {
+    display: inline;
+    margin-left: 0.4rem;
+  }
+  .profileForm,
+  .contactPanel {
+    grid-template-columns: 1fr;
+  }
+  .desk .line {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .desk .filters,
+  .desk .breakdowns {
+    grid-template-columns: 1fr;
+  }
+  .desk .decision {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .desk .plain {
+    font-size: 0.85rem;
+  }
+  .desk .tracking {
+    padding: 0.8rem;
+  }
+}
+
+.desk .caseRow strong {
+  font-size: 0.88rem;
+  letter-spacing: -0.025em;
+}
+.reviewTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.reviewTabs button {
+  width: auto;
+  font-size: 0.87rem;
+}
+.reviewTabs button[aria-pressed="false"] {
+  background: #e2ebe5;
+  color: #154637;
+}

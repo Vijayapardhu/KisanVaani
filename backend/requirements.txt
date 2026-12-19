@@ -9,6 +9,7 @@ twilio>=9,<10
 httpx>=0.28,<1
 python-multipart>=0.0.20
 edge-tts>=7,<8
+sarvamai==0.1.51
 reportlab[shaping]>=4.4,<5
 tzdata
 piexif==1.1.3
@@ -20,3 +21,6 @@ torchvision==0.22.1+cpu
 APScheduler>=3.11,<4
 cryptography>=44
 slowapi>=0.1.9,<1
+
+beautifulsoup4>=4.13,<5
+pypdf>=6.21.4,<7

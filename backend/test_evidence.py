@@ -106,12 +106,142 @@ def test_upload(monkeypatch: pytest.MonkeyPatch) -> None:
     photo = base + "/photos/" + str(report["photos"][0]["id"])
     assert client.get(photo, headers=headers[1]).status_code == 404
     assert client.get(photo).content == fixture(0)
+    media = client.get(base + "/media").json()
+    assert len(media["photos"]) == len(media["locations"]) == 3
+    assert client.get(base + "/" + media["photos"][0]).content == fixture(0)
+    assert client.get(base + "/media", headers=headers[1]).status_code == 404
     monkeypatch.setattr(evidence, "predict", Mock(return_value=[("flood", 0.95)] * 3))
     second = client.post("/claims/KV-2025-000002/evidence", files=files).json()
     assert second["outcome"] == "flag"
     assert set(second["reasons"]) == {"duplicateClaim", "reusedPhoto"}
     with Session(engine) as db:
         assert db.query(Original).count() == 6
+
+
+def test_live_upload(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import timedelta
+    from time import time
+
+    from app import evidence
+    from app.auth import issue
+    from app.db import Claim, Evidence, Role, Status, User, engine
+    from app.main import app
+    from app.weather import Weather
+
+    loss = date.today() - timedelta(days=1)
+    with Session(engine) as db:
+        farmer = User(username="live", password_hash=b"x", role=Role.farmer)
+        db.add(farmer)
+        db.flush()
+        headers = {"Authorization": "Bearer " + issue(farmer).access_token}
+        for i, crop in enumerate(("rice", "wheat"), start=1):
+            db.add(
+                Claim(
+                    id=f"KV-2025-{i:06}",
+                    farmer_id=farmer.id,
+                    crop=crop,
+                    status=Status.submitted,
+                    village="Demo",
+                    survey_no="A",
+                    area_acres=1,
+                    loss_date=loss,
+                    damage_type="flood",
+                )
+            )
+        db.commit()
+    monkeypatch.setattr(
+        evidence,
+        "lookup",
+        Mock(return_value=Weather(days=7, rain_mm=80, max_c=32, max_kmh=22)),
+    )
+    monkeypatch.setattr(evidence, "predict", Mock(return_value=[("flood", 0.94)] * 3))
+    client = TestClient(app)
+    client.headers.update(headers)
+    files = [
+        ("photos", ("a.jpg", fixture(i, gps=False), "image/jpeg")) for i in range(3)
+    ]
+    url = "/claims/KV-2025-000001/evidence/live"
+    data = {
+        "latitude": "16.5",
+        "longitude": "80.6",
+        "accuracy": "25.0",
+        "captured_at": str(int(time() * 1000)),
+    }
+    assert client.post(url, data=data, files=files[:2]).json()["detail"] == "photoCount"
+    stale = {**data, "captured_at": str(int(time() * 1000) - 121_000)}
+    assert client.post(url, data=stale, files=files).json()["detail"] == "locationStale"
+    future = {**data, "captured_at": str(int(time() * 1000) + 15_000)}
+    assert (
+        client.post(url, data=future, files=files).json()["detail"] == "locationStale"
+    )
+    for bad in ({"accuracy": "501"}, {"accuracy": "0"}, {"latitude": "91"}):
+        assert (
+            client.post(url, data={**data, **bad}, files=files).json()["detail"]
+            == "locationWeak"
+        )
+    with Session(engine) as db:
+        assert db.query(Evidence).count() == 0
+    result = client.post(url, data=data, files=files)
+    assert result.status_code == 201, result.text
+    report = result.json()
+    assert report["outcome"] == "pass", report
+    assert report["reasons"] == []
+    assert all(
+        item["source"] == "live" and item["accuracy_m"] == 25.0
+        for item in report["photos"]
+    )
+    assert client.post(url, data=data, files=files).status_code == 409
+    weak = client.post(
+        "/claims/KV-2025-000002/evidence/live",
+        data={**data, "accuracy": "150"},
+        files=files,
+    )
+    assert weak.status_code == 201, weak.text
+    assert weak.json()["outcome"] == "flag"
+    assert "weakLocation" in weak.json()["reasons"]
+    with Session(engine) as db:
+        assert db.query(Evidence).filter(Evidence.source == "live").count() == 6
+
+
+def test_migrate_adds_live_columns() -> None:
+    from sqlalchemy import create_engine, inspect, text
+
+    from app import db as database
+
+    old = create_engine("sqlite://")
+    with old.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE TABLE evidence (id INTEGER PRIMARY KEY, claim_id TEXT, "
+                "path TEXT, latitude FLOAT, longitude FLOAT, taken_at DATETIME, "
+                "phash TEXT, label TEXT, confidence FLOAT)"
+            )
+        )
+        connection.execute(
+            text(
+                "CREATE TABLE chat_photos (claim_id TEXT, digest TEXT, jpeg BLOB, "
+                "received DATETIME, PRIMARY KEY (claim_id, digest))"
+            )
+        )
+    original = database.engine
+    database.engine = old
+    try:
+        database.migrate()
+        columns = {
+            table: {c["name"] for c in inspect(old).get_columns(table)}
+            for table in ("evidence", "chat_photos")
+        }
+    finally:
+        database.engine = original
+        old.dispose()
+    assert {"source", "accuracy_m"} <= columns["evidence"]
+    assert {
+        "source",
+        "latitude",
+        "longitude",
+        "taken_at",
+        "accuracy_m",
+    } <= columns["chat_photos"]
 
 
 def test_pass_and_similarity() -> None:

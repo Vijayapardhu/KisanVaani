@@ -8,10 +8,12 @@ import hi from "./hi.json"
 import te from "./te.json"
 import "./style.css"
 import "./portal.css"
+import "./officer.css"
+import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
-import { Evidence } from "./Evidence"
+
 import { Access } from "./Access"
-import { Support, api } from "./Support"
+import { api } from "./Support"
 import { Valley } from "./Valley"
 
 const locales = { en, hi, te }
@@ -25,7 +27,12 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
-type Session = { role: "farmer" | "officer" | "admin"; token: string; ids: string[]; count: number }
+type Session = {
+  role: "farmer" | "officer" | "admin"
+  token: string
+  browser?: string
+  count: number
+}
 const link = new URLSearchParams(location.hash.slice(1)).get("access")
 if (link) history.replaceState(null, "", location.pathname + location.search)
 
@@ -76,7 +83,7 @@ function App() {
   const { t } = useTranslation()
   const [session, setSession] = useState<Session>()
   const [error, setError] = useState("")
-  const [loading, setLoading] = useState(!!link)
+  const [loading, setLoading] = useState(true)
   async function authenticate(route: string, body: Record<string, string>) {
     let res: Response
     try {
@@ -102,35 +109,100 @@ function App() {
                   ? "checkFields"
                   : "unavailable",
       )
-    const { role, access_token: token } = await res.json()
-    let ids: string[] = [],
-      count = 0
-    if (role !== "officer") {
-      const data = await fetch(api + (role === "farmer" ? "/claims" : "/admin/users"), {
-        headers: { Authorization: "Bearer " + token },
-      })
-      if (!data.ok) throw new Error("unavailable")
-      const rows = await data.json()
-      if (role === "farmer") ids = rows.map((row: { id: string }) => row.id).reverse()
-      count = rows.length
+    const data = await res.json()
+    if (data.role === "farmer") {
+      const saved = await browserRequest("remember", data.access_token)
+      await enter({ ...data, ...saved })
+    } else {
+      await browserRequest("logout")
+      await enter(data)
     }
-    setSession({ role, token, ids, count })
+  }
+  async function browserRequest(action: string, token?: string) {
+    const res = await fetch(api + "/auth/" + action, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "X-KV-Session": "1", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    })
+    if (!res.ok) throw Error(res.status === 401 ? "expired" : "unavailable")
+    return res.json()
+  }
+  async function enter(data: {
+    role: Session["role"]
+    access_token: string
+    session_id?: string
+    language?: string
+  }) {
+    const { role, access_token: token, session_id: browser, language } = data
+    let count = 0
+    if (role === "admin") {
+      const r = await fetch(api + "/admin/users", { headers: { Authorization: "Bearer " + token } })
+      if (!r.ok) throw Error("unavailable")
+      count = (await r.json()).length
+    }
+    if (
+      language &&
+      Object.hasOwn(locales, language) &&
+      (link || !localStorage.getItem("kv-language"))
+    ) {
+      document.documentElement.lang = language
+      await i18n.changeLanguage(language)
+    }
+    setSession({ role, token, browser, count })
   }
   useEffect(() => {
-    if (link)
-      authenticate("/auth/whatsapp", { code: link })
-        .catch((e) => setError(e.message))
-        .finally(() => setLoading(false))
+    const start = link
+      ? authenticate("/auth/whatsapp", { code: link })
+      : browserRequest("session").then(enter)
+    start
+      .catch((e) => {
+        if (link || e.message !== "expired") setError(e.message)
+      })
+      .finally(() => setLoading(false))
   }, [])
   useEffect(() => {
     if (!session) return
-    const timer = setTimeout(() => {
+    let active = true
+    function expire() {
       setSession(undefined)
       setError("expired")
-    }, 30 * 60000)
-    return () => clearTimeout(timer)
+    }
+    async function refresh() {
+      if (!session?.browser) {
+        expire()
+        return
+      }
+      try {
+        const fresh = await browserRequest("session")
+        if (!active) return
+        if (fresh.session_id !== session.browser) {
+          expire()
+          return
+        }
+        setSession({ ...session, token: fresh.access_token })
+      } catch {
+        if (active) expire()
+      }
+    }
+    const timer = setTimeout(refresh, (session.browser ? 24 : 30) * 60000)
+    function sync(e: StorageEvent) {
+      if (e.key === "kv-logout" && session?.browser) expire()
+    }
+    window.addEventListener("storage", sync)
+    return () => {
+      active = false
+      clearTimeout(timer)
+      window.removeEventListener("storage", sync)
+    }
   }, [session])
-  function exit() {
+  async function exit() {
+    try {
+      await browserRequest("logout")
+    } catch {
+      window.alert(t("logoutFailed"))
+      return
+    }
+    localStorage.setItem("kv-logout", String(Date.now()))
     history.replaceState(null, "", location.pathname)
     setSession(undefined)
     setError("")
@@ -160,23 +232,19 @@ function App() {
       </main>
     )
   return (
-    <main className="portal">
+    <main className={`portal ${session.role}Portal`}>
       <Header exit={exit} />
       <section className={session.role}>
-        <h1>{t(session.role)}</h1>
         {session.role === "officer" ? (
           <Officer api={api} token={session.token} />
+        ) : session.role === "farmer" ? (
+          <FarmerHome api={api} token={session.token} />
         ) : (
           <>
-            <div className="line">
-              <b>
-                {t(session.role + "Count")} · {session.count}
-              </b>
-              {session.role === "farmer" && <Support token={session.token} />}
-            </div>
-            {session.role === "farmer" && (
-              <Evidence api={api} token={session.token} ids={session.ids} />
-            )}
+            <h1>{t("admin")}</h1>
+            <b>
+              {t("adminCount")} · {session.count}
+            </b>
           </>
         )}
       </section>

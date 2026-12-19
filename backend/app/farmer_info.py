@@ -1,0 +1,294 @@
+import base64
+import hashlib
+import re
+import unicodedata
+from io import BytesIO
+
+from cryptography.fernet import Fernet, InvalidToken
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import select
+
+from .auth import DB
+from .config import settings
+from .db import (
+    ChatPhoto,
+    Claim,
+    Evidence,
+    FarmerProfile,
+    FieldPin,
+    StatusNotice,
+    Transition,
+    Verification,
+)
+from .evidence import ClaimID, Farmer, authorized
+from .packet import packet
+from .tracking import Officer, audit
+
+router = APIRouter()
+
+
+class Profile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    phone: str
+
+    @field_validator("name")
+    @classmethod
+    def full_name(cls, v):
+        v = " ".join(v.split())
+        if (
+            not 1 <= len(v) <= 90
+            or not any(c.isalpha() for c in v)
+            or any(
+                unicodedata.category(c)[0] not in "LM" and c not in " .-'’\u200d\u200c"
+                for c in v
+            )
+        ):
+            raise ValueError("Invalid name")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def number(cls, v):
+        normalized = unicodedata.normalize("NFKC", v)
+        normalized = "".join(
+            str(unicodedata.decimal(c)) if c.isdecimal() else c for c in normalized
+        )
+        digits = re.sub(
+            r"[\s().\-\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", normalized
+        )
+        if digits.startswith("00"):
+            digits = "+" + digits[2:]
+        if re.fullmatch(r"0[6-9][0-9]{9}", digits):
+            digits = digits[1:]
+        if re.fullmatch(r"[6-9][0-9]{9}", digits):
+            digits = "+91" + digits
+        elif re.fullmatch(r"91[6-9][0-9]{9}", digits):
+            digits = "+" + digits
+        if not re.fullmatch(r"\+[1-9][0-9]{7,14}", digits) or (
+            digits.startswith("+91") and not re.fullmatch(r"\+91[6-9][0-9]{9}", digits)
+        ):
+            raise ValueError("Invalid mobile number")
+        return digits
+
+
+class MobileOnly(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: None = None
+    phone: str
+
+    @field_validator("phone")
+    @classmethod
+    def normalize(cls, v):
+        return Profile.number(v)
+
+
+def telegram_profile(name, phone):
+    name = unicodedata.normalize("NFKC", name or "")
+    cleaned = "".join(
+        c if unicodedata.category(c)[0] in "LM" or c in " .-'’\u200d\u200c" else " "
+        for c in name
+        if c != "\ufe0f"
+    )
+    if not any(c.isalpha() for c in cleaned):
+        return MobileOnly(phone=phone)
+    return Profile(name=cleaned.strip(" .-'’\u200d\u200c")[:90], phone=phone)
+
+
+def cipher(uid):
+    secret = settings.jwt_secret.get_secret_value().encode()
+    return Fernet(
+        base64.urlsafe_b64encode(
+            hashlib.sha256(f"profile:{uid}:".encode() + secret).digest()
+        )
+    )
+
+
+def save(db, uid, profile):
+    db.merge(
+        FarmerProfile(
+            farmer_id=uid,
+            details=cipher(uid).encrypt(profile.model_dump_json().encode()),
+        )
+    )
+
+
+def load(db, uid):
+    stored = db.get(FarmerProfile, uid)
+    if stored and stored.details:
+        try:
+            raw = cipher(uid).decrypt(stored.details)
+            try:
+                return Profile.model_validate_json(raw)
+            except ValueError:
+                return MobileOnly.model_validate_json(raw)
+        except (InvalidToken, ValueError):
+            return None
+    return None
+
+
+@router.get("/farmer/profile")
+def own_profile(db: DB, user: Farmer, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return load(db, user.id)
+
+
+@router.post("/farmer/profile")
+def write_profile(data: Profile, db: DB, user: Farmer, request: Request):
+    save(db, user.id, data)
+    audit(db, user, request, "profile_update", str(user.id))
+    db.commit()
+    return {"saved": True}
+
+
+@router.get("/officer/claims/{claim_id}/farmer")
+def farmer_info(
+    claim_id: ClaimID, db: DB, user: Officer, request: Request, response: Response
+):
+    claim = authorized(db, claim_id, user)
+    response.headers["Cache-Control"] = "no-store"
+    pin = db.get(FieldPin, claim.id)
+    photos = db.scalars(
+        select(Evidence).where(Evidence.claim_id == claim.id).order_by(Evidence.id)
+    ).all()
+    if not photos:
+        photos = db.scalars(
+            select(ChatPhoto)
+            .where(
+                ChatPhoto.claim_id == claim.id,
+                ChatPhoto.latitude.is_not(None),
+                ChatPhoto.longitude.is_not(None),
+            )
+            .order_by(ChatPhoto.received)
+        ).all()
+    locations = []
+    if pin:
+        locations.append(
+            {
+                "lat": pin.latitude,
+                "lon": pin.longitude,
+                "source": "shared",
+                "accuracy": pin.accuracy_m,
+            }
+        )
+    for i, photo in enumerate(photos, 1):
+        locations.append(
+            {
+                "lat": photo.latitude,
+                "lon": photo.longitude,
+                "source": photo.source,
+                "accuracy": photo.accuracy_m,
+                "photo": i,
+            }
+        )
+    profile = load(db, claim.farmer_id)
+    result = {"profile": profile, "locations": locations}
+    audit(db, user, request, "view_farmer_contact", claim.id)
+    db.commit()
+    return result
+
+
+@router.get("/officer/claims/{claim_id}/delivery")
+def delivery(claim_id: ClaimID, db: DB, user: Officer, response: Response):
+    authorized(db, claim_id, user)
+    response.headers["Cache-Control"] = "no-store"
+    latest = db.scalar(
+        select(StatusNotice.delivery)
+        .join(Transition)
+        .where(Transition.claim_id == claim_id)
+        .order_by(Transition.id.desc())
+        .limit(1)
+    )
+    return {"delivery": latest}
+
+
+@router.get("/farmer/land")
+def land_records(db: DB, user: Farmer, response: Response):
+    # Reported acreages are claim snapshots, not an ownership register.
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = db.execute(
+        select(
+            Claim.id,
+            Claim.village,
+            Claim.crop,
+            Claim.survey_no,
+            Claim.area_acres,
+            Claim.loss_date,
+            Claim.status,
+        )
+        .where(Claim.farmer_id == user.id)
+        .order_by(Claim.created_at.desc(), Claim.id.desc())
+    )
+    return [dict(row) for row in rows.mappings()]
+
+
+@router.get("/claims/{claim_id}/receipt")
+def receipt(claim_id: ClaimID, db: DB, user: Farmer):
+    claim = authorized(db, claim_id, user)
+    profile = load(db, user.id)
+    pdf = BytesIO()
+    packet(
+        claim,
+        profile.name if profile else None,
+        pdf,
+        phone=profile.phone if profile else None,
+        photos_received=db.get(Verification, claim.id) is not None,
+    )
+    return Response(
+        pdf.getvalue(),
+        media_type="application/pdf",
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="{claim.id}.pdf"',
+        },
+    )
+
+
+@router.get("/claims/{claim_id}/media")
+def farmer_media(claim_id: ClaimID, db: DB, user: Farmer, response: Response):
+    authorized(db, claim_id, user)
+    response.headers["Cache-Control"] = "private, no-store"
+    pin = db.get(FieldPin, claim_id)
+    locations = []
+    if pin:
+        locations.append(
+            {
+                "lat": pin.latitude,
+                "lon": pin.longitude,
+                "accuracy": pin.accuracy_m,
+                "photo": None,
+            }
+        )
+    photos = []
+    for model, key, folder in (
+        (Evidence, Evidence.id, "photos"),
+        (ChatPhoto, ChatPhoto.digest, "pending-photos"),
+    ):
+        query = select(key, model.latitude, model.longitude, model.accuracy_m).where(
+            model.claim_id == claim_id
+        )
+        if model is ChatPhoto:
+            query = query.order_by(ChatPhoto.received)
+        for identifier, lat, lon, accuracy in db.execute(query.order_by(key)):
+            photos.append(f"{folder}/{identifier}")
+            if lat is not None and lon is not None:
+                locations.append(
+                    {"lat": lat, "lon": lon, "accuracy": accuracy, "photo": len(photos)}
+                )
+        if photos:
+            break
+    return {"photos": photos, "locations": locations}
+
+
+@router.get("/claims/{claim_id}/pending-photos/{digest}")
+def pending_photo(claim_id: ClaimID, digest: str, db: DB, user: Farmer):
+    authorized(db, claim_id, user)
+    photo = db.get(ChatPhoto, (claim_id, digest))
+    if not photo:
+        raise HTTPException(404, "unknownPhoto")
+    return Response(
+        photo.jpeg,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store"},
+    )

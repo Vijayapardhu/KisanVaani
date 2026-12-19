@@ -1,11 +1,72 @@
 import json
-from datetime import datetime
+import re
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .db import Audit, Claim, Conversation, Status, Transition, User
-from .groq import IST, Fields, Transcript
+from .db import (
+    Audit,
+    ChatLocation,
+    Claim,
+    Conversation,
+    FieldPin,
+    Status,
+    Transition,
+    User,
+)
+from .groq import IST, CropTurn, Fields, Transcript
+
+
+def crop_context(draft, lang):
+    state = json.loads(draft.draft_json) if draft else {}
+    known = dict(state.get("fields", {}))
+    if label := state.get("village_display", {}).get(lang):
+        known["village"] = label
+    if "survey_no" in known:
+        known["survey_no"] = "already provided"
+    return {
+        "language": {"en": "English", "te": "Telugu", "hi": "Hindi"}[lang],
+        "known": known,
+        "previous_question": state.get("question", ""),
+        "recent_answers": [
+            re.sub(r"\d{7,}", "[private]", s[:320]) for s in state.get("notes", [])[-4:]
+        ],
+    }
+
+
+def new_facts(turn, context):
+    if not isinstance(turn, CropTurn):
+        return turn
+    # Only an explicit correction can overwrite an earlier answer.
+    blocked = context["known"] if not turn.correction else {}
+    return turn.facts.model_copy(update={name: None for name in blocked})
+
+
+def followup(turn, field, lang, default):
+    if not isinstance(turn, CropTurn) or turn.next_field != field:
+        return default
+    line = turn.response.strip()
+    if field == "village" and (
+        not re.search(r"village|गाँव|गांव|గ్రామ|ఊర|ఊళ", line, re.IGNORECASE)
+        or re.search(r"survey|सर्वे|సర్వే", line, re.IGNORECASE)
+    ):
+        return default
+    if field == "survey_no" and not re.search(
+        r"survey|सर्वे|ఖస్రా|खसरा|సర్వే", line, re.IGNORECASE
+    ):
+        return default
+    if (
+        line.count("?") > 1
+        or not 5 <= len(line) <= 240
+        or not re.search({"te": "[ఀ-౿]", "hi": "[ऀ-ॿ]", "en": "[a-zA-Z]"}[lang], line)
+    ):
+        return default
+    if re.search(
+        r"https?:|www\.|@|\d{7,}|\b(?:otp|aadhaar|bank account)\b", line, re.IGNORECASE
+    ):
+        return default
+    return line
 
 
 def record(
@@ -20,6 +81,14 @@ def record(
         )
 
     state = json.loads(draft.draft_json)
+    if facts.village:
+        options = state.pop("village_options", {})
+        state.pop("village_display", None)
+        if options.get("labels") and facts.village in options["names"]:
+            label = options["labels"][options["names"].index(facts.village)]
+            state["village_display"] = {options["language"]: label}
+            if note.text == facts.village and note.language == options["language"]:
+                note = note.model_copy(update={"text": label})
     state["notes"].append(note.text)
     state["fields"].update(facts.model_dump(mode="json", exclude_none=True))
     for key in Fields.model_fields:
@@ -49,6 +118,17 @@ def record(
     )
     db.add(claim)
     db.flush()
+    pin = db.get(ChatLocation, user.id)
+    if pin and pin.expires > datetime.now(UTC).replace(tzinfo=None):
+        db.add(
+            FieldPin(
+                claim_id=claim.id,
+                latitude=pin.latitude,
+                longitude=pin.longitude,
+                accuracy_m=pin.accuracy_m,
+                captured=pin.expires - timedelta(minutes=30),
+            )
+        )
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=claim.status))
     db.add(
         Audit(

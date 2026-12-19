@@ -4,7 +4,7 @@ from hashlib import sha256
 from urllib.parse import urlencode
 
 import bcrypt
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -13,8 +13,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .auth import DB, Login, Token, issue
-from .channel import Channel, identity
-from .db import AccessCode, Role, User
+from .channel import (
+    Channel,
+    identity,
+    own_whatsapp,
+    telegram_link_ready,
+    whatsapp_ready,
+)
+from .db import AccessCode, Contact, Role, User
 from .evidence import Farmer
 from .tracking import audit
 
@@ -105,12 +111,19 @@ def exchange(request: Request, data: Exchange, db: DB) -> Token:
 
 
 def chat_url(cfg: Channel, text: str) -> str:
+    number = own_whatsapp(cfg)
+    if number is None:
+        raise ValueError("WhatsApp is not configured")
     return (
         "https://wa.me/"
-        + cfg.twilio_whatsapp_number.removeprefix("whatsapp:+")
+        + number.removeprefix("whatsapp:+")
         + "?"
         + urlencode({"text": text})
     )
+
+
+def telegram_url(cfg: Channel, start: str) -> str:
+    return f"https://t.me/{cfg.telegram_bot_username}?start={start}"
 
 
 @router.get("/support/whatsapp")
@@ -119,7 +132,20 @@ def support() -> dict[str, str | None]:
         cfg = Channel()
     except ValidationError:
         return {"url": None}
+    if not whatsapp_ready(cfg):
+        return {"url": None}
     return {"url": chat_url(cfg, "help")}
+
+
+@router.get("/support/telegram")
+def support_telegram() -> dict[str, str | None]:
+    try:
+        cfg = Channel()
+    except ValidationError:
+        return {"url": None}
+    if not telegram_link_ready(cfg):
+        return {"url": None}
+    return {"url": telegram_url(cfg, "login")}
 
 
 @router.post("/auth/connect")
@@ -129,6 +155,11 @@ def connect(request: Request, db: DB, user: Farmer) -> dict[str, str]:
         cfg = Channel()
     except ValidationError as exc:
         raise HTTPException(503, "chatOffline") from exc
+    if telegram_link_ready(cfg):
+        payload = "help" if user.phone else "connect_" + grant(db, user, "connect")
+        return {"url": telegram_url(cfg, payload)}
+    if not whatsapp_ready(cfg):
+        raise HTTPException(503, "chatOffline")
     if user.phone:
         return {"url": chat_url(cfg, "help")}
     return {"url": chat_url(cfg, "connect " + grant(db, user, "connect"))}
@@ -158,3 +189,87 @@ def pair(db: Session, sender: str, code: str) -> None:
         raise HTTPException(409, "alreadyLinked")
     target.phone = identity(sender)
     db.commit()
+
+
+COOKIE = "kv_farmer"
+LIFETIME = timedelta(days=30)
+
+
+def browser_digest(request: Request) -> str:
+    if request.headers.get("x-kv-session") != "1" or request.headers.get(
+        "sec-fetch-site"
+    ) not in (None, "same-origin"):
+        raise HTTPException(403, "Same-origin browser request required")
+    return sha256(request.cookies.get(COOKIE, "").encode()).hexdigest()
+
+
+def forget(request: Request, db: DB):
+    digest = browser_digest(request)
+    db.execute(
+        delete(AccessCode).where(
+            AccessCode.purpose == "browser", AccessCode.digest == digest
+        )
+    )
+
+
+@router.post("/auth/remember")
+def remember(request: Request, response: Response, db: DB, user: Farmer):
+    forget(request, db)
+    key = secrets.token_hex(32)
+    now = datetime.now(UTC).replace(tzinfo=None)
+    db.execute(delete(AccessCode).where(AccessCode.expires <= now))
+    db.add(
+        AccessCode(
+            digest=sha256(key.encode()).hexdigest(),
+            farmer_id=user.id,
+            purpose="browser",
+            expires=now + LIFETIME,
+        )
+    )
+    db.commit()
+    local = request.url.hostname in ("localhost", "127.0.0.1", "[::1]", "::1")
+    response.set_cookie(
+        COOKIE,
+        key,
+        max_age=int(LIFETIME.total_seconds()),
+        httponly=True,
+        secure=not local or request.url.scheme == "https",
+        samesite="lax",
+        path="/",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    contact = db.get(Contact, user.id)
+    return {
+        "session_id": sha256(key.encode()).hexdigest()[:24],
+        "language": contact.language if contact else None,
+    }
+
+
+@router.post("/auth/session")
+def resume(request: Request, response: Response, db: DB):
+    digest = browser_digest(request)
+    entry = db.get(AccessCode, digest)
+    if (
+        not entry
+        or entry.purpose != "browser"
+        or entry.expires <= datetime.now(UTC).replace(tzinfo=None)
+    ):
+        raise HTTPException(401, "Session expired")
+    user = db.get(User, entry.farmer_id)
+    if not user or user.role != Role.farmer:
+        raise HTTPException(401, "Invalid session")
+    contact = db.get(Contact, user.id)
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        **issue(user).model_dump(),
+        "language": contact.language if contact else None,
+        "session_id": digest[:24],
+    }
+
+
+@router.post("/auth/logout")
+def logout(request: Request, response: Response, db: DB):
+    forget(request, db)
+    db.commit()
+    response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax")
+    return {"logged_out": True}

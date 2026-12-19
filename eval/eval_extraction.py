@@ -45,7 +45,7 @@ for row in rows:
         mode="json"
     )
     print(row["id"], "evaluated", flush=True)
-    for field, value in row["expected"].items():
+    for field, value in Fields.model_validate(row["expected"]).model_dump(mode="json").items():
         hits[field] += int(str(result[field]).casefold() == str(value).casefold())
 for field in Fields.model_fields:
     print(field, f"{hits[field] / len(rows):.1%}")

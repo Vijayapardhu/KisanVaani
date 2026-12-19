@@ -3,7 +3,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from sqlite3 import Connection
 
-from sqlalchemy import URL, ForeignKey, create_engine, event, func
+from sqlalchemy import URL, ForeignKey, create_engine, event, func, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .config import settings
@@ -34,6 +34,7 @@ class Status(StrEnum):
     approved = "approved"
     rejected = "rejected"
     settled = "settled"
+    withdrawn = "withdrawn"
 
 
 class Base(DeclarativeBase):
@@ -83,6 +84,8 @@ class Evidence(Base):
     phash: Mapped[str]
     label: Mapped[str]
     confidence: Mapped[float]
+    source: Mapped[str] = mapped_column(server_default="exif")
+    accuracy_m: Mapped[float | None]
 
 
 class Transition(Base):
@@ -135,6 +138,65 @@ class Contact(Base):
     language: Mapped[str | None]
 
 
+class SchemeMessage(Base):
+    __tablename__ = "scheme_messages"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    message_id: Mapped[int] = mapped_column(primary_key=True)
+    state: Mapped[str]
+    scheme: Mapped[str]
+
+
+class SchemeHistory(Base):
+    __tablename__ = "scheme_history"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    state: Mapped[str]
+    encrypted: Mapped[bytes]
+    expires: Mapped[datetime]
+
+
+class SchemeTopic(Base):
+    __tablename__ = "scheme_topics"
+    last_topic: Mapped[str | None]
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    state: Mapped[str]
+    scheme: Mapped[str]
+    expires: Mapped[datetime]
+
+
+class SchemeSubscription(Base):
+    __tablename__ = "scheme_subscriptions"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    encrypted_address: Mapped[bytes]
+    since: Mapped[datetime]
+
+
+class DiscoverySource(Base):
+    __tablename__ = "discovery_sources"
+    url: Mapped[str] = mapped_column(primary_key=True)
+    checked: Mapped[datetime | None]
+    failed: Mapped[bool] = mapped_column(default=False)
+
+
+class Announcement(Base):
+    __tablename__ = "scheme_announcements"
+    key: Mapped[str] = mapped_column(primary_key=True)
+    state: Mapped[str]
+    title: Mapped[str]
+    url: Mapped[str]
+    discovered: Mapped[datetime] = mapped_column(index=True)
+    baseline: Mapped[bool]
+    translations: Mapped[str | None]
+
+
+class SchemeDelivery(Base):
+    __tablename__ = "scheme_deliveries"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    announcement: Mapped[str] = mapped_column(
+        ForeignKey("scheme_announcements.key"), primary_key=True
+    )
+    status: Mapped[str]
+
+
 class Reminder(Base):
     __tablename__ = "reminders"
     claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
@@ -158,6 +220,11 @@ class ChatPhoto(Base):
     digest: Mapped[str] = mapped_column(primary_key=True)
     jpeg: Mapped[bytes]
     received: Mapped[datetime] = mapped_column(server_default=func.now())
+    source: Mapped[str] = mapped_column(server_default="exif")
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    taken_at: Mapped[datetime | None]
+    accuracy_m: Mapped[float | None]
 
 
 class PhotoTarget(Base):
@@ -165,3 +232,71 @@ class PhotoTarget(Base):
     farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"))
     expires: Mapped[datetime]
+
+
+class FarmerProfile(Base):
+    __tablename__ = "farmer_profiles"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    details: Mapped[bytes | None]
+
+
+class FieldPin(Base):
+    __tablename__ = "claim_field_pins"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    latitude: Mapped[float]
+    longitude: Mapped[float]
+    accuracy_m: Mapped[float | None]
+    captured: Mapped[datetime]
+
+
+class StatusNotice(Base):
+    __tablename__ = "status_notices"
+    event_id: Mapped[int] = mapped_column(ForeignKey("transitions.id"), primary_key=True)
+    delivery: Mapped[str]
+    attempts: Mapped[int] = mapped_column(default=0)
+    retry_at: Mapped[datetime | None]
+
+
+class FarmerState(Base):
+    __tablename__ = "farmer_states"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    state: Mapped[str]
+
+
+class ChatLocation(Base):
+    __tablename__ = "chat_locations"
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    latitude: Mapped[float]
+    longitude: Mapped[float]
+    accuracy_m: Mapped[float | None]
+    expires: Mapped[datetime]
+
+
+def migrate() -> None:
+    """Add nullable/defaulted provenance columns to databases created before v2."""
+    additions = {
+        "scheme_topics": {"last_topic": "VARCHAR"},
+        "evidence": {
+            "source": "VARCHAR NOT NULL DEFAULT 'exif'",
+            "accuracy_m": "FLOAT",
+        },
+        "chat_photos": {
+            "source": "VARCHAR NOT NULL DEFAULT 'exif'",
+            "latitude": "FLOAT",
+            "longitude": "FLOAT",
+            "taken_at": "DATETIME",
+            "accuracy_m": "FLOAT",
+        },
+    }
+    with engine.begin() as connection:
+        inspector = inspect(connection)
+        tables = set(inspector.get_table_names())
+        for table, columns in additions.items():
+            if table not in tables:
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.execute(
+                        text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+                    )

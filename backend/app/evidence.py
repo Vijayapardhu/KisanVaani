@@ -1,15 +1,26 @@
+from datetime import UTC, datetime
 from hashlib import sha256
 from statistics import median
 from threading import Lock
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Path,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .auth import DB, require
 from .db import (
+    ChatLocation,
     ChatPhoto,
     Claim,
     Evidence,
@@ -21,7 +32,15 @@ from .db import (
     Verification,
 )
 from .model import predict
-from .photos import Photo, near_duplicate, read_photo
+from .photos import (
+    LIVE_MAX_ACCURACY_M,
+    LIVE_MAX_AGE_SECONDS,
+    LIVE_WEAK_ACCURACY_M,
+    Photo,
+    near_duplicate,
+    read_live_photo,
+    read_photo,
+)
 from .weather import Weather, lookup, mismatch
 
 router = APIRouter()
@@ -35,6 +54,8 @@ class Prediction(BaseModel):
     id: int
     label: str
     confidence: float = Field(ge=0, le=1)
+    source: str = "exif"
+    accuracy_m: float | None = None
 
 
 class Result(BaseModel):
@@ -64,6 +85,7 @@ def fingerprint(claim: Claim) -> str:
 def duplicate_claim(db: Session, claim: Claim) -> bool:
     others = select(Claim).where(
         Claim.id != claim.id,
+        Claim.status != Status.withdrawn,
         Claim.farmer_id == claim.farmer_id,
         Claim.loss_date == claim.loss_date,
     )
@@ -91,6 +113,15 @@ def reasons_for(
         if max(values) - min(values) > 0.05:
             reasons.append("gpsMismatch")
             break
+    if any(
+        p.source == "telegram_location"
+        or (
+            p.source != "exif"
+            and (p.accuracy_m is None or p.accuracy_m > LIVE_WEAK_ACCURACY_M)
+        )
+        for p in photos
+    ):
+        reasons.append("weakLocation")
     hashes = [photo.phash for photo in photos]
     if any(near_duplicate(a, b) for i, a in enumerate(hashes) for b in hashes[:i]):
         reasons.append("similarBatch")
@@ -124,6 +155,8 @@ def save_batch(
             phash=photo.phash,
             label=label,
             confidence=score,
+            source=photo.source,
+            accuracy_m=photo.accuracy_m,
         )
         stored.append(item)
     reasons = reasons_for(db, claim, photos, stored, weather)
@@ -133,7 +166,13 @@ def save_batch(
     for row, photo in zip(stored, photos, strict=True):
         db.add(Original(evidence_id=row.id, jpeg=photo.original))
         predictions.append(
-            Prediction(id=row.id, label=row.label, confidence=row.confidence)
+            Prediction(
+                id=row.id,
+                label=row.label,
+                confidence=row.confidence,
+                source=row.source,
+                accuracy_m=row.accuracy_m,
+            )
         )
     result = Result(
         claim_id=claim.id,
@@ -151,6 +190,7 @@ def save_batch(
     )
     db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
     db.execute(delete(ChatPhoto).where(ChatPhoto.claim_id == claim.id))
+    db.execute(delete(ChatLocation).where(ChatLocation.farmer_id == claim.farmer_id))
     db.commit()
     return result
 
@@ -170,6 +210,38 @@ def upload(
     return verify_batch(db, claim, batch)
 
 
+@router.post("/claims/{claim_id}/evidence/live", status_code=201)
+def upload_live(
+    claim_id: ClaimID,
+    db: DB,
+    user: Farmer,
+    latitude: Annotated[float, Form()],
+    longitude: Annotated[float, Form()],
+    accuracy: Annotated[float, Form()],
+    captured_at: Annotated[int, Form()],
+    photos: Annotated[list[UploadFile], File()],
+) -> Result:
+    claim = authorized(db, claim_id, user)
+    if claim.status not in (Status.submitted, Status.under_review) or db.get(
+        Verification, claim_id
+    ):
+        raise HTTPException(409, "alreadyUploaded")
+    if not 3 <= len(photos) <= 6:
+        raise HTTPException(422, "photoCount")
+    moment = datetime.now(UTC)
+    age_ms = moment.timestamp() * 1000 - captured_at
+    if not -10_000 <= age_ms <= LIVE_MAX_AGE_SECONDS * 1000:
+        raise HTTPException(422, "locationStale")
+    if not 0 < accuracy <= LIVE_MAX_ACCURACY_M:
+        raise HTTPException(422, "locationWeak")
+    taken_at = moment.replace(tzinfo=None)
+    batch = [
+        read_live_photo(upload, latitude, longitude, taken_at, accuracy, "live")
+        for upload in photos
+    ]
+    return verify_batch(db, claim, batch)
+
+
 def verify_batch(db: Session, claim: Claim, batch: list[Photo]) -> Result:
     if len({sha256(p.original).digest() for p in batch}) != len(batch):
         raise HTTPException(422, "sameFile")
@@ -180,6 +252,9 @@ def verify_batch(db: Session, claim: Claim, batch: list[Photo]) -> Result:
     )
     scores = predict([p.image for p in batch])
     with write_lock:
+        db.refresh(claim, ["status"])
+        if claim.status not in (Status.submitted, Status.under_review):
+            raise HTTPException(409, "invalidTransition")
         return save_batch(db, claim, batch, scores, weather)
 
 

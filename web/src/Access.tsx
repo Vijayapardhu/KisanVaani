@@ -196,7 +196,7 @@ export function Access({ authenticate, initialError }: Props) {
         </button>
       </p>
       <div className="divider">{t("or")}</div>
-      <Support />
+      <Support /><p className="muted rememberHint">{t("stayHint")}</p>
     </div>
   )
 }

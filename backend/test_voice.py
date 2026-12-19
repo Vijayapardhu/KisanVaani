@@ -64,6 +64,17 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
         ).status_code
         == 403
     )
+    with monkeypatch.context() as trial:
+        trial.setenv("TWILIO_INBOUND_ONLY", "true")
+        process = Mock()
+        trial.setattr(bot, "process", process)
+        signature = RequestValidator(token).compute_signature(url, form)
+        response = client.post(
+            "/webhook/whatsapp", data=form, headers={"X-Twilio-Signature": signature}
+        )
+        assert response.status_code == 204
+        assert response.headers["content-type"].startswith("text/plain")
+        process.assert_not_called()
     outgoing = Mock()
     monkeypatch.setattr(bot, "send", outgoing)
     monkeypatch.setattr(
@@ -120,6 +131,31 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
         form.update(MessageSid="SM" + token_hex(16), Body="status " + claim.id)
     deliver()
     assert outgoing.call_args.kwargs["body"].endswith("submitted")
+
+
+def test_transcribe_hints_language_and_domain_terms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import groq
+
+    calls: list[dict[str, object]] = []
+
+    def post(*args: object, **kwargs: object) -> httpx.Response:
+        calls.append(kwargs)
+        return httpx.Response(
+            200,
+            json={"language": "Telugu", "text": "వరి పంటకు వరద నష్టం"},
+            request=httpx.Request("POST", "https://api.groq.com"),
+        )
+
+    monkeypatch.setattr(httpx, "post", post)
+    note = groq.transcribe("key", b"audio", "ogg", "te")
+    assert note.language == "te"
+    assert note.text == "వరి పంటకు వరద నష్టం"
+    data = calls[0]["data"]
+    assert data["language"] == "te"
+    assert "వరి" in data["prompt"] and "వరద" in data["prompt"]
+    assert "whisper-large-v3" in data["model"]
 
 
 def test_download(monkeypatch: pytest.MonkeyPatch) -> None:

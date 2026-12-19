@@ -20,14 +20,19 @@ PROMPTS = {
     "village": ("Which village is the farm in?", "खेत किस गाँव में है?", "పొలం ఏ గ్రామంలో ఉంది?"),
     "survey_no": ("What is the survey number?", "सर्वे नंबर क्या है?", "సర్వే నంబర్ ఏమిటి?"),
     "complete": (
-        "Claim recorded. Send three original JPEGs here, one at a time. Choose Attach, then Document. Keep GPS and capture time.",
-        "दावा दर्ज हुआ। अटैच में दस्तावेज़ चुनकर GPS और समय वाली तीन मूल JPEG फ़ोटो एक-एक करके भेजें।",
-        "క్లెయిమ్ నమోదైంది. అటాచ్‌లో డాక్యుమెంట్ ఎంచుకొని GPS, సమయం ఉన్న మూడు అసలు JPEG ఫోటోలను ఒక్కొక్కటిగా పంపండి.",
+        "Claim recorded. Send three original JPEG files without compression, one at a time. Keep GPS and capture time.",
+        "दावा दर्ज हुआ। GPS और कैप्चर समय वाली तीन मूल JPEG फ़ाइलें बिना कम्प्रेशन के एक-एक करके भेजें।",
+        "క్లెయిమ్ నమోదైంది. GPS, క్యాప్చర్ సమయం ఉన్న మూడు అసలు JPEG ఫైల్‌లను కంప్రెషన్ లేకుండా ఒక్కొక్కటిగా పంపండి.",
     ),
     "invalid": (
-        "Send one voice note or original JPEG, up to 8 MB. Text help for instructions.",
-        "एक वॉइस नोट या मूल JPEG भेजें, अधिकतम 8 MB। मदद के लिए help लिखें।",
-        "ఒక వాయిస్ నోట్ లేదా అసలు JPEG పంపండి. గరిష్ఠం 8 MB. సహాయం కోసం help పంపండి.",
+        "Send one voice note or original JPEG file, up to 8 MB. Text help for instructions.",
+        "एक वॉइस नोट या मूल JPEG फ़ाइल भेजें, अधिकतम 8 MB। मदद के लिए help लिखें।",
+        "ఒక వాయిస్ నోట్ లేదా అసలు JPEG ఫైల్ పంపండి. గరిష్ఠం 8 MB. సహాయం కోసం help పంపండి.",
+    ),
+    "language": (
+        "Choose your language:",
+        "अपनी भाषा चुनें:",
+        "మీ భాషను ఎంచుకోండి:",
     ),
     "start": (
         "Send a voice note about crop damage in English, Hindi or Telugu. Include crop, cause, date, acres, village and survey number. Send status to track or login for a private link.",
@@ -65,9 +70,14 @@ PROMPTS = {
         "ముందు photos అని రాసి క్లెయిమ్ ఐడీ పంపండి. తరువాత ఫోటోలు పంపండి.",
     ),
     "needOriginal": (
-        "This file needs an original JPEG with GPS and capture time. Try Document or open the link and select all three originals.",
-        "GPS और समय वाली मूल JPEG चाहिए। दस्तावेज़ भेजें या लिंक पर तीनों मूल फ़ोटो चुनें।",
-        "GPS, సమయం ఉన్న అసలు JPEG అవసరం. డాక్యుమెంట్‌గా పంపండి లేదా లింక్‌లో మూడు ఫోటోలు ఎంచుకోండి.",
+        "This photo needs a fresh location and an original JPEG. In Telegram, share your live location pin first, then send the photo as a File, or open the link for live camera capture.",
+        "इस फ़ोटो के लिए ताज़ा लोकेशन और मूल JPEG चाहिए। Telegram में पहले अपनी लाइव लोकेशन पिन भेजें, फिर फ़ोटो को File के रूप में भेजें, या लाइव कैमरा कैप्चर के लिए लिंक खोलें।",
+        "ఈ ఫోటోకు తాజా లొకేషన్ మరియు అసలు JPEG కావాలి. Telegramలో ముందుగా మీ లైవ్ లొకేషన్ పిన్ పంపి, ఫోటోను Fileగా పంపండి, లేదా లైవ్ కెమెరా క్యాప్చర్ కోసం లింక్ తెరవండి.",
+    ),
+    "locationSaved": (
+        "Location saved for 30 minutes. Send photos <claim ID> if needed, then send three original JPEG photos one by one as File.",
+        "लोकेशन 30 मिनट के लिए सेव हुई। ज़रूरत हो तो photos <दावा संख्या> भेजें, फिर तीन मूल JPEG फ़ोटो File के रूप में एक-एक करके भेजें।",
+        "లొకేషన్ 30 నిమిషాలకు సేవ్ అయింది. అవసరమైతే photos <క్లెయిమ్ ఐడీ> పంపి, మూడు అసలు JPEG ఫోటోలను Fileగా ఒక్కొక్కటిగా పంపండి.",
     ),
     "tooLarge": (
         "Use JPEGs under 8 MB.",

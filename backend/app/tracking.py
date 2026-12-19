@@ -5,15 +5,34 @@ from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select, update
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .auth import DB, require
-from .db import Audit, Claim, Role, Status, Transition, User, Verification
-from .evidence import ClaimID, Reader, Result, authorized
+from .db import (
+    Audit,
+    Claim,
+    PhotoTarget,
+    Role,
+    Status,
+    StatusNotice,
+    Transition,
+    User,
+    Verification,
+)
+from .evidence import ClaimID, Farmer, Reader, Result, authorized
 from .groq import IST
+from .status_alerts import deliver
 
 router = APIRouter()
 Officer = Annotated[User, Depends(require(Role.officer))]
@@ -25,6 +44,7 @@ NEXT = {
     Status.approved: [Status.settled],
     Status.rejected: [Status.settled],
     Status.settled: [],
+    Status.withdrawn: [],
 }
 
 
@@ -77,7 +97,9 @@ def row(claim: Claim, result: Result | None) -> Row:
         damage_type=claim.damage_type,
         loss_date=claim.loss_date,
         deadline=due,
-        overdue=result is None and datetime.now(IST) >= due,
+        overdue=claim.status != Status.withdrawn
+        and result is None
+        and datetime.now(IST) >= due,
         outcome=result.outcome if result else None,
     )
 
@@ -138,22 +160,64 @@ def audit(db: Session, user: User, request: Request, action: str, target: str) -
 
 @router.post("/claims/{claim_id}/status")
 def change(
-    claim_id: ClaimID, data: Change, request: Request, db: DB, user: Officer
+    claim_id: ClaimID,
+    data: Change,
+    request: Request,
+    db: DB,
+    user: Officer,
+    tasks: BackgroundTasks,
 ) -> Detail:
     claim = authorized(db, claim_id, user)
     if data.status not in NEXT[claim.status]:
         raise HTTPException(409, "invalidTransition")
     if data.status == Status.verified and not db.get(Verification, claim.id):
         raise HTTPException(409, "needsEvidence")
+    return transition(db, claim, user, data.status, tasks, request)
+
+
+class Withdrawal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = Field(strict=True)
+
+
+@router.post("/claims/{claim_id}/withdraw")
+def withdraw(
+    claim_id: ClaimID,
+    data: Withdrawal,
+    db: DB,
+    user: Farmer,
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if not data.confirm or claim.status not in (Status.submitted, Status.under_review):
+        raise HTTPException(409, "invalidTransition")
+    return transition(db, claim, user, Status.withdrawn, tasks, request)
+
+
+def transition(db, claim, user, status, tasks, request):
+    claim_id = claim.id
     changed = db.execute(
         update(Claim)
         .where(Claim.id == claim.id, Claim.status == claim.status)
-        .values(status=data.status)
+        .values(status=status)
     )
     if changed.rowcount != 1:
         raise HTTPException(409, "invalidTransition")
-    db.add(Transition(claim_id=claim.id, actor_id=user.id, status=data.status))
-    audit(db, user, request, "status_change", claim.id)
+    if status == Status.withdrawn:
+        db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
+    event = Transition(claim_id=claim.id, actor_id=user.id, status=status)
+    db.add(event)
+    db.flush()
+    db.add(StatusNotice(event_id=event.id, delivery="pending"))
+    tasks.add_task(deliver, event.id)
+    audit(
+        db,
+        user,
+        request,
+        "withdraw_claim" if status == Status.withdrawn else "status_change",
+        claim.id,
+    )
     db.commit()
     return detail(claim_id, db, user)
 

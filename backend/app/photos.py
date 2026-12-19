@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
+from math import isfinite
 from struct import error as StructError
 
 import imagehash
@@ -10,6 +11,10 @@ from PIL import Image, ImageOps
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 24_000_000
+LIVE_MAX_ACCURACY_M = 500.0
+LIVE_WEAK_ACCURACY_M = 100.0
+LIVE_MAX_AGE_SECONDS = 120
+LIVE_FUTURE_SKEW_SECONDS = 10
 
 
 @dataclass
@@ -20,6 +25,8 @@ class Photo:
     longitude: float
     taken_at: datetime
     phash: str
+    source: str = "exif"
+    accuracy_m: float | None = None
 
 
 def coordinate(
@@ -41,7 +48,26 @@ def read_photo(upload: UploadFile) -> Photo:
     return parse_photo(upload.file.read(MAX_BYTES + 1), upload.content_type)
 
 
-def parse_photo(data: bytes, content_type: str | None) -> Photo:
+def read_live_photo(
+    upload: UploadFile,
+    latitude: float,
+    longitude: float,
+    taken_at: datetime,
+    accuracy_m: float | None,
+    source: str = "live",
+) -> Photo:
+    return parse_live_photo(
+        upload.file.read(MAX_BYTES + 1),
+        upload.content_type,
+        latitude,
+        longitude,
+        taken_at,
+        accuracy_m,
+        source,
+    )
+
+
+def jpeg_image(data: bytes, content_type: str | None) -> tuple[Image.Image, str]:
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "tooLarge")
     if content_type != "image/jpeg" or not data.startswith(b"\xff\xd8\xff"):
@@ -62,6 +88,11 @@ def parse_photo(data: bytes, content_type: str | None) -> Photo:
         IndexError,
     ) as error:
         raise HTTPException(415, "jpegOnly") from error
+    return image, str(imagehash.phash(image))
+
+
+def parse_photo(data: bytes, content_type: str | None) -> Photo:
+    image, phash = jpeg_image(data, content_type)
     try:
         tags = piexif.load(data)
         gps = tags["GPS"]
@@ -80,7 +111,40 @@ def parse_photo(data: bytes, content_type: str | None) -> Photo:
         piexif.InvalidImageDataError,
     ) as error:
         raise HTTPException(422, "missingExif") from error
-    return Photo(data, image, lat, lon, captured, str(imagehash.phash(image)))
+    return Photo(data, image, lat, lon, captured, phash)
+
+
+def parse_live_photo(
+    data: bytes,
+    content_type: str | None,
+    latitude: float,
+    longitude: float,
+    taken_at: datetime,
+    accuracy_m: float | None,
+    source: str = "live",
+) -> Photo:
+    if (
+        not isfinite(latitude)
+        or not isfinite(longitude)
+        or not -90 <= latitude <= 90
+        or not -180 <= longitude <= 180
+    ):
+        raise HTTPException(422, "locationWeak")
+    if accuracy_m is not None and (
+        not isfinite(accuracy_m) or not 0 < accuracy_m <= LIVE_MAX_ACCURACY_M
+    ):
+        raise HTTPException(422, "locationWeak")
+    image, phash = jpeg_image(data, content_type)
+    return Photo(
+        data,
+        image,
+        latitude,
+        longitude,
+        taken_at,
+        phash,
+        source=source,
+        accuracy_m=accuracy_m,
+    )
 
 
 def near_duplicate(first: str, second: str) -> bool:

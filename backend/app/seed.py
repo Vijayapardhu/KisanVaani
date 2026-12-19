@@ -3,11 +3,12 @@ import bcrypt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .db import Base, Role, User, engine
+from .db import Base, Role, User, engine, migrate
 
 
 def seed() -> None:
     Base.metadata.create_all(engine)
+    migrate()
     with Session(engine) as db:
         for role in Role:
             password = os.environ[f"{role.name.upper()}_PASSWORD"].encode()

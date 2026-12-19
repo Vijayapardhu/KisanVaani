@@ -1,4 +1,7 @@
 .env
+*.log
+/KisanVaani-Sample-Receipt.pdf
+/government-guides.json
 .venv/
 __pycache__/
 .pytest_cache/

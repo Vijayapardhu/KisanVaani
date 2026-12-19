@@ -7,6 +7,10 @@ import pytest
 @pytest.fixture(scope="session", autouse=True)
 def isolated_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     with pytest.MonkeyPatch.context() as env:
+        env.setenv("SCHEME_REFRESH", "0")
+        env.setenv("SCHEME_DIALOGUE","0")
+        env.delenv("MYSCHEME_API_KEY", raising=False)
+        env.delenv("KV_LOCAL_SCHEME_ENV", raising=False)
         env.setenv("DATABASE_PATH", str(tmp_path_factory.mktemp("db") / "test.db"))
         env.setenv("WEB_ORIGIN", "http://localhost:5173")
         env.setenv("JWT_SECRET", token_urlsafe(32))

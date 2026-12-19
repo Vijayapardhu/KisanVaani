@@ -1,0 +1,248 @@
+.portal section.farmer {
+  max-width: 880px;
+  margin: 1.6rem auto;
+  padding: clamp(1rem, 3vw, 2.25rem);
+}
+.rememberHint {
+  font-size: 0.82rem;
+  text-align: center;
+  line-height: 1.5;
+}
+.farmerBanner,
+.farmerHome nav button,
+.backClaim,
+.emptyClaims {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.farmerBanner {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 1.6rem;
+}
+.portal .farmerBanner h1 {
+  margin: 0;
+}
+.farmerHome nav button {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 12px;
+}
+.farmerClaim {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  border: 1px solid #d3e5d9;
+  background: #fff;
+  color: #124b3a;
+  padding: 1.25rem;
+  border-radius: 14px;
+  margin: 0.65rem 0;
+}
+.farmerClaim:hover {
+  background: #edf6ed;
+  border-color: #53966a;
+}
+.emptyClaims {
+  flex-direction: column;
+  background: #eef5ed;
+  padding: 2rem;
+  text-align: center;
+  border-radius: 16px;
+}
+.farmerHome .backClaim {
+  width: auto;
+}
+.farmerHome .profileForm label {
+  display: block;
+}
+@media (max-width: 600px) {
+  .farmerBanner .chat {
+    width: 100%;
+  }
+  .farmerHome nav {
+    gap: 0.4rem;
+  }
+  .farmerHome nav button {
+    font-size: 0.91rem;
+    padding: 0.5rem;
+    gap: 0.3rem;
+  }
+  .farmerClaim {
+    grid-template-columns: auto 1fr auto;
+    padding: 0.9rem;
+    gap: 0.5rem;
+  }
+  .farmerClaim span {
+    grid-column: 2;
+  }
+  .farmerClaim svg:last-child {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+}
+
+.readProfile dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+.readProfile dl div {
+  background: #f1f7f0;
+  border-radius: 14px;
+  padding: 1.3rem;
+}
+.readProfile dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #52685d;
+}
+.readProfile dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0.6rem 0 0;
+  overflow-wrap: anywhere;
+}
+.readProfile a {
+  color: #135636;
+}
+.farmerHome .withdrawLink {
+  background: white;
+  color: #9b3321;
+  border: 1px solid #dbb4ac;
+  margin-top: 2rem;
+}
+.farmerHome .withdrawConfirm {
+  background: #a43524;
+  color: white;
+  margin-top: 0.7rem;
+}
+.chip.withdrawn {
+  background: #eeeaea;
+  color: #684d4a;
+}
+
+.farmRecord {
+  border: 1px solid #d4e3da;
+  padding: 1.2rem;
+  border-radius: 16px;
+  margin: 1rem 0;
+  background: white;
+}
+.farmRecord dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  gap: 1rem;
+}
+.farmRecord dt {
+  color: #52685d;
+  font-size: 0.92rem;
+}
+.farmRecord dd {
+  margin: 0.3rem 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.farmerHome .receiptButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: fit-content;
+  max-width: 100%;
+  background: #e4f2e7;
+  color: #145237;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+}
+@media (max-width: 520px) {
+  .farmRecord .line {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .farmerHome .receiptButton {
+    width: 100%;
+  }
+}
+
+.farmerMedia {
+  margin: 1.25rem 0;
+  min-width: 0;
+}
+.farmerMedia figure {
+  margin: 0;
+  min-width: 0;
+}
+.farmerMedia .gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.farmerMedia .gallery img {
+  display: block;
+  object-fit: contain;
+  aspect-ratio: 4/3;
+  background: #edf3ed;
+  cursor: zoom-in;
+}
+.farmerMedia figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+.pinRow {
+  display: grid;
+  gap: 0.4rem;
+  border: 1px solid #d3e3d9;
+  border-radius: 14px;
+  margin: 0.6rem 0;
+  padding: 0.9rem;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pinRow iframe {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 36vh, 380px);
+  border: none;
+  border-radius: 10px;
+}
+.pinRow .plain,
+.farmRecord .plain {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.5rem 0;
+  text-align: left;
+}
+.pinRow a {
+  color: #175b42;
+}
+
+.farmerHome {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.farmerHome .portalScroll {
+  padding: 6px;
+  margin: 0 -6px;
+}
+.farmerHome nav, .farmerBanner {
+  margin-bottom: clamp(6px, 1.5vh, 18px);
+}
+@media (max-height: 540px) {
+  .portal.farmerPortal, .portal.officerPortal, .portal section.farmer {
+    padding-block: 6px;
+  }
+  .farmerHome .farmerBanner h1 {
+    display: none;
+  }
+  .farmerHome .farmerBanner {
+    margin: 0;
+  }
+  .farmerHome nav button {
+    min-height: 38px;
+    padding-block: 4px;
+  }
+}

@@ -70,6 +70,10 @@ def test_flow(case: tuple[TestClient, list[dict[str, str]]], decision: str) -> N
     move("approved", 409)
     move("under_review")
     move("under_review", 409)
+    assert (
+        client.get("/officer" + BASE + "/delivery", headers=officer).json()["delivery"]
+        == "unlinked"
+    )
     move("verified", 409)
     with Session(engine) as db:
         db.add(
@@ -82,6 +86,12 @@ def test_flow(case: tuple[TestClient, list[dict[str, str]]], decision: str) -> N
         db.commit()
     move("verified")
     move(decision)
+    assert (
+        client.post(
+            BASE + "/withdraw", headers=farmer, json={"confirm": True}
+        ).status_code
+        == 409
+    )
     move("settled")
     move("rejected", 409)
     data = client.get(BASE, headers=farmer).json()
@@ -194,3 +204,226 @@ def test_closed_window(
     with Session(engine) as db:
         assert db.query(Reminder).one().outcome == "outside_window"
         assert db.get_one(Contact, 1).encrypted_address is None
+
+
+def test_farmer_details_and_alert(case, monkeypatch):
+    from app import reminders, status_alerts
+    from app.channel import Channel, identity
+    from app.chat import handle
+    from app.db import PhotoTarget, User, engine
+    from app.telegram import TelegramUpdate, translate
+
+    client, (farmer, officer, other, _admin) = case
+    path = "/officer" + BASE
+    assert client.get(path + "/farmer", headers=other).status_code == 403
+    assert (
+        client.post(
+            "/farmer/profile", headers=farmer, json={"name": "Test", "phone": "123"}
+        ).status_code
+        == 422
+    )
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.org")
+    monkeypatch.setenv("GROQ_API_KEY", "test-local-config")
+    alert = Mock()
+    monkeypatch.setattr(status_alerts, "send", alert)
+    monkeypatch.setattr("app.chat.step_reply", Mock())
+    message = {
+        "message_id": 1,
+        "chat": {"type": "private", "id": 123},
+        "from": {"id": 123, "is_bot": False},
+        "contact": {
+            "user_id": 123,
+            "first_name": "🌾 Test_123 👨‍🌾",
+            "phone_number": "+91 98765-43210",
+        },
+    }
+    with Session(engine) as db:
+        user = db.get_one(User, 1)
+        user.phone = identity("telegram:123")
+        contact = reminders.inbound(db, user, "telegram:123")
+        contact.language = "te"
+        db.add(
+            PhotoTarget(
+                farmer_id=user.id,
+                claim_id=BASE.split("/")[-1],
+                expires=datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=10),
+            )
+        )
+        db.commit()
+        monkeypatch.setattr("app.chat.state_at", lambda *_: None)
+        monkeypatch.setattr("app.chat.greet", Mock())
+        pin = {
+            **message,
+            "message_id": 2,
+            "location": {"latitude": 16, "longitude": 81},
+        }
+        del pin["contact"]
+        assert handle(
+            db, Channel(), translate(TelegramUpdate(update_id=2, message=pin)), user
+        )
+        note = translate(TelegramUpdate(update_id=3, message=message))
+        assert handle(db, Channel(), note, user)
+        db.commit()
+        message["contact"]["user_id"] = 888
+        assert not translate(TelegramUpdate(update_id=4, message=message)).shared_phone
+    data = client.get(path + "/farmer", headers=officer).json()
+    assert data["profile"] == {"name": "Test", "phone": "+919876543210"}
+    assert data["locations"][0]["lat"] == 16
+    assert client.get("/farmer/profile", headers=other).json() is None
+    for expected in (200, 409):
+        assert (
+            client.post(
+                BASE + "/status", headers=officer, json={"status": "under_review"}
+            ).status_code
+            == expected
+        )
+    alert.assert_called_once()
+    assert alert.call_args.args[1] == "telegram:123"
+    assert "పరిశీలన" in alert.call_args.kwargs["body"]
+    assert client.get(path + "/delivery", headers=officer).json()["delivery"] == "sent"
+
+
+def test_remembered_farmer(case):
+    from hashlib import sha256
+
+    from app.db import AccessCode, engine
+
+    client, (farmer, officer, _, _) = case
+    client.base_url = "https://testserver"
+    h = {"X-KV-Session": "1"}
+    assert client.post("/auth/remember", headers=officer | h).status_code == 403
+    assert client.post("/auth/remember", headers=farmer).status_code == 403
+    r = client.post("/auth/remember", headers=farmer | h)
+    assert r.status_code == 200
+    assert "HttpOnly" in r.headers["set-cookie"]
+    key = client.cookies["kv_farmer"]
+    assert (
+        client.post(
+            "/auth/session", headers=h | {"Sec-Fetch-Site": "cross-site"}
+        ).status_code
+        == 403
+    )
+    session = client.post("/auth/session", headers=h).json()
+    assert (
+        session["role"] == "farmer" and session["session_id"] == r.json()["session_id"]
+    )
+    assert client.post("/auth/logout", headers=h).status_code == 200
+    client.cookies.set("kv_farmer", key)
+    assert client.post("/auth/session", headers=h).status_code == 401
+    client.cookies.clear()
+    client.post("/auth/remember", headers=farmer | h)
+    with Session(engine) as db:
+        entry = db.get_one(
+            AccessCode, sha256(client.cookies["kv_farmer"].encode()).hexdigest()
+        )
+        entry.expires = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=1)
+        db.commit()
+    assert client.post("/auth/session", headers=h).status_code == 401
+
+
+@pytest.mark.parametrize("started", [True, False])
+def test_withdraw_own_application(case, started):
+    client, (farmer, officer, other, admin) = case
+    url = BASE + "/withdraw"
+    confirm = {"confirm": True}
+    if started:
+        assert (
+            client.post(
+                BASE + "/status", headers=officer, json={"status": "under_review"}
+            ).status_code
+            == 200
+        )
+    for who, code in ((other, 404), (officer, 403), (admin, 403)):
+        assert client.post(url, headers=who, json=confirm).status_code == code
+    assert client.post(url, headers=farmer, json={"confirm": False}).status_code == 409
+    assert client.post(url, headers=farmer, json={}).status_code == 422
+    assert client.post(url, headers=farmer, json=confirm).status_code == 200
+    assert client.post(url, headers=farmer, json=confirm).status_code == 409
+    claim = client.get(BASE, headers=officer).json()
+    assert (
+        claim["status"] == "withdrawn" and not claim["actions"] and not claim["overdue"]
+    )
+    assert claim["history"][-1]["status"] == "withdrawn"
+    assert (
+        client.post(
+            BASE + "/status", headers=officer, json={"status": "under_review"}
+        ).status_code
+        == 409
+    )
+
+
+def test_mobile_formats():
+    from app.farmer_info import telegram_profile
+
+    assert telegram_profile("🌾", "+919876543210").phone == "+919876543210"
+    for phone in ("०९८७६५४३२१०", "00919876543210", "91 98765 43210", "(98765) 43210"):
+        profile = telegram_profile("రాము 🌱", phone)
+        assert profile.name == "రాము" and profile.phone == "+919876543210"
+
+
+def test_land_and_receipt(case):
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    client, (farmer, officer, other, _) = case
+    assert client.get("/farmer/land", headers=other).json() == []
+    assert client.get("/farmer/land", headers=officer).status_code == 403
+    assert client.get("/farmer/land", headers=farmer).json() == [
+        {
+            "id": BASE.split("/")[-1],
+            "village": "Test",
+            "crop": "Rice",
+            "survey_no": "42",
+            "area_acres": 3,
+            "loss_date": "2025-05-01",
+            "status": "submitted",
+        }
+    ]
+    url = BASE + "/receipt"
+    assert client.get(url, headers=other).status_code == 404
+    assert client.get(url, headers=officer).status_code == 403
+    before = client.get(url, headers=farmer)
+    assert "Not shared" in PdfReader(BytesIO(before.content)).pages[0].extract_text()
+    assert (
+        client.post(
+            "/farmer/profile",
+            headers=farmer,
+            json={"name": "Test Farmer", "phone": "9876543210"},
+        ).status_code
+        == 200
+    )
+    result = client.get(url, headers=farmer)
+    assert "no-store" in result.headers["cache-control"]
+    pdf = PdfReader(BytesIO(result.content))
+    assert len(pdf.pages) == 1
+    text = pdf.pages[0].extract_text()
+    for value in (
+        "Test Farmer",
+        "Mobile number",
+        "+919876543210",
+        "Test",
+        "Rice",
+        "42",
+        "3 acres",
+    ):
+        assert value in text
+
+
+def test_partial_farmer_gallery(case):
+    from app.db import ChatPhoto, FieldPin, engine
+
+    client, (farmer, _, other, _) = case
+    with Session(engine) as db:
+        key = BASE.split("/")[-1]
+        db.add(
+            FieldPin(claim_id=key, latitude=16, longitude=81, captured=datetime.now())
+        )
+        db.add(ChatPhoto(claim_id=key, digest="demo", jpeg=b"test"))
+        db.commit()
+    result = client.get(BASE + "/media", headers=farmer)
+    assert "no-store" in result.headers["cache-control"]
+    assert result.json()["locations"][0]["lat"] == 16
+    url = BASE + "/" + result.json()["photos"][0]
+    assert client.get(url, headers=farmer).content == b"test"
+    assert client.get(url, headers=other).status_code == 404

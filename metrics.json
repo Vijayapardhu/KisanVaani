@@ -1,0 +1,38 @@
+{
+  "labels": [
+    "drought",
+    "flood",
+    "hail/lodging",
+    "pest"
+  ],
+  "train": 39,
+  "test": 12,
+  "accuracy": 1.0,
+  "confusion_matrix": [
+    [
+      3,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      3
+    ]
+  ],
+  "checkpoint_sha256": "4c226ce943c30a97a06a51667a4f9088deddd99227175ee81a4158ca1e7097fe"
+}
