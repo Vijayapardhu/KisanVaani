@@ -39,13 +39,17 @@ from .groq import IST
 from .status_alerts import deliver
 
 router = APIRouter()
-Officer = Annotated[User, Depends(require(Role.officer))]
+Officer = Annotated[User, Depends(require(Role.officer, Role.vaa))]
 Month = Annotated[str, Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")]
 NEXT = {
-    Status.submitted: [Status.under_review, Status.returned],
-    Status.under_review: [Status.verified, Status.returned],
+    Status.submitted: [Status.under_review, Status.vaa_review, Status.returned],
+    Status.under_review: [Status.verified, Status.mao_review, Status.returned],
     Status.returned: [Status.submitted],
-    Status.verified: [Status.approved, Status.rejected],
+    Status.vaa_review: [Status.mao_review],
+    Status.mao_review: [Status.verified, Status.returned_to_vaa, Status.rejected],
+    Status.returned_to_vaa: [Status.vaa_review, Status.mao_review],
+    Status.verified: [Status.approved, Status.rejected, Status.insurer_assessment],
+    Status.insurer_assessment: [Status.approved, Status.rejected, Status.settled],
     Status.approved: [Status.settled],
     Status.rejected: [Status.settled],
     Status.settled: [],

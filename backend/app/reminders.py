@@ -186,6 +186,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         coalesce=True,
         id="status-notices",
     )
+
+    def deadline_notifications() -> None:
+        from .notify import scan_deadlines
+
+        with Session(engine) as db:
+            scan_deadlines(db)
+
+    scheduler.add_job(
+        deadline_notifications,
+        "interval",
+        minutes=5,
+        max_instances=1,
+        coalesce=True,
+        id="mao-deadline-notifications",
+    )
     if os.getenv("SCHEME_REFRESH", "1") != "0":
         from .alerts import dispatch
         from .discovery import discover

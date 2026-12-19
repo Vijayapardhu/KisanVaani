@@ -9,6 +9,7 @@ import te from "./te.json"
 import "./style.css"
 import "./portal.css"
 import "./officer.css"
+import "./mao.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
 import { Vaa } from "./Vaa"
@@ -238,7 +239,7 @@ function App() {
   return (
     <main className={`portal ${portalRole}Portal`}>
       <Header exit={exit} />
-      <section className={portalRole}>
+      <section className={session.role}>
         {session.role === "officer" ? (
           <Officer api={api} token={session.token} />
         ) : session.role === "vaa" ? (

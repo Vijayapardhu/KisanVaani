@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from hashlib import sha256
+import json
 from statistics import median
 from threading import Lock
 from typing import Annotated, Literal
@@ -53,7 +54,7 @@ from .weather import Weather, lookup, mismatch
 
 router = APIRouter()
 ClaimID = Annotated[str, Path(pattern=r"^KV-[0-9]{4}-[0-9]{6}$")]
-Reader = Annotated[User, Depends(require(Role.farmer, Role.officer))]
+Reader = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao))]
 Farmer = Annotated[User, Depends(require(Role.farmer))]
 write_lock = Lock()
 
@@ -74,10 +75,24 @@ class Result(BaseModel):
     weather: Weather
 
 
+def _scope_codes(user: User) -> set[str]:
+    if not user.scope_codes:
+        return set()
+    try:
+        data = json.loads(user.scope_codes)
+    except Exception:
+        return {s.strip() for s in user.scope_codes.split(",") if s.strip()}
+    return {str(x) for x in data} if isinstance(data, list) else set()
+
+
 def authorized(db: Session, claim_id: str, user: User) -> Claim:
     claim = db.get(Claim, claim_id)
     if not claim or (user.role == Role.farmer and claim.farmer_id != user.id):
         raise HTTPException(404, "unknownClaim")
+    if user.role == Role.mao:
+        codes = _scope_codes(user)
+        if not codes or (claim.mandal_lgd not in codes and "*" not in codes):
+            raise HTTPException(403, "Access denied")
     return claim
 
 
