@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 
+from .limits import limiter
 from .auth import DB
 from .config import settings
 from .db import (
@@ -129,12 +130,14 @@ def load(db, uid):
 
 
 @router.get("/farmer/profile")
-def own_profile(db: DB, user: Farmer, response: Response):
+@limiter.limit("10/minute")
+def own_profile(request: Request, db: DB, user: Farmer, response: Response):
     response.headers["Cache-Control"] = "no-store"
     return load(db, user.id)
 
 
 @router.post("/farmer/profile")
+@limiter.limit("10/minute")
 def write_profile(data: Profile, db: DB, user: Farmer, request: Request):
     save(db, user.id, data)
     audit(db, user, request, "profile_update", str(user.id))
@@ -143,6 +146,7 @@ def write_profile(data: Profile, db: DB, user: Farmer, request: Request):
 
 
 @router.get("/officer/claims/{claim_id}/farmer")
+@limiter.limit("20/minute")
 def farmer_info(
     claim_id: ClaimID, db: DB, user: Officer, request: Request, response: Response
 ):
@@ -204,7 +208,8 @@ def delivery(claim_id: ClaimID, db: DB, user: Officer, response: Response):
 
 
 @router.get("/farmer/land")
-def land_records(db: DB, user: Farmer, response: Response):
+@limiter.limit("20/minute")
+def land_records(request: Request, db: DB, user: Farmer, response: Response):
     # Reported acreages are claim snapshots, not an ownership register.
     response.headers["Cache-Control"] = "private, no-store"
     rows = db.execute(
@@ -224,7 +229,8 @@ def land_records(db: DB, user: Farmer, response: Response):
 
 
 @router.get("/claims/{claim_id}/receipt")
-def receipt(claim_id: ClaimID, db: DB, user: Farmer):
+@limiter.limit("10/minute")
+def receipt(claim_id: ClaimID, request: Request, db: DB, user: Farmer):
     claim = authorized(db, claim_id, user)
     profile = load(db, user.id)
     pdf = BytesIO()
@@ -246,7 +252,8 @@ def receipt(claim_id: ClaimID, db: DB, user: Farmer):
 
 
 @router.get("/claims/{claim_id}/media")
-def farmer_media(claim_id: ClaimID, db: DB, user: Farmer, response: Response):
+@limiter.limit("20/minute")
+def farmer_media(request: Request, claim_id: ClaimID, db: DB, user: Farmer, response: Response):
     authorized(db, claim_id, user)
     response.headers["Cache-Control"] = "private, no-store"
     pin = db.get(FieldPin, claim_id)

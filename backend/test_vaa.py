@@ -362,9 +362,9 @@ def test_claim_detail(panel: dict[str, object]) -> None:
     assert data["area_acres"] == 2.5
     assert data["farmer"] == {
         "name": "Ravi Kumar",
-        "phone": "+919876543210",
+        "phone": "[masked]",
         "village": "Rampur",
-        "survey_no": "42/1",
+        "survey_no": "***21",
         "crop": "Rice",
     }
     assert len(data["photos"]) == 2

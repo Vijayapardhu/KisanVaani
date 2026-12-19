@@ -6,12 +6,11 @@ from urllib.parse import urlencode
 import bcrypt
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .limits import limiter
 from .auth import DB, Login, Token, issue
 from .channel import (
     Channel,
@@ -25,7 +24,6 @@ from .evidence import Farmer
 from .tracking import audit
 
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
 
 
 class Registration(Login):

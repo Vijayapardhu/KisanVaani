@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from .limits import limiter
 from .auth import DB, require
 from .db import (
     Audit,
@@ -114,7 +115,8 @@ def row(claim: Claim, result: Result | None) -> Row:
 
 
 @router.get("/officer/claims")
-def queue(db: DB, user: Officer) -> list[Row]:
+@limiter.limit("30/minute")
+def queue(request: Request, db: DB, user: Officer) -> list[Row]:
     query = (
         select(Claim, Verification.result_json)
         .outerjoin(Verification)
@@ -126,8 +128,7 @@ def queue(db: DB, user: Officer) -> list[Row]:
     ]
 
 
-@router.get("/claims/{claim_id}")
-def detail(claim_id: ClaimID, db: DB, user: Reader) -> Detail:
+def _detail(claim_id: ClaimID, db: DB, user: Reader) -> Detail:
     claim = authorized(db, claim_id, user)
     saved = db.get(Verification, claim.id)
     result = Result.model_validate_json(saved.result_json) if saved else None
@@ -151,6 +152,12 @@ def detail(claim_id: ClaimID, db: DB, user: Reader) -> Detail:
             for e in events
         ],
     )
+
+
+@router.get("/claims/{claim_id}")
+@limiter.limit("30/minute")
+def detail(claim_id: ClaimID, request: Request, db: DB, user: Reader) -> Detail:
+    return _detail(claim_id, db, user)
 
 
 def audit(db: Session, user: User, request: Request, action: str, target: str) -> None:
@@ -192,6 +199,7 @@ def resubmitted(db, claim: Claim) -> None:
 
 
 @router.post("/claims/{claim_id}/status")
+@limiter.limit("10/minute")
 def change(
     claim_id: ClaimID,
     data: Change,
@@ -252,7 +260,7 @@ def transition(
         claim.id,
     )
     db.commit()
-    return detail(claim_id, db, user)
+    return _detail(claim_id, db, user)
 
 
 class Withdrawal(BaseModel):
@@ -261,6 +269,7 @@ class Withdrawal(BaseModel):
 
 
 @router.post("/claims/{claim_id}/withdraw")
+@limiter.limit("5/minute")
 def withdraw(
     claim_id: ClaimID,
     data: Withdrawal,
@@ -302,11 +311,13 @@ def report(db: Session, month: str) -> Monthly:
 
 
 @router.get("/reports/monthly")
-def monthly(month: Month, db: DB, user: Officer) -> Monthly:
+@limiter.limit("10/minute")
+def monthly(month: Month, request: Request, db: DB, user: Officer) -> Monthly:
     return report(db, month)
 
 
 @router.get("/reports/monthly.csv")
+@limiter.limit("5/minute")
 def export(month: Month, request: Request, db: DB, user: Officer) -> Response:
     summary = report(db, month)
     output = io.StringIO(newline="")
