@@ -460,6 +460,7 @@ def queue(
     ).all()
     names: dict[int, str | None] = {}
     items: list[QueueRow] = []
+    total = 0
     needle = q.strip().casefold() if q else ""
     crop_filter = crop.strip().casefold() if crop else ""
     for claim, review, result_json in rows:
@@ -473,17 +474,21 @@ def queue(
             continue
         if crop_filter and claim.crop.strip().casefold() != crop_filter:
             continue
-        if claim.farmer_id not in names:
-            names[claim.farmer_id] = farmer_name(db, claim.farmer_id)
-        name = names[claim.farmer_id]
-        result = (
-            Result.model_validate_json(result_json) if result_json else None
-        )
-        if needle and not any(
-            needle in value.casefold()
-            for value in (claim.id, claim.survey_no, name or "", claim.village)
-        ):
+        in_page = offset <= total < offset + limit
+        name = None
+        if needle or in_page:
+            if claim.farmer_id not in names:
+                names[claim.farmer_id] = farmer_name(db, claim.farmer_id)
+            name = names[claim.farmer_id]
+            if needle and not any(
+                needle in value.casefold()
+                for value in (claim.id, claim.survey_no, name or "", claim.village)
+            ):
+                continue
+        total += 1
+        if not in_page:
             continue
+        result = Result.model_validate_json(result_json) if result_json else None
         check = parcel_check(db, claim)
         items.append(
             QueueRow(
@@ -492,13 +497,10 @@ def queue(
                 flags=[
                     flag.code
                     for flag in flags_for_claim(db, claim, result, check)
-                ],
+                ] + (["manualFlag"] if review and review.state == VaaState.flagged else []),
             )
         )
-    total = len(items)
-    return QueuePage(
-        items=items[offset : offset + limit], counters=counts, total=total
-    )
+    return QueuePage(items=items, counters=counts, total=total)
 
 
 def allowed_actions(bucket: str) -> list[str]:
@@ -809,7 +811,7 @@ def finish(
     request: Request,
     action_name: str,
 ) -> Detail:
-    audit_event(db, user, request, action_name, claim_id)
+    audit(db, user, request, action_name, claim_id, claim_id=claim_id)
     db.commit()
     return detail(claim_id, db, user)
 
@@ -1092,7 +1094,7 @@ def capture_boundary(
             "area_acres": round(acres, 3),
         },
     )
-    audit_event(db, user, request, "vaa_boundary", claim.id)
+    audit(db, user, request, "vaa_boundary", claim.id, claim_id=claim.id)
     db.commit()
     return boundary_out(capture, claim)
 
@@ -1179,13 +1181,17 @@ def ensure_notifications(db: Session, user: User) -> None:
 
 
 @router.get("/vaa/notifications")
-def notifications(db: DB, user: NotifyUser) -> list[NotificationOut]:
-    ensure_notifications(db, user)
+def notifications(
+    db: DB, user: NotifyUser, before: Annotated[int | None, Query(gt=0)] = None,
+) -> list[NotificationOut]:
+    if before is None:
+        ensure_notifications(db, user)
     from .operations import jurisdiction
     rows = db.scalars(
         select(VaaNotification)
         .where(VaaNotification.claim_id.in_(select(Claim.id).where(jurisdiction(db,user))))
         .where(VaaNotification.user_id == user.id)
+        .where(VaaNotification.id < before if before is not None else True)
         .order_by(VaaNotification.id.desc())
         .limit(50)
     )
@@ -1205,9 +1211,15 @@ def notifications(db: DB, user: NotifyUser) -> list[NotificationOut]:
 
 
 @router.post("/vaa/notifications/read")
-def read_notifications(db: DB, user: NotifyUser) -> dict[str, int]:
+def read_notifications(
+    db: DB, user: NotifyUser, notification_id: Annotated[int | None, Query(gt=0)] = None,
+) -> dict[str, int]:
+    from .operations import jurisdiction
+
     changed = db.execute(
         update(VaaNotification)
+        .where(VaaNotification.claim_id.in_(select(Claim.id).where(jurisdiction(db, user))))
+        .where(VaaNotification.id == notification_id if notification_id is not None else True)
         .where(
             VaaNotification.user_id == user.id,
             VaaNotification.read_at.is_(None),

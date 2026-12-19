@@ -96,8 +96,9 @@ type Props = {
 
 const buckets = ["new", "pending", "returned", "forwarded"] as const
 
-function flagLabel(code: string) {
+export function flagLabel(code: string) {
   const map: Record<string, string> = {
+    manualFlag: "op_flagged",
     duplicatePhoto: "flagDuplicate",
     imageModel: "flagImageModel",
     weatherMismatch: "flagWeather",

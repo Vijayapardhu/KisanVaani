@@ -1,10 +1,13 @@
 .maoPanel {
   padding: 0;
-  background: #f6f8f5;
-  border: 1px solid #dbe4dc;
-  border-radius: 20px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
   color: #153d33;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 .maoHead {
   display: flex;
@@ -472,4 +475,360 @@
 }
 .maoReportBlock h3 {
   margin: 0.6rem 0 0.35rem;
+}
+.maQueuePageBody {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.maQueueSection {
+  min-width: 0;
+}
+.maBulkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+.maRowCheck {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: #116347;
+}
+.maStatusPill {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.maStatusPill:not(.overdue) {
+  background: #eef7f0;
+  color: #116347;
+  border-color: #d0e7dc;
+}
+.maStatusPill.overdue {
+  background: #fff4f2;
+  color: #c0392b;
+  border-color: #f5c6c2;
+}
+.maTableWrap {
+  overflow-x: auto;
+  margin: 0.5rem 0 0;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+}
+.maTable tr.overdue td {
+  background: #fff4f2;
+}
+.maTable td {
+  font-size: 0.86rem;
+  vertical-align: middle;
+}
+.maTable td b {
+  color: #153d33;
+}
+.maTable th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.maTable tr:hover td {
+  background: #eef7f0;
+  cursor: pointer;
+}
+.maTable tr:hover td input {
+  cursor: default;
+}
+@media (max-width: 850px) {
+  .maQueuePageBody {
+    gap: 10px;
+  }
+  .maBulkActions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-left: 0;
+  }
+  .maBulkActions button {
+    width: 100%;
+  }
+}
+.maoPageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid #dbe4dc;
+  flex-wrap: wrap;
+}
+.maoPageHeader h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.maoPageHeader .maoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.maoSection {
+  margin-bottom: 1.1rem;
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.maoSectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: #f4f8f5;
+  border-bottom: 1px solid #dbe4dc;
+}
+.maoSectionHead h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.maoSectionIcon {
+  color: #116347;
+}
+.maoSectionBody {
+  padding: 0.85rem 1rem;
+}
+.maoVaaGrid {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.maoVaaCard {
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  padding: 0.75rem;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.maoVaaCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.maoVaaName {
+  font-weight: 700;
+  color: #153d33;
+  font-size: 1rem;
+}
+.maoVaaMeta {
+  font-size: 0.8rem;
+  color: #4b6359;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.maoVaaMeta b {
+  color: #116347;
+}
+.maoVaaOpen {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.maoDeadlineCard {
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  padding: 0.75rem;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.maoDeadlineId {
+  font-weight: 700;
+  color: #153d33;
+}
+.maoDeadlineMeta {
+  color: #4b6359;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.maoDeadlineBadge {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.maoDeadlineBadge.overdue {
+  background: #fff4f2;
+  color: #c0392b;
+  border-color: #f5c6c2;
+}
+.maoDeadlineBadge.ok {
+  background: #eef7f0;
+  color: #116347;
+  border-color: #d0e7dc;
+}
+.maoEmpty {
+  grid-column: 1 / -1;
+  padding: 2rem;
+  text-align: center;
+  color: #526c62;
+}
+.maoQueueSummary {
+  display: flex;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+.maoSummaryItem {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #4b6359;
+}
+.maoSummaryItem b {
+  color: #153d33;
+}
+.maoSummaryOverdue b {
+  color: #c0392b;
+}
+.maoSummaryLow b {
+  color: #116347;
+}
+.maoReportFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin-bottom: 0.9rem;
+}
+.maoReportFilterRow label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: #334f44;
+  font-weight: 600;
+  min-width: 0;
+}
+.maoReportFilterRow input[type="date"] {
+  width: 140px;
+  min-height: 36px;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #b9c9bf;
+  border-radius: 8px;
+  background: #fff;
+  color: #153d33;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.maoNotifBody {
+  flex: 1;
+  min-width: 0;
+}
+.maoNotifHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+.maoNotifClaim {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #116347;
+}
+.maoNotifActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+.maReportsPage .maKpis {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 0.5rem;
+}
+.maKpiCard {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+}
+.maKpiCard b {
+  font-size: 1.6rem;
+  color: #116347;
+}
+.maKpiCard span {
+  font-size: 0.78rem;
+  color: #4b6359;
+  text-transform: capitalize;
+}
+.maReportsPage .maoReportControls {
+  margin-bottom: 0.9rem;
+}
+.maReportsPage .maReportBlock {
+  margin-bottom: 1rem;
+}
+.maReportsPage .maTableWrap {
+  margin: 0.5rem 0 0;
+}
+.maReportsPage .maTable {
+  font-size: 0.86rem;
+}
+@media (max-width: 850px) {
+  .maReportsPage .maKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.maWorkloadPage .maKpis {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+.maWorkloadPage .maKpiCard {
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+}
+.maWorkloadSection,
+.maDeadlineSection {
+  margin-bottom: 1rem;
+}
+.maWorkloadBody {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  padding-top: 0.7rem;
+}
+.maQueuePage .maCard {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+@media (max-width: 850px) {
+  .maWorkloadPage .maKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .maWorkloadBody {
+    grid-template-columns: 1fr;
+  }
 }

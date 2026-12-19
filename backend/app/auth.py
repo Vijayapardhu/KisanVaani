@@ -76,6 +76,7 @@ def issue(user: User, scope: list[str] | None = None) -> Token:
             "exp": refresh_expiry,
             "iat": _now(),
             "type": "refresh",
+            "jti": secrets.token_urlsafe(24),
         },
         settings.refresh_token_secret.get_secret_value(),
         algorithm="HS256",

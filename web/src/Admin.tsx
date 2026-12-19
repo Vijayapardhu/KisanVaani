@@ -91,7 +91,7 @@ export function Admin({ api, token }: Session) {
   return (
     <div className="adminShell">
       <header className="adminHeader">
-        <button className="adminMenu" onClick={() => setOpen(!mobile)} aria-label={t("menu")}>
+        <button className="adminMenu" onClick={() => setOpen((current) => !current)} aria-label={t("menu")}>
           <Menu size={20} />
         </button>
         <div className="adminBrand">

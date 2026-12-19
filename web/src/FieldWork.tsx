@@ -136,7 +136,7 @@ export function FieldWork({s,vaa=false,open,claim,owner,canSchedule=false}:{s:Se
         <select aria-label={t("status")} value={filter} onChange={e=>setFilter(e.target.value)}>
           <option value="">{t("mdAll")}</option>{["active","requested","assigned","visited","reviewed","late"].map(k=><option key={k} value={k}>{t("op_"+k)}</option>)}</select></div>
     </>}
-    {claim && canSchedule && (owner?<details open={rows?.some(r=>r.state==="requested")}>
+    {claim && canSchedule && (owner?<details open={true}>
       <summary>{t("opSchedule")}</summary>
       <form onSubmit={e=>{e.preventDefault();void schedule()}}>
         <div className="fwLine">

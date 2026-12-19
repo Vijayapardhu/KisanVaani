@@ -82,6 +82,7 @@ export function AdminRequests({ api, token }: Session) {
                 <th>{t("adminVillages")}</th>
                 <th>{t("adminMandalLgd")}</th>
                 <th>{t("adminProposedVaa")}</th>
+                <th>{t("adminReason")}</th>
                 <th>{t("adminState")}</th>
                 <th>{t("adminCreated")}</th>
                 <th></th>
@@ -95,6 +96,7 @@ export function AdminRequests({ api, token }: Session) {
                   <td>{r.village_keys}</td>
                   <td>{r.mandal_code || "\u2014"}</td>
                   <td>{r.proposed_vaa_id ?? t("adminNone")}</td>
+                  <td>{r.reason || "\u2014"}</td>
                   <td>
                     <span className={`adminStateBadge adminState_${r.state}`}>
                       {r.state}

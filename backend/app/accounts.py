@@ -289,11 +289,23 @@ def resume(request: Request, response: Response, db: DB):
 
 
 @router.post("/auth/logout")
-def logout(request: Request, response: Response, db: DB):
+def logout(
+    request: Request,
+    response: Response,
+    db: DB,
+    data: RefreshRequest | None = None,
+):
     digest = browser_digest(request)
     entry = db.get(AccessCode, digest)
     if entry and entry.purpose == "browser":
         revoke_all_sessions(db, entry.farmer_id)
+    if data and data.refresh_token:
+        token_hash = sha256(data.refresh_token.encode()).hexdigest()
+        session_row = db.scalar(
+            select(UserSession).where(UserSession.token_hash == token_hash)
+        )
+        if session_row and (not entry or session_row.user_id == entry.farmer_id):
+            session_row.revoked = True
     forget(request, db)
     db.commit()
     response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax")

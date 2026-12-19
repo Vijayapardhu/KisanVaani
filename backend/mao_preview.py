@@ -131,6 +131,7 @@ def populate(size):
                 )
             )
         mao = db.query(User).filter_by(role=Role.mao).one()
+        applicant = db.query(User).filter_by(username="farmer").one()
         pins, events = [], []
         for i in range(size):
             n = i % 120
@@ -158,22 +159,37 @@ def populate(size):
                     else Status.submitted
                 )
             )
-            db.add(
-                Claim(
-                    id=cid,
-                    farmer_id=farmers[i % 96].id,
-                    crop=["Rice", "Cotton", "Maize"][i % 3],
-                    damage_type=["Flood", "Hail"][i % 2],
-                    loss_date=date.today() - timedelta(days=(i * i + i // 7) % 12),
-                    village=name,
-                    survey_no=str(i + 1),
-                    area_acres=2,
-                    status=status,
-                    mandal_lgd="M1",
-                    forwarded_by_id=owner.id if status != Status.submitted else None,
-                    assigned_vaa_id=None if n in (2, 3, 6, 7, 9) else owner.id,
+            if i == 2:
+                from app.claims import record
+                from app.groq import Fields, Transcript
+
+                db.flush()
+                claim = record(
+                    db, applicant,
+                    Transcript(text="Flood on two acres of maize in Rampur, survey 3.", language="en"),
+                    Fields(crop="Maize", damage_type="flood", area_acres=2,
+                           village=name, survey_no="3", loss_date=date.today()),
+                    "127.0.0.1",
                 )
-            )
+                assert isinstance(claim, Claim) and claim.id == cid
+                assert claim.assigned_vaa_id == vaa.id and claim.mandal_lgd == "M1"
+            else:
+                db.add(
+                    Claim(
+                        id=cid,
+                        farmer_id=farmers[i % 96].id,
+                        crop=["Rice", "Cotton", "Maize"][i % 3],
+                        damage_type=["Flood", "Hail"][i % 2],
+                        loss_date=date.today() - timedelta(days=(i * i + i // 7) % 12),
+                        village=name,
+                        survey_no=str(i + 1),
+                        area_acres=2,
+                        status=status,
+                        mandal_lgd="M1",
+                        forwarded_by_id=owner.id if status != Status.submitted else None,
+                        assigned_vaa_id=None if n in (2, 3, 6, 7, 9) else owner.id,
+                    )
+                )
             if status == Status.returned_to_vaa:
                 events.append(
                     VaaReview(claim_id=cid, vaa_id=owner.id, state=VaaState.forwarded)
@@ -244,6 +260,7 @@ def main():
         os.environ.update(
             DATABASE_PATH=str(Path(folder) / "preview.db"),
             JWT_SECRET=secrets.token_hex(32),
+            REFRESH_TOKEN_SECRET=secrets.token_hex(32),
             WEB_ORIGIN=url,
             SCHEME_REFRESH="0",
             MAO_SCOPE_CODES='["M1"]',

@@ -44,7 +44,7 @@ export function ColorPicker({
         <div className="colorPickerSwatch" style={{ backgroundColor: value }} />
       </div>
       <div className="colorPickerSliders">
-        {["r", "g", "b"].map((key) => (
+        {(["r", "g", "b"] as const).map((key) => (
           <div key={key} className="colorPickerSliderRow">
             <span className="colorPickerSliderLabel">{key.toUpperCase()}</span>
             <input

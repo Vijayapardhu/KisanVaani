@@ -50,7 +50,7 @@ export function ClaimLocation({photos,pin}:{photos:Position[];pin?:Position|null
       const title = isPin ? t("md_pin") : t("md_photo")+" "+(i+1)
       marker.bindPopup(
         `<strong>${title}</strong><br/>${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`,
-        {className:"maFieldPopup", direction:"top", offset:[0,-10]}
+        {className:"maFieldPopup", offset:[0,-10]}
       )
       marker.on("click",()=>{ marker.openPopup(); map.setView(center,15,{animate:true}) })
     }

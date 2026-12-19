@@ -38,11 +38,51 @@ type Role = "farmer" | "officer" | "admin" | "vaa" | "mao"
 type Session = {
   role: Role
   token: string
+  refreshToken: string
+  expiresIn: number
   browser?: string
   count: number
 }
 const link = new URLSearchParams(location.hash.slice(1)).get("access")
 if (link) history.replaceState(null, "", location.pathname + location.search)
+
+function loadSavedSession(): Session | null {
+  try {
+    const raw = sessionStorage.getItem("kv-session")
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || !parsed.role || !parsed.token || !parsed.refreshToken) return null
+    const obtained = Number(parsed.obtainedAt || 0)
+    const now = Date.now()
+    if (!obtained || obtained > now) return null
+    const remainingMs = Number(parsed.expiresIn) * 1000 - (now - obtained)
+    if (remainingMs <= 0) {
+      clearSavedSession()
+      return null
+    }
+    return {
+      ...parsed,
+      expiresIn: Math.max(1, Math.floor(remainingMs / 1000)),
+    } as Session
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+function saveSession(s: Session) {
+  try {
+    sessionStorage.setItem("kv-session", JSON.stringify({ ...s, obtainedAt: Date.now() }))
+  } catch {
+    /* ignore */
+  }
+}
+function clearSavedSession() {
+  try {
+    sessionStorage.removeItem("kv-session")
+  } catch {
+    /* ignore */
+  }
+}
 
 function Header({ exit }: { exit?: () => void }) {
   const { t } = useTranslation()
@@ -126,12 +166,17 @@ function App() {
       await enter(data)
     }
   }
-  async function browserRequest(action: string, token?: string) {
+  async function browserRequest(action: string, token?: string, refreshToken?: string) {
     const res = await fetch(api + "/auth/" + action, {
       method: "POST",
       cache: "no-store",
       credentials: "include",
-      headers: { "X-KV-Session": "1", ...(token ? { Authorization: "Bearer " + token } : {}) },
+      headers: {
+        "X-KV-Session": "1",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(refreshToken ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(refreshToken ? { body: JSON.stringify({ refresh_token: refreshToken }) } : {}),
     })
     if (!res.ok) throw Error(res.status === 401 ? "expired" : "unavailable")
     return res.json()
@@ -139,10 +184,19 @@ function App() {
   async function enter(data: {
     role: Session["role"]
     access_token: string
+    refresh_token: string
+    expires_in: number
     session_id?: string
     language?: string
   }) {
-    const { role, access_token: token, session_id: browser, language } = data
+    const {
+      role,
+      access_token: token,
+      refresh_token: refreshToken,
+      expires_in: expiresIn,
+      session_id: browser,
+      language,
+    } = data
     let count = 0
     if (role === "admin") {
       const r = await fetch(api + "/admin/users", { headers: { Authorization: "Bearer " + token } })
@@ -157,12 +211,16 @@ function App() {
       document.documentElement.lang = language
       await i18n.changeLanguage(language)
     }
-    setSession({ role, token, browser, count })
+    const next = { role, token, refreshToken, expiresIn, browser, count }
+    setSession(next)
+    saveSession(next)
   }
   useEffect(() => {
     const start = link
       ? authenticate("/auth/whatsapp", { code: link })
-      : browserRequest("session").then(enter)
+      : loadSavedSession()
+        ? Promise.resolve(enter(loadSavedSession()!))
+        : browserRequest("session").then(enter)
     start
       .catch((e) => {
         if (link || e.message !== "expired") setError(e.message)
@@ -173,27 +231,46 @@ function App() {
     if (!session) return
     let active = true
     function expire() {
+      clearSavedSession()
       setSession(undefined)
       setError("expired")
     }
-    async function refresh() {
-      if (!session?.browser) {
-        expire()
-        return
-      }
+    const refresh = async () => {
       try {
-        const fresh = await browserRequest("session")
-        if (!active) return
-        if (fresh.session_id !== session.browser) {
-          expire()
-          return
+        let fresh: {
+          access_token: string
+          refresh_token: string
+          expires_in: number
+          session_id?: string
         }
-        setSession({ ...session, token: fresh.access_token })
+        if (session.browser) {
+          fresh = await browserRequest("session")
+          if (active && fresh.session_id !== session.browser) {
+            expire()
+            return
+          }
+        } else {
+          const response = await fetch(api + "/auth/refresh", {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refresh_token: session.refreshToken }),
+          })
+          if (!response.ok) throw new Error("refresh failed")
+          fresh = await response.json()
+        }
+        if (!active) return
+        setSession({
+          ...session,
+          token: fresh.access_token,
+          refreshToken: fresh.refresh_token,
+          expiresIn: fresh.expires_in,
+        })
       } catch {
         if (active) expire()
       }
     }
-    const timer = setTimeout(refresh, (session.browser ? 24 : 30) * 60000)
+    const timer = setTimeout(refresh, Math.max(1000, session.expiresIn * 750))
     function sync(e: StorageEvent) {
       if (e.key === "kv-logout" && session?.browser) expire()
     }
@@ -206,13 +283,14 @@ function App() {
   }, [session])
   async function exit() {
     try {
-      await browserRequest("logout")
+      await browserRequest("logout", undefined, session?.refreshToken)
     } catch {
       window.alert(t("logoutFailed"))
       return
     }
     localStorage.setItem("kv-logout", String(Date.now()))
     history.replaceState(null, "", location.pathname)
+    clearSavedSession()
     setSession(undefined)
     setError("")
   }

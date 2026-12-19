@@ -23,21 +23,7 @@ export function AdminClaimDetail({ api, token, id, onBack }: Session & { id: str
     return () => { active = false }
   }, [api, token, id, refresh])
 
-  const statusLabel = (s: string) => {
-    const map: Record<string, string> = {
-      submitted: t("adminStatus_submitted"),
-      under_review: t("adminStatus_under_review"),
-      vaa_review: t("adminStatus_vaa_review"),
-      mao_review: t("adminStatus_maa_review"),
-      returned_to_vaa: t("adminStatus_returned_to_vaa"),
-      verified: t("adminStatus_verified"),
-      approved: t("adminStatus_approved"),
-      rejected: t("adminStatus_rejected"),
-      settled: t("adminStatus_settled"),
-      withdrawn: t("adminStatus_withdrawn"),
-    }
-    return map[s] || s
-  }
+  const statusLabel = (s: string) => t(s, { defaultValue: s })
 
   if (!data) {
     return <p role="status">{t(error ? "unavailable" : "loading")}</p>
@@ -60,8 +46,8 @@ export function AdminClaimDetail({ api, token, id, onBack }: Session & { id: str
           <p>{data.phone ? <span title={data.phone}>{t("adminMobile")} {data.phone}</span> : t("adminNotShared")}</p>
           <p>{t("adminVillage")} {data.village}</p>
           <p>{t("adminSurveyNo")} {data.survey_no}</p>
-          <p>{t("adminCrop")} {data.crop} \u00b7 {t("adminDamage")} {data.damage_type}</p>
-          <p>{t("adminArea")} {data.area_acres} acres</p>
+          <p>{t("adminCrop")} {data.crop} · {t("adminDamage")} {data.damage_type}</p>
+          <p>{t("adminArea")} {data.area_acres} {t("acres")}</p>
           <p>{t("adminLossDate")} {data.loss_date}</p>
           <p>{t("adminDeadline")} {data.deadline_at || "\u2014"}</p>
           <p>{t("adminMandalLgd")} {data.mandal_lgd || t("adminUnrouted")}</p>
@@ -85,7 +71,7 @@ export function AdminClaimDetail({ api, token, id, onBack }: Session & { id: str
             <article key={i} className="adminTimelineItem">
               <span className="adminTimelineAt">{e.at}</span>
               <span className="adminTimelineActor">{e.actor || t("adminUnknown")}</span>
-              <span>{e.to_status}</span>
+              <span>{statusLabel(e.to_status)}</span>
               {e.reason && <span className="adminTimelineReason">{e.reason}</span>}
             </article>
           ))}
@@ -97,7 +83,7 @@ export function AdminClaimDetail({ api, token, id, onBack }: Session & { id: str
           {(data.evidence ?? []).map((e: any, i: number) => (
             <article key={i} className="adminEvidenceItem">
               <span className="adminEvidenceLabel">{t("adminPhoto")} {e.id}</span>
-              <span>{e.label} \u00b7 {(e.confidence * 100).toFixed(0)}%</span>
+              <span>{e.label} · {(e.confidence * 100).toFixed(0)}%</span>
               <span>{e.source}</span>
               <span>{e.accuracy_m != null ? e.accuracy_m.toFixed(1) + " m" : "\u2014"}</span>
             </article>

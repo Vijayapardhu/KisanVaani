@@ -1,4 +1,5 @@
 .env
+/local-private/
 *.log
 /KisanVaani-Sample-Receipt.pdf
 /government-guides.json

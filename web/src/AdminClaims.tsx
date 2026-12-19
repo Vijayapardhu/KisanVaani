@@ -56,7 +56,7 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
   }, [api, token, page, filters])
 
   useEffect(() => {
-    fetchClaims()
+    return fetchClaims()
   }, [fetchClaims, version])
 
   const totalPages = data?.pages ?? 1
@@ -71,24 +71,24 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
             <Search size={16} />
             <input
               placeholder={t("adminSearchClaims")}
-              value={filters.q}
-              onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+              maxLength={100} value={filters.q}
+              onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, q: e.target.value })) }}
             />
           </div>
           <div className="adminFilters">
-            <select value={filters.mandal} onChange={(e) => setFilters((f) => ({ ...f, mandal: e.target.value }))}>
+            <select value={filters.mandal} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, mandal: e.target.value })) }}>
               <option value="">{t("adminAllMandals")}</option>
               {(data?.mandals ?? []).map((m: string) => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
+            <select value={filters.status} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, status: e.target.value })) }}>
               <option value="">{t("adminAllStatus")}</option>
-              {(data?.options?.statuses ?? []).map((s: string) => <option key={s} value={s}>{s}</option>)}
+              {(data?.options?.statuses ?? []).map((s: string) => <option key={s} value={s}>{t(s)}</option>)}
             </select>
-            <select value={filters.crop} onChange={(e) => setFilters((f) => ({ ...f, crop: e.target.value }))}>
+            <select value={filters.crop} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, crop: e.target.value })) }}>
               <option value="">{t("adminAllCrops")}</option>
               {(data?.options?.crops ?? []).map((c: string) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <button className="adminRefresh" onClick={() => setVersion((v) => v + 1)}>
+            <button aria-label={t("refresh")} className="adminRefresh" onClick={() => setVersion((v) => v + 1)}>
               <Filter size={18} />
             </button>
           </div>
@@ -98,7 +98,7 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
       {!data ? (
         <p role="status">{t(error ? "unavailable" : "loading")}</p>
       ) : items.length === 0 ? (
-        <p>{t("noClaims")}</p>
+        <p>{t("opEmpty")}</p>
       ) : (
         <>
           <div className="adminStats">
@@ -128,10 +128,10 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
                     <td>{r.village}</td>
                     <td>{r.mandal_lgd || t("adminUnrouted")}</td>
                     <td>{r.crop}</td>
-                    <td className={`adminStatus adminStatus_${r.status.replace(/ /g, "_")}`}>{r.status}</td>
+                    <td className={`adminStatus adminStatus_${r.status.replace(/ /g, "_")}`}>{t(r.status)}</td>
                     <td>{r.owner || t("adminUnassigned")}</td>
                     <td>
-                      {r.delayed ? <span className="adminOverdue">{t("adminOverdue")}</span> : r.hours != null ? `${r.hours}h` : "\u2014"}
+                      {r.delayed ? <span className="adminOverdue">{t("adminWaiting48h")}</span> : r.hours != null ? `${r.hours}h` : "\u2014"}
                     </td>
                     <td>
                       <button className="adminOpen" onClick={(e) => { e.stopPropagation(); onOpenClaim(r.id) }}>{t("adminOpen")}</button>

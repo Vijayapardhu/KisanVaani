@@ -28,6 +28,10 @@
   display: none;
 }
 
+@media (max-width: 767px) {
+  .adminMenu { display: flex; }
+}
+
 .adminBrand {
   display: flex;
   align-items: center;

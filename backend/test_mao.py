@@ -117,6 +117,35 @@ def test_no_map_reviewable_with_note(case) -> None:
     assert res.status_code == 200
 
 
+def test_admin_overview_returns_waiting_counts(case) -> None:
+    client, tok = case
+    response = client.get("/admin/overview", headers=tok["admin"])
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["waiting_48h"] == 0
+    assert data["escalations"] == 0
+
+
+def test_mao_coverage_request_is_visible_to_admin(case) -> None:
+    client, tok = case
+    create = client.post(
+        "/mao/coverage",
+        headers=tok["mao"],
+        json={"note": "Please review village assignments"},
+    )
+    assert create.status_code == 200, create.text
+    requests = client.get(
+        "/admin/registry/coverage/requests",
+        headers=tok["admin"],
+    )
+    assert requests.status_code == 200, requests.text
+    rows = requests.json()
+    assert any(
+        row["reason"] == "Please review village assignments" and row["state"] == "pending"
+        for row in rows
+    )
+
+
 def test_admin_audit_and_workload(case) -> None:
     client, tok = case
     client.get("/mao/claims/KV-2026-000001", headers=tok["mao"])

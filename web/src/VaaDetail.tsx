@@ -25,6 +25,7 @@ import {
 import type { SubmitAction, VaaDetail, VaaPhoto } from "./vaaTypes"
 
 type Props = {
+  owner: string
   api: string
   token: string
   id: string
@@ -151,6 +152,7 @@ function DeadlineBar({ detail }: { detail: VaaDetail }) {
 }
 
 export function VaaDetail({
+  owner,
   api,
   token,
   id,
@@ -164,7 +166,7 @@ export function VaaDetail({
   const [notice, setNotice] = useState("")
   const [reload, setReload] = useState(0)
   const [queued, setQueued] = useState<QueuedAction[]>(() =>
-    readQueue().filter((item) => item.claim_id === id),
+    readQueue(owner).filter((item) => item.claim_id === id),
   )
   const url = `${api}/vaa/claims/${encodeURIComponent(id)}`
 
@@ -192,11 +194,11 @@ export function VaaDetail({
 
   useEffect(() => {
     function sync() {
-      setQueued(readQueue().filter((item) => item.claim_id === id))
+      setQueued(readQueue(owner).filter((item) => item.claim_id === id))
     }
     sync()
     return subscribeQueue(sync)
-  }, [id])
+  }, [id, owner])
 
   const submit = useCallback<SubmitAction>(
     async (kind, payload) => {
@@ -212,7 +214,7 @@ export function VaaDetail({
         created_at: new Date().toISOString(),
       }
       if (!navigator.onLine) {
-        enqueue(queuedAction)
+        enqueue(owner, queuedAction)
         setNotice("queuedOffline")
         return "queued"
       }
@@ -256,12 +258,12 @@ export function VaaDetail({
         onChanged()
         return "done"
       } catch {
-        enqueue(queuedAction)
+        enqueue(owner, queuedAction)
         setNotice("queuedOffline")
         return "queued"
       }
     },
-    [id, onChanged, token, url],
+    [owner, id, onChanged, token, url],
   )
 
   const pendingKinds = queued.map((item) => item.kind)

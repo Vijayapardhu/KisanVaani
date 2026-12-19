@@ -14,7 +14,8 @@ export type QueuedAction = {
   created_at: string
 }
 
-const KEY = "kv-vaa-queue"
+// Legacy unowned entries must never be replayed under an arbitrary account.
+const key = (owner: string) => "kv-vaa-queue:" + owner
 const EVENT = "vaa-offline-change"
 
 export function newClientId() {
@@ -30,30 +31,30 @@ export function newClientId() {
   )
 }
 
-export function readQueue(): QueuedAction[] {
+export function readQueue(owner: string): QueuedAction[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "[]")
+    const raw = JSON.parse(localStorage.getItem(key(owner)) || "[]")
     return Array.isArray(raw) ? (raw as QueuedAction[]) : []
   } catch {
     return []
   }
 }
 
-function writeQueue(items: QueuedAction[]) {
-  localStorage.setItem(KEY, JSON.stringify(items))
+function writeQueue(owner: string, items: QueuedAction[]) {
+  localStorage.setItem(key(owner), JSON.stringify(items))
   window.dispatchEvent(new Event(EVENT))
 }
 
-export function enqueue(action: QueuedAction) {
-  const items = readQueue()
+export function enqueue(owner: string, action: QueuedAction) {
+  const items = readQueue(owner)
   if (!items.some((item) => item.client_id === action.client_id)) {
-    writeQueue([...items, action])
+    writeQueue(owner, [...items, action])
   }
   return action
 }
 
-export function removeQueued(clientId: string) {
-  writeQueue(readQueue().filter((item) => item.client_id !== clientId))
+export function removeQueued(owner: string, clientId: string) {
+  writeQueue(owner, readQueue(owner).filter((item) => item.client_id !== clientId))
 }
 
 export function subscribeQueue(listener: () => void) {
@@ -67,15 +68,16 @@ export function subscribeQueue(listener: () => void) {
 
 /**
  * Replay queued actions in order. Network failures leave the action queued;
- * 4xx responses are dropped because retrying the same request cannot succeed.
+ * Transient errors preserve replay order and the original idempotency key.
  */
 export async function flushQueue(
   api: string,
   token: string,
+  owner: string,
 ): Promise<{ synced: number; rejected: number; pending: number }> {
   let synced = 0
   let rejected = 0
-  const items = readQueue()
+  const items = readQueue(owner)
   for (const item of items) {
     let response: Response
     try {
@@ -95,14 +97,16 @@ export async function flushQueue(
     }
     if (response.status === 401) throw new Error("expired")
     if (response.ok) {
-      removeQueued(item.client_id)
+      removeQueued(owner, item.client_id)
       synced += 1
+    } else if ([408, 425, 429].includes(response.status)) {
+      break
     } else if (response.status >= 400 && response.status < 500) {
-      removeQueued(item.client_id)
+      removeQueued(owner, item.client_id)
       rejected += 1
     } else {
       break
     }
   }
-  return { synced, rejected, pending: readQueue().length }
+  return { synced, rejected, pending: readQueue(owner).length }
 }

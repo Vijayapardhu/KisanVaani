@@ -41,7 +41,7 @@ def test_refresh_token_issues_new_access_token() -> None:
         "/auth/refresh",
         json={"refresh_token": tokens["refresh_token"]},
     )
-    assert refresh_again.status_code in (401, 200)  # may be 200 if same-second issuance
+    assert refresh_again.status_code == 401
 
     engine.dispose()
 
@@ -193,6 +193,31 @@ def test_secure_logout_revokes_all_sessions() -> None:
         assert len(active_after) == 0
 
     engine.dispose()
+
+
+def test_logout_revokes_refresh_token() -> None:
+    import os
+
+    from app.seed import seed
+    from app.main import app
+
+    seed()
+    client = TestClient(app)
+    login = client.post(
+        "/login",
+        json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]},
+    )
+    assert login.status_code == 200
+    refresh_token = login.json()["refresh_token"]
+
+    logout = client.post(
+        "/auth/logout",
+        headers={"X-KV-Session": "1"},
+        json={"refresh_token": refresh_token},
+    )
+    assert logout.status_code == 200
+    replay = client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert replay.status_code == 401
 
 
 def test_idle_timeout_401() -> None:

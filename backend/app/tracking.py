@@ -160,7 +160,10 @@ def detail(claim_id: ClaimID, request: Request, db: DB, user: Reader) -> Detail:
     return _detail(claim_id, db, user)
 
 
-def audit(db: Session, user: User, request: Request, action: str, target: str) -> None:
+def audit(
+    db: Session, user: User, request: Request, action: str, target: str,
+    *, claim_id: str | None = None,
+) -> None:
     if not request.client:
         raise HTTPException(400, "Client address required")
     db.add(
@@ -169,6 +172,7 @@ def audit(db: Session, user: User, request: Request, action: str, target: str) -
             role=user.role,
             action=action,
             target=target,
+            claim_id=claim_id,
             ip=request.client.host,
         )
     )
@@ -258,6 +262,7 @@ def transition(
         if status == Status.withdrawn
         else "status_change",
         claim.id,
+        claim_id=claim.id,
     )
     db.commit()
     return _detail(claim_id, db, user)

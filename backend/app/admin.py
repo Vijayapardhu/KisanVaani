@@ -26,9 +26,7 @@ from .db import (
     ClaimEvent,
     ClaimFlag,
     Evidence,
-    FieldPin,
     FieldTask,
-    MandalBoundary,
     Notification,
     Role,
     Status,
@@ -40,10 +38,9 @@ from .db import (
     VaaVillage,
     village_key,
 )
-from .mandal import IST, OPEN, resolve_point
+from .mandal import IST, OPEN, location_inputs, resolve_point
 from .mao import audit as mao_audit, export_audit
 from .notify import deadline_at, scope_codes
-from .parcels import locate, polygons
 
 router = APIRouter()
 Admin = Annotated[User, Depends(require(Role.admin))]
@@ -99,16 +96,15 @@ def admin_overview(db: DB, user: Admin, response: Response) -> dict:
         db.scalar(select(func.count(Claim.id)).where(Claim.status == Status.mao_review))
         or 0
     )
-    waiting_48h = db.execute(
-        select(func.count(Claim.id))
+    waiting_48h = db.scalar(
+        select(func.count(func.distinct(Claim.id)))
         .join(Transition, Transition.claim_id == Claim.id)
         .where(
             Claim.status == Status.mao_review,
             Transition.status == Status.mao_review,
             Transition.timestamp <= cutoff,
         )
-        .group_by(Claim.id)
-    ).rowcount
+    ) or 0
     coverage_gaps = db.execute(
         select(Claim.village_key, Claim.village)
         .where(Claim.mandal_lgd.is_not(None))
@@ -147,18 +143,20 @@ def admin_overview(db: DB, user: Admin, response: Response) -> dict:
         db.scalar(select(func.count(func.distinct(Claim.village_key))))
         or 0
     )
-    escalation_count = db.execute(
-        select(func.count()).select_from(
-            select(Claim.id)
-            .join(Transition, Transition.claim_id == Claim.id)
-            .where(
-                Claim.status == Status.mao_review,
-                Transition.status == Status.mao_review,
-                Transition.timestamp <= now - timedelta(hours=72),
-            )
-            .group_by(Claim.id)
-        ).subquery()
-    ).scalar() or 0
+    escalated_claims = (
+        select(Claim.id)
+        .join(Transition, Transition.claim_id == Claim.id)
+        .where(
+            Claim.status == Status.mao_review,
+            Transition.status == Status.mao_review,
+            Transition.timestamp <= now - timedelta(hours=72),
+        )
+        .group_by(Claim.id)
+        .subquery()
+    )
+    escalation_count = db.scalar(
+        select(func.count()).select_from(escalated_claims)
+    ) or 0
 
     return {
         "mandals": mandal_count,
@@ -261,31 +259,8 @@ def admin_claims(
         ).order_by(Claim.loss_date.desc(), Claim.id.desc())
     ).all()
 
-    # Location / point resolution for every claim (admin sees all).
-    samples: dict[str, list] = {}
-    for pin in db.scalars(select(FieldPin).where(FieldPin.claim_id.in_(ids))):
-        samples.setdefault(pin.claim_id, []).append(
-            (pin.latitude, pin.longitude, pin.accuracy_m, "pin")
-        )
-    photos = select(
-        Evidence.claim_id, Evidence.latitude, Evidence.longitude, Evidence.accuracy_m
-    )
-    for cid, lat, lon, acc in db.execute(
-        photos.where(Evidence.claim_id.in_(ids)).order_by(Evidence.id)
-    ):
-        samples.setdefault(cid, []).append((lat, lon, acc, "photo"))
-
     codes = {c.mandal_lgd for c in rows if c.mandal_lgd}
-    shapes = {}
-    for area in db.scalars(
-        select(MandalBoundary).where(MandalBoundary.mandal_lgd.in_(codes))
-    ):
-        try:
-            geo = __import__("json").loads(area.geojson)
-            key = (area.mandal_lgd, area.village_key)
-            shapes[key] = polygons(geo)
-        except (TypeError, ValueError):
-            continue
+    samples, shapes, _ = location_inputs(db, ids, codes)
 
     started = dict(
         db.execute(
@@ -309,16 +284,7 @@ def admin_claims(
     stats = {
         "total": 0,
         "farmers": 0,
-        "submitted": 0,
-        "under_review": 0,
-        "vaa_review": 0,
-        "mao_review": 0,
-        "returned_to_vaa": 0,
-        "verified": 0,
-        "approved": 0,
-        "rejected": 0,
-        "settled": 0,
-        "withdrawn": 0,
+        **{status.value: 0 for status in Status},
         "mapped": 0,
         "missing": 0,
         "invalid": 0,
@@ -331,35 +297,7 @@ def admin_claims(
 
     for c in rows:
         key = (c.mandal_lgd, c.village_key)
-        claim_samples = samples.get(c.id, [])
-        valid = [
-            (lat, lon, acc, source)
-            for lat, lon, acc, source in claim_samples
-            if -85 <= lat <= 85 and -180 <= lon <= 180 and (lat or lon)
-        ]
-        point = None
-        source = "missing"
-        if valid:
-            lat, lon, accuracy, source = min(
-                valid, key=lambda p: (p[3] != "pin", p[2] if p[2] is not None else float("inf"))
-            )
-            for y, x, acc, _ in valid:
-                distance = __import__("math").hypot(
-                    y - lat, (x - lon) * __import__("math").cos(__import__("math").radians(lat))
-                ) * 111320
-                if distance > max(500, (accuracy or 0) + (acc or 0)):
-                    point = None
-                    source = "conflict"
-                    break
-                shape = shapes.get(key)
-                if shape:
-                    inside, gap = locate(y, x, shape)
-                    if not inside and gap > max(15, acc or 0):
-                        point = None
-                        source = "conflict"
-                        break
-            if point is not None:
-                point = [round(lat, 3), round(lon, 3)]
+        point, source = resolve_point(samples.get(c.id), shapes.get(key))
 
         entered = started.get(c.id) if c.status == Status.mao_review else None
         hours = None
@@ -448,7 +386,7 @@ def admin_claim_detail(cid: str, db: DB, user: Admin) -> dict:
         select(Transition, User.username)
         .join(User, User.id == Transition.actor_id, isouter=True)
         .where(Transition.claim_id == cid)
-        .order_by(Transition.timestamp)
+        .order_by(Transition.timestamp, Transition.id)
     ).all()
     events = db.execute(
         select(ClaimEvent, User.username)
@@ -549,66 +487,15 @@ def admin_map(
         stmt = stmt.where(Claim.mandal_lgd == mandal)
     if village:
         stmt = stmt.where(Claim.village_key == village)
-    rows = db.execute(stmt).all()
-
-    samples: dict[str, list] = {}
-    ids = [r.id for r in rows]
-    for pin in db.scalars(select(FieldPin).where(FieldPin.claim_id.in_(ids))):
-        samples.setdefault(pin.claim_id, []).append(
-            (pin.latitude, pin.longitude, pin.accuracy_m, "pin")
-        )
-    photos = select(
-        Evidence.claim_id, Evidence.latitude, Evidence.longitude, Evidence.accuracy_m
-    )
-    for cid, lat, lon, acc in db.execute(
-        photos.where(Evidence.claim_id.in_(ids)).order_by(Evidence.id)
-    ):
-        samples.setdefault(cid, []).append((lat, lon, acc, "photo"))
-
+    rows = db.scalars(stmt).all()
     codes = {r.mandal_lgd for r in rows if r.mandal_lgd}
-    shapes = {}
-    for area in db.scalars(
-        select(MandalBoundary).where(MandalBoundary.mandal_lgd.in_(codes))
-    ):
-        try:
-            geo = __import__("json").loads(area.geojson)
-            key = (area.mandal_lgd, area.village_key)
-            shapes[key] = polygons(geo)
-        except (TypeError, ValueError):
-            continue
+    samples, shapes, _ = location_inputs(db, stmt.with_only_columns(Claim.id), codes)
 
     clusters: dict[str, dict] = {}
     points = []
     for c in rows:
         key = (c.mandal_lgd, c.village_key)
-        claim_samples = samples.get(c.id, [])
-        valid = [
-            (lat, lon, acc, source)
-            for lat, lon, acc, source in claim_samples
-            if -85 <= lat <= 85 and -180 <= lon <= 180 and (lat or lon)
-        ]
-        point = None
-        if valid:
-            lat, lon, accuracy, source = min(
-                valid,
-                key=lambda p: (p[3] != "pin", p[2] if p[2] is not None else float("inf")),
-            )
-            for y, x, acc, _ in valid:
-                distance = __import__("math").hypot(
-                    y - lat, (x - lon) * __import__("math").cos(__import__("math").radians(lat))
-                ) * 111320
-                if distance > max(500, (accuracy or 0) + (acc or 0)):
-                    point = None
-                    break
-                shape = shapes.get(key)
-                if shape:
-                    inside, gap = locate(y, x, shape)
-                    if not inside and gap > max(15, acc or 0):
-                        point = None
-                        break
-            if point is not None:
-                point = [round(lat, 3), round(lon, 3)]
-
+        point, _ = resolve_point(samples.get(c.id), shapes.get(key))
         if point:
             points.append(
                 {
@@ -871,18 +758,20 @@ def admin_report_summary(
         median_hours = round(median(times), 2)
         p90_hours = round(times[ceil(0.9 * len(times)) - 1], 2)
 
-    escalation_count = db.execute(
-        select(func.count()).select_from(
-            select(Claim.id)
-            .join(Transition, Transition.claim_id == Claim.id)
-            .where(
-                Claim.status == Status.mao_review,
-                Transition.status == Status.mao_review,
-                Transition.timestamp <= now - timedelta(hours=72),
-            )
-            .group_by(Claim.id)
-        ).subquery()
-    ).scalar() or 0
+    escalated_claims = (
+        select(Claim.id)
+        .join(Transition, Transition.claim_id == Claim.id)
+        .where(
+            Claim.status == Status.mao_review,
+            Transition.status == Status.mao_review,
+            Transition.timestamp <= now - timedelta(hours=72),
+        )
+        .group_by(Claim.id)
+        .subquery()
+    )
+    escalation_count = db.scalar(
+        select(func.count()).select_from(escalated_claims)
+    ) or 0
 
     return ReportSummary(
         generated_at=now.isoformat(),

@@ -61,7 +61,7 @@ def case() -> tuple[TestClient, dict[str, dict[str, str]], dict]:
                 path="sqlite:low/0",
                 latitude=17.38,
                 longitude=78.48,
-                taken_at=now,
+                taken_at=datetime.combine(date.today(), datetime.min.time()),
                 phash="1" * 16,
                 label="flood",
                 confidence=0.9,

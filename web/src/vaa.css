@@ -1,6 +1,8 @@
 /* VAA field verification panel: desk layout like officer dashboard */
 .portal.vaaPortal .desk {
   grid-template-columns: 210px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
 }
 
 .portal.vaaPortal .desk aside {
@@ -9,7 +11,9 @@
   padding: 2rem 1rem;
   position: sticky;
   top: 0;
-  border-radius: 0;
+  height: 100%;
+  border-radius: 0 0 16px 16px;
+  overflow-y: auto;
 }
 
 .portal.vaaPortal .desk aside strong {
@@ -1259,3 +1263,23 @@
 .vaaMapScope {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:.85rem}
 .vaaMapScope button {padding:6px 10px;background:white;color:#165d47;border:1px solid #cadbd2;cursor:pointer}
 .vaaMapScope button[aria-pressed=true] {background:#165d47;color:white}
+
+.vaaPager, .deskBody:has(.vaaPager) > .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vaaPager .vaaShown { margin-right: auto; }
+.vaaInbox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: white;
+  border: 1px solid #ceded3;
+  border-radius: 12px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.vaaInbox button { text-align: left; flex-wrap: wrap; overflow-wrap: anywhere; }
+.vaaInbox small { margin-left: auto; }

@@ -152,6 +152,7 @@ def record(
             user_id=user.id,
             role=user.role,
             action="claim_create",
+            claim_id=claim.id,
             target=claim.id,
             ip=ip,
         )

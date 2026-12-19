@@ -18,6 +18,7 @@ from .auth import DB, require
 from .db import (
     AlertReceipt,
     Claim,
+    CoverageRequest,
     Evidence,
     FieldTask,
     Role,
@@ -396,6 +397,43 @@ def coverage_request(body: Review, db: DB, user: Officer, request: Request):
     ).all()
     if not admins:
         raise HTTPException(409, "noAdmin")
+    gaps = coverage(db, user)
+    village_keys = sorted({row["village"] for row in gaps if row.get("village")})
+    if not village_keys:
+        village_keys = sorted(
+            row for row in db.scalars(
+                select(Claim.village).where(jurisdiction(db, user)).distinct()
+            ).all()
+            if row
+        )
+    if not village_keys:
+        village_keys = sorted(
+            row.village
+            for row in db.scalars(
+                select(VaaVillage)
+                .join(User, User.id == VaaVillage.user_id)
+                .where(
+                    VaaVillage.active.is_(True),
+                    User.active.is_(True),
+                    User.role == Role.vaa,
+                )
+            ).all()
+            if row.village
+        )
+    if not village_keys:
+        raise HTTPException(409, "noCoverageScope")
+    mandal_codes = sorted(codes(user) - {"", "*"})
+    db.add(CoverageRequest(
+        requester_id=user.id,
+        target_user_id=None,
+        village_keys=json.dumps(village_keys),
+        mandal_code=mandal_codes[0] if len(mandal_codes) == 1 else None,
+        proposed_vaa_id=None,
+        start_date=date.today(),
+        end_date=None,
+        reason=body.note,
+        state="pending",
+    ))
     for admin in admins:
         notify(
             db,

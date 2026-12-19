@@ -24,6 +24,13 @@ export function AdminMap({ api, token, onOpenClaim }: Session & { onOpenClaim: (
   const clusters = data?.clusters ?? []
   const points = data?.points ?? []
 
+  const bounds = points.reduce((b: number[], p: {lon:number; lat:number}) => [
+    Math.min(b[0], p.lon), Math.max(b[1], p.lon),
+    Math.min(b[2], p.lat), Math.max(b[3], p.lat),
+  ], [Infinity, -Infinity, Infinity, -Infinity])
+  const [west, east, south, north] = bounds
+  const scale = Math.min(92 / Math.max(east - west, .001), 52 / Math.max(north - south, .001))
+
   return (
     <div className="adminMap">
       <div className="adminPageHead">
@@ -44,17 +51,25 @@ export function AdminMap({ api, token, onOpenClaim }: Session & { onOpenClaim: (
             ))}
           </div>
           <div className="adminMapWrap">
-            <svg className="adminMapSvg" viewBox="0 0 100 60" preserveAspectRatio="none">
+            {!points.length && <p>{t("noMapData")}</p>}
+            <svg className="adminMapSvg" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid meet">
               <defs>
-                <circle id="adminPoint" cx="0" cy="0" r="2" fill="#b91c1c" />
+                <circle id="adminPoint" cx="0" cy="0" r="1" fill="#b91c1c" />
               </defs>
               {points.map((p: any) => (
-                <g key={p.id}>
+                <g key={p.id} role="button" tabIndex={0} aria-label={p.id} style={{cursor:"pointer"}}
+                  onClick={() => onOpenClaim(p.id)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      onOpenClaim(p.id)
+                    }
+                  }}>
                   <title>{`${p.id} \u00b7 ${p.village} \u00b7 ${p.status}`}</title>
                   <use
                     href="#adminPoint"
-                    x={((p.lon + 80) / 160) * 100}
-                    y={((30 - p.lat) / 60) * 60}
+                    x={50 + (p.lon - (west + east) / 2) * scale}
+                    y={30 - (p.lat - (south + north) / 2) * scale}
                   />
                 </g>
               ))}

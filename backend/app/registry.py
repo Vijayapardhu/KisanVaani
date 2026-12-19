@@ -176,6 +176,24 @@ class CoverageDecision(BaseModel):
     reason: str | None = Field(default=None, max_length=500)
 
 
+def coverage_request_out(row: CoverageRequest) -> CoverageRequestOut:
+    return CoverageRequestOut(
+        id=row.id,
+        requester_id=row.requester_id,
+        target_user_id=row.target_user_id,
+        village_keys=json.loads(row.village_keys),
+        mandal_code=row.mandal_code,
+        proposed_vaa_id=row.proposed_vaa_id,
+        start_date=row.start_date,
+        end_date=row.end_date,
+        reason=row.reason,
+        state=row.state,
+        decided_by=row.decided_by,
+        decided_at=row.decided_at,
+        created_at=row.created_at,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -684,7 +702,7 @@ def list_coverage_requests(
     if state:
         stmt = stmt.where(CoverageRequest.state == state)
     rows = db.scalars(stmt).all()
-    return [CoverageRequestOut.model_validate(r) for r in rows]
+    return [coverage_request_out(r) for r in rows]
 
 
 @router.post("/admin/registry/coverage/requests")
@@ -723,7 +741,7 @@ def create_coverage_request(
             )
     audit(db, user, request, "coverage_request_create", str(row.id))
     db.commit()
-    return CoverageRequestOut.model_validate(row)
+    return coverage_request_out(row)
 
 
 @router.patch("/admin/registry/coverage/requests/{rid}")
@@ -768,4 +786,4 @@ def decide_coverage_request(
                 )
     audit(db, user, request, f"coverage_request_{data.state}", str(rid))
     db.commit()
-    return CoverageRequestOut.model_validate(row)
+    return coverage_request_out(row)

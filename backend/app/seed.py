@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from .db import Base, Role, User, engine, migrate
 
 
-def seed() -> None:
+def seed(*, local_demo: bool = False) -> None:
+    minimum = 8 if local_demo else 12
     Base.metadata.create_all(engine)
     migrate()
     with Session(engine) as db:
@@ -19,8 +20,8 @@ def seed() -> None:
                     raise KeyError(env_name)
                 continue
             password = raw.encode()
-            if not 12 <= len(password) <= 72:
-                raise ValueError(f"{role} password must be 12-72 bytes")
+            if not minimum <= len(password) <= 72:
+                raise ValueError(f"{role} password must be {minimum}-72 bytes")
             user = db.scalar(select(User).where(User.username == role.value))
             if user is None:
                 digest = bcrypt.hashpw(password, bcrypt.gensalt())
