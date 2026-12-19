@@ -36,7 +36,7 @@ MAO = Annotated[User, Depends(require(Role.mao, Role.admin))]
 MAOOnly = Annotated[User, Depends(require(Role.mao))]
 VAA = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.admin))]
 AnyOfficer = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.mao, Role.admin))]
-CurrentUser = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao, Role.admin))]
+CurrentUser = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao, Role.admin,Role.insurer_assessor,Role.dao))]
 
 from .notify import deadline_at as deadline_for
 
@@ -334,6 +334,9 @@ def _apply_decision(db: Session, claim: Claim, user: User, to_status: Status, re
     log_event(db, claim, user, to_status, reason=reason, note=note, from_status=from_status)
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=to_status, timestamp=datetime.now(UTC).replace(tzinfo=None)))
     audit(db, user, request, f"decide_{to_status.value}", claim.id)
+    if to_status==Status.verified:
+        from .insurer import route
+        route(db,claim,user)
     # PRD FR-N3: notify VAA on return and farmer on rejection.
     if to_status == Status.returned_to_vaa:
         vaa_id = claim.assigned_vaa_id or claim.forwarded_by_id
@@ -464,9 +467,11 @@ def bulk_verify(body: BulkBody, request: Request, db: DB, user: MAOOnly) -> dict
             log_event(db, claim, user, Status.verified, note="Bulk verified (no flags, parcel inside)", from_status=from_status)
             db.add(Transition(claim_id=claim.id, actor_id=user.id, status=Status.verified))
             audit(db, user, request, "bulk_verify", claim.id)
+            from .insurer import route
+            route(db,claim,user)
             db.commit()
             verified.append(claim.id)
-            results.append({"id": claim.id, "ok": True, "status": "verified"})
+            results.append({"id": claim.id, "ok": True, "status": claim.status.value})
         except HTTPException as err:
             db.rollback()
             results.append({"id": claim_id, "ok": False, "error": str(err.detail)})

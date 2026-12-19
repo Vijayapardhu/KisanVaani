@@ -27,3 +27,9 @@ weatherMatch|Weather agreement|వాతావరణ సరిపోలిక|�
 escalated|Escalated|పై అధికారులకు పంపినవి|उच्च अधिकारी को भेजे गए
 stageMedian|Median hours per stage|దశల వారీ మధ్యస్థ గంటలు|हर चरण के मध्यक घंटे
 demoData|DEMO DATA|DEMO DATA · నమూనా సమాచారం|DEMO DATA · नमूना डेटा
+insurer_assessor|Insurer assessor|బీమా మదింపుదారు|बीमा मूल्यांकनकर्ता
+insurer_assessment|Insurer assessment|బీమా మదింపు|बीमा मूल्यांकन
+jointDemo|DEMO workflow. Actual assessment involves state officials and the insurer.|డెమో ప్రక్రియ. వాస్తవ మదింపులో రాష్ట్ర అధికారులు, బీమా సంస్థ పాల్గొంటారు.|डेमो प्रक्रिया। वास्तविक आकलन में राज्य अधिकारी और बीमाकर्ता शामिल होते हैं।
+lossPct|Loss percentage|నష్టం శాతం|नुकसान प्रतिशत
+recordDecision|Record assessment|మదింపు నమోదు చేయండి|आकलन दर्ज करें
+dao|District Agriculture Officer|జిల్లా వ్యవసాయ అధికారి|जिला कृषि अधिकारी

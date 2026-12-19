@@ -714,3 +714,14 @@ class InsurerAssignment(Base):
 class DemoRecord(Base):
     __tablename__="demo_records"
     claim_id:Mapped[str]=mapped_column(ForeignKey("claims.id"),primary_key=True)
+
+
+class Assessment(Base):
+    __tablename__="assessments"
+    claim_id:Mapped[str]=mapped_column(ForeignKey("claims.id"),primary_key=True)
+    assessor_id:Mapped[int]=mapped_column(ForeignKey("users.id"))
+    org_id:Mapped[str]
+    decision:Mapped[str]
+    notes:Mapped[str]
+    loss_percent:Mapped[float]
+    created_at:Mapped[datetime]=mapped_column(server_default=func.now())

@@ -15,7 +15,7 @@ def seed(*, local_demo: bool = False) -> None:
         for role in Role:
             env_name = f"{role.name.upper()}_PASSWORD"
             raw = os.environ.get(env_name)
-            if raw is None:
+            if not raw:
                 if role in required:
                     raise KeyError(env_name)
                 continue
@@ -32,6 +32,7 @@ def seed(*, local_demo: bool = False) -> None:
             scope_codes = os.environ.get(f"{role.name.upper()}_SCOPE_CODES")
             scope_type = os.environ.get(f"{role.name.upper()}_SCOPE_TYPE")
             user.mandal_lgd=os.getenv(role.name.upper()+"_MANDAL_LGD",user.mandal_lgd)
+            if role==Role.insurer_assessor:user.org_id=os.getenv("INSURER_ASSESSOR_ORG_ID",user.org_id)
             if scope_codes:
                 user.scope_codes = scope_codes
             if scope_type:

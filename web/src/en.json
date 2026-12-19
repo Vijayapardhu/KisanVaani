@@ -1,4 +1,9 @@
 {
+  "insurer_assessor": "Insurer assessor",
+  "jointDemo": "DEMO workflow. Actual assessment involves state officials and the insurer.",
+  "lossPct": "Loss percentage",
+  "recordDecision": "Record assessment",
+  "dao": "District Agriculture Officer",
   "commandTitle": "District command center",
   "ageingTitle": "Open reviews by age in hours",
   "breaches": "Late reviews",

@@ -14,6 +14,7 @@ import "./admin.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
 import { Vaa } from "./Vaa"
+import { Insurer } from "./Insurer"
 import { Command } from "./Command"
 import { Admin } from "./Admin"
 
@@ -35,7 +36,7 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
-type Role = "farmer" | "officer" | "admin" | "vaa" | "mao" | "dao"
+type Role = "farmer" | "officer" | "admin" | "vaa" | "mao" | "dao" | "insurer_assessor"
 type Session = {
   role: Role
   token: string
@@ -324,7 +325,7 @@ function App() {
     <main className={`portal ${portalRole}Portal`}>
       <Header exit={exit} />
       <section className={session.role}>
-        {session.role==="dao"?<Command api={api} token={session.token}/>:session.role === "officer" ? (
+        {session.role==="insurer_assessor"?<Insurer api={api} token={session.token}/>:session.role==="dao"?<Command api={api} token={session.token}/>:session.role === "officer" ? (
           <Officer api={api} token={session.token} />
         ) : session.role === "vaa" ? (
           <Vaa api={api} token={session.token} />

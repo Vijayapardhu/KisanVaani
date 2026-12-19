@@ -161,7 +161,7 @@ def test_demo(case,monkeypatch):
     token=_token(dao)
     c,t=case
     data={"cluster_id":detect(db,dao)[0]["id"]}
-    assert c.post("/command/alerts",headers=t["farmer"],json=data).status_code==403
+    assert c.post("/command/alerts",headers=_token(db.query(User).filter_by(role=Role.farmer).first()),json=data).status_code==403
     assert c.post("/command/alerts",headers=token,json=data).status_code==200
     assert c.post("/command/alerts",headers=token,json=data).status_code==409
     dao.scope_codes='["elsewhere"]'
