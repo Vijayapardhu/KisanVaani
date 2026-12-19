@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import "./mao.css"
-import { Dashboard, Navigation, useMandalNavigation } from "./MaoDashboard"
+import { Dashboard, pages, useMandalNavigation } from "./MaoDashboard"
 import { FieldWork } from "./FieldWork"
 import { Alerts, Farmers, Staff } from "./MaoPeople"
 import { ClaimLocation } from "./MaoMap"
@@ -451,9 +451,19 @@ export function Mao(props: Session) {
     : ""
 
   return (
-    <div className="maShell">
-      <Navigation nav={navigation} unread={unread} />
-      <div className="maMain">
+    <div className="desk">
+      <aside>
+        <strong>{t("maoTitle")}</strong>
+        <nav>
+          {(Object.keys(pages) as Tab[]).map(key => {
+            const [label, Icon] = pages[key]
+            return <button key={key} aria-current={key === navigation.tab ? "page" : undefined}
+              onClick={() => navigation.go(key)}><Icon size={18}/>{t(label)}
+              {key === "notifications" && unread > 0 && <em>{unread}</em>}</button>
+          })}
+        </nav>
+      </aside>
+      <div className="deskBody portalScroll">
       {tab === "overview" || tab === "map" || tab === "register" ?
         <Dashboard {...props} nav={navigation} /> :
         tab==="staff"? <Staff s={props} register={id=>go("register",{owner:String(id)},undefined,true)} /> :

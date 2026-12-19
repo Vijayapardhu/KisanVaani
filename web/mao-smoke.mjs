@@ -18,12 +18,18 @@ try {
   await page.fill("#password",process.env.MAO_PASSWORD)
   const start = Date.now()
   await page.press("#password","Enter")
-  await page.waitForSelector(".maDot")
+  await page.waitForSelector(".maAtlasLabel")
   console.log("Login to mapped overview (ms)",Date.now()-start)
   assert.equal(await page.locator(".maKpis strong").first().innerText(),process.argv[3])
+  if (process.env.MAO_SCREENSHOTS) await page.screenshot({path:"../.pytest_cache/mao-desktop.png"})
+  if (process.argv[3]==="120") {
+    assert.deepEqual((await page.locator(".maAtlasLabel b").allTextContents()).sort(),["10","24","36","50"])
+  }
+  await page.locator(".maMapTools button").first().click()
+  await page.waitForSelector(".maDot")
   const counts = await page.locator(".maDot b").allTextContents()
   if (process.argv[3]==="120") assert.equal(counts.reduce((n,v)=>n+Number(v),0),108)
-  if (process.env.MAO_SCREENSHOTS) await page.screenshot({path:"../.pytest_cache/mao-desktop.png"})
+
   assert(await page.locator(".maRail nav").evaluate(el=>el.scrollWidth<=el.clientWidth))
   await page.locator(".maDot").first().click()
   await page.locator(".maMatches .maAction").first().click()
@@ -58,7 +64,7 @@ try {
   await page.setViewportSize({width:390,height:844})
   for (const language of ["te","hi","en"]) {
     await page.locator(".locale select").selectOption(language)
-    await page.waitForSelector(".maDot")
+    await page.waitForSelector(".maAtlasLabel")
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),language+" overflow")
   }
   if (process.env.MAO_SCREENSHOTS) await page.screenshot({path:"../.pytest_cache/mao-mobile.png",fullPage:true})
@@ -103,6 +109,14 @@ try {
       return p
     }
     const vaa=await login("vaa")
+    await vaa.locator(".vaaCase").first().click()
+    await vaa.waitForSelector(".vaaMapScope button")
+    const site = vaa.locator(".vaaMap svg path").nth(1)
+    const width = await site.evaluate(el=>el.getBBox().width)
+    await vaa.locator(".vaaMapScope button").last().click()
+    assert(await site.evaluate(el=>el.getBBox().width) < width)
+    await vaa.locator(".vaaMapScope button").first().click()
+    if (process.env.MAO_SCREENSHOTS) await vaa.locator(".vaaMap").screenshot({path:"../.pytest_cache/mao-site.png"})
     await vaa.locator(".fwVisitButton").click()
     await vaa.locator(".fw textarea").fill("Field inspected. Water has receded.")
     await vaa.locator(".fwPrimary").click()

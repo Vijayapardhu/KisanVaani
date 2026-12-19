@@ -78,6 +78,12 @@ dialog p {
   justify-content: space-between;
   gap: 1rem;
 }
+.portal .mast {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #fffefa;
+}
 .entry .mast {
   position: absolute;
   z-index: 2;

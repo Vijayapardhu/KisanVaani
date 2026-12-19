@@ -409,6 +409,9 @@ export function VaaDetail({
           <section className="vaaCard">
             <h3>{t("vaaMapTitle")}</h3>
             <VaaMap
+              key={detail.id}
+              name={detail.village}
+              survey={detail.parcel_check.survey_no || detail.farmer.survey_no || "—"}
               village={detail.village_boundary}
               parcel={detail.parcel_check.geometry}
               recorded={detail.boundary?.geojson}

@@ -130,6 +130,7 @@ function App() {
     const res = await fetch(api + "/auth/" + action, {
       method: "POST",
       cache: "no-store",
+      credentials: "include",
       headers: { "X-KV-Session": "1", ...(token ? { Authorization: "Bearer " + token } : {}) },
     })
     if (!res.ok) throw Error(res.status === 401 ? "expired" : "unavailable")

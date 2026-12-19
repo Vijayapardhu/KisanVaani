@@ -15,6 +15,47 @@ from pathlib import Path
 import uvicorn
 
 
+def demo_villages():
+    # Shared arcs run in opposite directions on the two sides of a border.
+    west = [(-67,9),(-50,4),(-48,-12),(-31,-17),(-36,-31),(-22,-46),(-26,-59),(-13,-83)]
+    north = [(-10,63),(6,57),(3,43),(23,35),(21,23),(38,19),(40,4)]
+    east = [(40,4),(59,12),(74,1),(88,10),(101,6),(122,17),(132,8),(154,8)]
+    south = [(40,4),(34,-13),(51,-22),(46,-38),(61,-49),(49,-63),(55,-93)]
+    rings = {
+        "Rampur": [west[0],(-80,26),(-63,37),(-65,51),(-41,47),(-34,70),
+                   *north,*south[1:],(29,-98),(11,-77),*reversed(west)],
+        "Kothur": [*west,(-39,-89),(-56,-80),(-78,-99),(-95,-86),(-93,-69),
+                   (-123,-60),(-116,-43),(-125,-29),(-100,-13),(-92,13),west[0]],
+        "Shivpur": [north[0],(4,84),(22,80),(39,107),(60,99),(85,119),
+                    (100,97),(123,105),(129,81),(153,70),(145,49),(166,37),
+                    *reversed(east),*north[-2::-1]],
+        "Lakshmipur": [*east,(148,-17),(176,-29),(161,-51),(165,-73),
+                       (142,-79),(127,-103),(100,-96),(81,-113),*reversed(south)],
+    }
+    def outline(ring):
+        # Add small bends using the same canonical direction on both sides.
+        from random import Random
+
+        points = []
+        for start, end in zip(ring, ring[1:]):
+            a, b = sorted((start, end))
+            rng = Random(str((a, b)))
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            edge = [a]
+            for step in range(1, 8):
+                bend = rng.uniform(-0.09, 0.09)
+                edge.append((a[0] + dx * step / 8 - dy * bend,
+                             a[1] + dy * step / 8 + dx * bend))
+            edge.append(b)
+            points.extend(edge[:-1] if start == a else edge[:0:-1])
+        points.append(points[0])
+        return [[78.48 + x / 1000, 17.38 + y / 1000] for x, y in reversed(points)]
+
+    return {name: {"type": "Polygon", "demo": True, "coordinates": [
+        outline(ring)
+    ]} for name, ring in rings.items()}
+
+
 def populate(size):
     from app.db import (
         Claim,
@@ -30,7 +71,8 @@ def populate(size):
         VaaVillage,
         engine,
     )
-    from app.parcels import small_polygon
+    from app.db import Parcel
+    from app.parcels import area_acres
     from app.seed import seed
     from sqlalchemy.orm import Session
 
@@ -70,6 +112,7 @@ def populate(size):
             ("Lakshmipur", 17.32, 78.59),
             ("Kothur", 17.34, 78.41),
         ]
+        boundaries = demo_villages()
         for name, lat, lon in villages:
             db.add(
                 VaaVillage(
@@ -83,7 +126,7 @@ def populate(size):
                     mandal_lgd="M1",
                     village=name,
                     village_key=name.lower(),
-                    geojson=json.dumps(small_polygon(lat, lon, 2500)),
+                    geojson=json.dumps(boundaries[name]),
                     updated_by=db.query(User).filter_by(role=Role.admin).one().id,
                 )
             )
@@ -93,6 +136,17 @@ def populate(size):
             n = i % 120
             j = 0 if n < 50 else 1 if n < 86 else 2 if n < 110 else 3
             name, lat, lon = villages[j]
+            if i < 120:
+                x = lon + ((i * 3) % 17 - 8) * 0.001
+                y = lat + ((i * 7) % 19 - 9) * 0.001
+                corners = [(-46,-31),(6,-45),(44,-28),(37,9),(45,36),
+                           (-10,46),(-39,29),(-46,-31)]
+                site = {"type": "Polygon", "demo": True, "coordinates": [
+                    [[x + dx / 100000, y + dy / 100000] for dx, dy in corners]
+                ]}
+                db.add(Parcel(village=name, village_key=name.lower(),
+                              survey_no=str(i + 1), survey_key=str(i + 1),
+                              geojson=json.dumps(site), area_acres=area_acres(site)))
             owner = vaa if j < 2 else other
             cid = f"KV-{now.year}-{i + 1:06d}"
             status = (

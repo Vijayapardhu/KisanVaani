@@ -11,6 +11,19 @@
     grid-template-columns: clamp(210px, 15vw, 270px) minmax(0, 1fr);
   }
 }
+.portal.maaPortal {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 1051px) {
+  .portal.maaPortal {
+    padding: 1.25rem clamp(16px, 1.5vw, 32px);
+    gap: 1.25rem;
+  }
+  .maaPortal .desk {
+    grid-template-columns: clamp(210px, 15vw, 270px) minmax(0, 1fr);
+  }
+}
 .portal section.officer {
   padding: 0;
   background: #f6f8f5;
@@ -29,6 +42,8 @@
   background: #103e32;
   color: #fff;
   padding: 2rem 1rem;
+  position: sticky;
+  top: 0;
 }
 .desk aside strong {
   display: block;
