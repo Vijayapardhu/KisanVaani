@@ -47,6 +47,7 @@ class Role(StrEnum):
     mao = "mao"
     admin = "admin"
     dao = "dao"
+    insurer_assessor="insurer_assessor"
 
 
 class Status(StrEnum):
@@ -703,3 +704,13 @@ class CalamityAlert(Base):
     payload:Mapped[str]
     created_by:Mapped[int]=mapped_column(ForeignKey("users.id"))
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
+
+
+class InsurerAssignment(Base):
+    __tablename__="insurer_assignments"
+    district_lgd:Mapped[str]=mapped_column(primary_key=True)
+    org_id:Mapped[str]
+
+class DemoRecord(Base):
+    __tablename__="demo_records"
+    claim_id:Mapped[str]=mapped_column(ForeignKey("claims.id"),primary_key=True)

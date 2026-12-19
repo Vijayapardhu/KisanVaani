@@ -340,7 +340,13 @@ function App() {
   )
 }
 
-createRoot(document.getElementById("root")!).render(<App />)
+function Root(){
+ const [demo,D]=useState<boolean>()
+ const {t}=useTranslation()
+ useEffect(()=>{fetch(api+"/mode",{cache:"no-store"}).then(r=>r.json()).then(v=>D(v.demo)).catch(()=>D(true))},[])
+ return <>{demo!==false&&<strong style={{position:"fixed",bottom:0,left:0,zIndex:9999,padding:"5px 12px",background:"#ffda78",color:"#382600",pointerEvents:"none"}}>{t("demoData")}</strong>}<App/></>
+}
+createRoot(document.getElementById("root")!).render(<Root />)
 
 function AdminSwitch(props:{api:string,token:string}){
  const [open,toggle]=useState(false)

@@ -139,3 +139,32 @@ def test_insurers(case):
  for role,code in [("beta",403),("alpha",200)]:
     assert c.get(url,headers=t[role]).status_code==code
     assert c.post(url+"/assess",headers=t[role],json=dict(loss_percent=30,notes="checked",decision="approve")).status_code==code
+
+
+def test_demo(case,monkeypatch):
+ from seed_demo import seed
+ import pytest
+ from app.db import engine,Base,Claim
+ from app.command import detect
+ from app.db import User,Role
+ with pytest.raises(RuntimeError):seed()
+ monkeypatch.setenv("DEMO_MODE","1")
+ with pytest.raises(RuntimeError):seed()
+ Base.metadata.drop_all(engine)
+ for role in Role:monkeypatch.setenv(role.name.upper()+"_PASSWORD","test-only-generated")
+ seed()
+ seed()
+ with Session(engine) as db:
+    assert db.query(Claim).count()==60
+    dao=db.query(User).filter_by(role=Role.dao).one()
+    assert detect(db,dao)[0]["count"]==8
+    token=_token(dao)
+    c,t=case
+    data={"cluster_id":detect(db,dao)[0]["id"]}
+    assert c.post("/command/alerts",headers=t["farmer"],json=data).status_code==403
+    assert c.post("/command/alerts",headers=token,json=data).status_code==200
+    assert c.post("/command/alerts",headers=token,json=data).status_code==409
+    dao.scope_codes='["elsewhere"]'
+    db.commit()
+    for path in ["map","clusters","sla"]:assert c.get("/command/"+path,headers=token).json()==[]
+    assert c.get("/command/summary",headers=token).json()["by_status"]=={}

@@ -206,3 +206,7 @@ app.mount(
     ),
     name="portal",
 )
+
+@app.get("/mode")
+def mode():
+    return {"demo":settings.demo_mode}

@@ -74,12 +74,12 @@ def audit(db: Session, user: User, request: Request, action: str, claim_id: str,
     db.add(Audit(user_id=user.id, role=user.role, action=action, target=target or claim_id, claim_id=claim_id, ip=ip))
 
 
-def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: str | None = None, note: str | None = None, from_status: Status | str | None = None) -> ClaimEvent:
+def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: str | None = None, note: str | None = None, from_status: Status | str | None = None,created_at=None) -> ClaimEvent:
     previous = from_status.value if isinstance(from_status, Status) else from_status
     if previous is None and claim.status:
         previous = claim.status.value
     event = ClaimEvent(
-        created_at=datetime.now(UTC).replace(tzinfo=None),
+        created_at=created_at or datetime.now(UTC).replace(tzinfo=None),
         prev_hash=db.scalar(select(ClaimEvent.hash).where(ClaimEvent.claim_id==claim.id).order_by(ClaimEvent.id.desc()).limit(1)) or "",
         claim_id=claim.id,
         user_id=user.id,
