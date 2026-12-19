@@ -19,6 +19,8 @@ type Row = {
   crop: string
   village: string
   damage_type: string
+  sla?:{stage:string,hours_in_stage:number,limit_hours:number,escalated_level:number}
+  requests?:string[]
   deadline: string
   overdue: boolean
   outcome: string | null
@@ -213,7 +215,7 @@ function Deadline({ claim }: { claim: Detail }) {
     <div className={left <= 86400 ? "urgent" : "deadline"}>
       <strong>{left ? t("remaining", { clock }) : t("overdue")}</strong>
       <div>
-        {t("dueAt")} {claim.deadline.slice(0, 10)} · 00:00 IST
+        {t("dueAt")} {new Date(claim.deadline).toLocaleString(undefined,{timeZone:"Asia/Kolkata"})} IST
       </div>
       {left > 0 && left <= 86400 && <p>{t(left <= 21600 ? "finalReminder" : "reminder")}</p>}
     </div>
@@ -291,6 +293,8 @@ export function Track({ api, token, id, officer, refresh, revision }: Access) {
             />
           )}
           <Deadline claim={claim} />
+          {claim.sla?.limit_hours && <p>◷ {t(claim.sla.stage)} · {t("reviewHours")} {claim.sla.hours_in_stage}/{claim.sla.limit_hours} · {t("escalatedLevel")} {claim.sla.escalated_level}</p>}
+          {claim.requests?.map((m,i)=><blockquote key={i}>{m}</blockquote>)}
           <h3>{t("history")}</h3>
           <ol className="timeline">
             {claim.history.map((event) => (
