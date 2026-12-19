@@ -43,6 +43,7 @@ type Event = {
   created_at: string | null
 }
 type Detail = Row & {
+  chain:{ok:boolean,events:number,legacy:number}
   farmer: { id: number; username: string | null; phone: string }
   area_acres: number
   village_lgd: string | null
@@ -557,7 +558,7 @@ export function Mao(props: Session) {
             {selected && (
               <article>
                 <h2>
-                  {selected.id} <span className={"badge " + selected.status}>{selected.status}</span>
+                  <small>{t(!selected.chain.ok?"chainBad":selected.chain.events&&!selected.chain.legacy?"chainOK":"legacyHistory")}</small> {selected.id} <span className={"badge " + selected.status}>{selected.status}</span>
                 </h2>
                 <dl className="maoMeta">
                   <dt>{t("maoFarmer")}</dt><dd>{selected.farmer.username || selected.farmer.id} ({selected.farmer.phone})</dd>

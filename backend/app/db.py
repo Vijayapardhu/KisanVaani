@@ -189,6 +189,8 @@ class Audit(Base):
 class ClaimEvent(Base):
     """Append-only decision/status history for a claim (PRD FR-H1)."""
     __tablename__ = "claim_events"
+    prev_hash:Mapped[str|None]
+    hash:Mapped[str|None]
     id: Mapped[int] = mapped_column(primary_key=True)
     claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
@@ -601,6 +603,7 @@ class CoverageRequest(Base):
 def migrate() -> None:
     """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
+        "claim_events":{"prev_hash":"VARCHAR","hash":"VARCHAR"},
         "parcels":{"source":"VARCHAR DEFAULT 'demo'","village_lgd":"VARCHAR","created_by":"INTEGER","created_at":"DATETIME"},
         "scheme_topics": {"last_topic": "VARCHAR"},
         "evidence": {

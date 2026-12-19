@@ -35,7 +35,7 @@ export function AdminClaimDetail({ api, token, id, onBack }: Session & { id: str
         <button className="adminBack" onClick={onBack}>
           <ArrowLeft size={18} /> {t("adminBackToClaims")}
         </button>
-        <h2>{data.id}</h2>
+        <small>{t(!data.chain.ok?"chainBad":data.chain.events&&!data.chain.legacy?"chainOK":"legacyHistory")}</small> <h2>{data.id}</h2>
         <span className={`adminStatus adminStatus_${data.status.replace(/ /g, "_")}`}>{statusLabel(data.status)}</span>
       </div>
 

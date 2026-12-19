@@ -407,7 +407,9 @@ def admin_claim_detail(cid: str, db: DB, user: Admin) -> dict:
         select(Evidence).where(Evidence.claim_id == cid).order_by(Evidence.id)
     ).all()
 
+    from .mao import check_chain
     return {
+        "chain":check_chain(db,cid),
         "id": claim.id,
         "farmer_id": claim.farmer_id,
         "farmer": farmer.name or farmer.username if farmer else None,

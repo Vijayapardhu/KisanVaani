@@ -79,6 +79,8 @@ def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: 
     if previous is None and claim.status:
         previous = claim.status.value
     event = ClaimEvent(
+        created_at=datetime.now(UTC).replace(tzinfo=None),
+        prev_hash=db.scalar(select(ClaimEvent.hash).where(ClaimEvent.claim_id==claim.id).order_by(ClaimEvent.id.desc()).limit(1)) or "",
         claim_id=claim.id,
         user_id=user.id,
         from_status=previous,
@@ -86,7 +88,9 @@ def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: 
         reason=reason,
         note=note,
     )
+    event.hash=digest(event)
     db.add(event)
+    db.flush()
     return event
 
 
@@ -299,6 +303,7 @@ def mao_claim(claim_id: str, request: Request, db: DB, user: MAO) -> dict:
         "flags": [{"type": f.flag_type, "value": f.value, "created_at": f.created_at.isoformat() if f.created_at else None} for f in flags],
         "parcel": {"result": parcel.result, "parcel_id": parcel.parcel_id, "accuracy_m": parcel.accuracy_m, "source": parcel.source},
         "timeline": timeline,
+        "chain":check_chain(db,claim.id),
         "can_decide": claim.status == Status.mao_review and user.role in {Role.mao, Role.admin},
     }
 
@@ -842,3 +847,24 @@ def reassign_claim(claim_id: str, body: ReassignBody, request: Request, db: DB, 
     notify(db, target.id, claim.id, "claim_assigned", f"Claim {claim.id} was assigned to you by the MAO.")
     db.commit()
     return {"id": claim.id, "assigned_vaa_id": claim.assigned_vaa_id, "previous_vaa_id": previous, "event_id": event.id}
+
+def digest(e):
+    from hashlib import sha256
+    return sha256("".join(str(x) if x is not None else "" for x in (e.prev_hash,e.claim_id,e.user_id,e.from_status,e.to_status,e.reason,e.note,e.created_at.isoformat())).encode()).hexdigest()
+
+def check_chain(db,cid):
+    prev=""
+    legacy=n=0
+    for e in db.scalars(select(ClaimEvent).where(ClaimEvent.claim_id==cid).order_by(ClaimEvent.id)):
+        if e.hash is None and e.prev_hash is None and not prev:
+            legacy+=1
+            continue
+        if prev!=e.prev_hash or digest(e)!=e.hash:return dict(ok=False,first_bad_event_id=e.id)
+        prev=e.hash
+        n+=1
+    return dict(ok=True,events=n,legacy=legacy)
+
+@router.get("/admin/claims/{cid}/verify-chain")
+def verify_chain(cid:str,db:DB,user:Annotated[User,Depends(require(Role.admin))]):
+    _claim_or_404(db,cid)
+    return check_chain(db,cid)
