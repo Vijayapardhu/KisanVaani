@@ -9,8 +9,10 @@ import te from "./te.json"
 import "./style.css"
 import "./portal.css"
 import "./officer.css"
+import "./mao.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
+import { Mao } from "./Mao"
 
 import { Access } from "./Access"
 import { api } from "./Support"
@@ -28,7 +30,7 @@ void i18n.use(initReactI18next).init({
 })
 
 type Session = {
-  role: "farmer" | "officer" | "admin"
+  role: "farmer" | "officer" | "admin" | "mao" | "vaa"
   token: string
   browser?: string
   count: number
@@ -235,8 +237,10 @@ function App() {
     <main className={`portal ${session.role}Portal`}>
       <Header exit={exit} />
       <section className={session.role}>
-        {session.role === "officer" ? (
+        {session.role === "officer" || session.role === "vaa" ? (
           <Officer api={api} token={session.token} />
+        ) : session.role === "mao" ? (
+          <Mao api={api} token={session.token} />
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
         ) : (

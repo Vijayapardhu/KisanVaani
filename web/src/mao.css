@@ -1,0 +1,206 @@
+.maoPanel {
+  padding: 0;
+  background: #f6f8f5;
+  border: 1px solid #dbe4dc;
+  border-radius: 20px;
+  overflow: hidden;
+  color: #153d33;
+}
+.maoHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #103e32;
+  color: #fff;
+}
+.maoHead h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.maoCounters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  text-transform: capitalize;
+}
+.maoLayout {
+  display: grid;
+  grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+  min-height: 70vh;
+}
+@media (max-width: 900px) {
+  .maoLayout {
+    grid-template-columns: 1fr;
+  }
+}
+.maoQueue {
+  border-right: 1px solid #dbe4dc;
+  padding: 0.85rem;
+  background: #fff;
+}
+.maoFilters {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.maoFilters input,
+.maoFilters select {
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #c7d4ca;
+  border-radius: 10px;
+  font: inherit;
+}
+.maoRows {
+  display: grid;
+  gap: 0.5rem;
+}
+.maoQueue .maoRow {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.7rem 0.8rem;
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  background: #fbfdfb;
+  color: #153d33;
+  cursor: pointer;
+  font: inherit;
+}
+.maoQueue .maoRow b {
+  color: #0d3b2e;
+}
+.maoQueue .maoRow:hover:not(:disabled) {
+  border-color: #116347;
+  background: #eef7f0;
+  color: #153d33;
+}
+.maoQueue .maoRow.overdue,
+.maoQueue .maoRow.overdue:hover:not(:disabled) {
+  border-color: #c0392b;
+  background: #fff4f2;
+  color: #153d33;
+}
+.maoDetail {
+  padding: 1.1rem 1.3rem;
+  overflow-wrap: anywhere;
+}
+.maoDetail h2 {
+  margin-top: 0;
+}
+.badge {
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #e3efe8;
+  font-size: 0.72rem;
+  vertical-align: middle;
+}
+.maoMeta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 0.75rem;
+}
+.maoMeta dt {
+  font-weight: 600;
+  color: #4b6359;
+}
+.maoMeta dd {
+  margin: 0;
+}
+.maoPhotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.7rem;
+}
+.maoPhotos figure {
+  margin: 0;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  padding: 0.5rem;
+  background: #fff;
+}
+.maoPhotos img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.maoPhotos figcaption {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.74rem;
+  margin-top: 0.35rem;
+}
+.maoFlags li {
+  margin-bottom: 0.25rem;
+}
+.maoTimeline {
+  padding-left: 1.1rem;
+}
+.maoTimeline li {
+  margin-bottom: 0.3rem;
+  font-size: 0.86rem;
+}
+.maoNotes {
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 10px;
+  padding: 0.6rem;
+}
+.maoDecision {
+  margin-top: 1rem;
+  border-top: 1px solid #dbe4dc;
+  padding-top: 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.maoDecision label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.maoDecision textarea {
+  padding: 0.5rem;
+  border: 1px solid #c7d4ca;
+  border-radius: 10px;
+  font: inherit;
+}
+.maoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.maoActions button {
+  min-height: 44px;
+  min-width: 110px;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #116347;
+  background: #116347;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.maoActions button.danger {
+  background: #a93226;
+  border-color: #a93226;
+}
+.maoActions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

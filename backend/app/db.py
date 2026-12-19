@@ -23,18 +23,24 @@ def session() -> Iterator[Session]:
 
 class Role(StrEnum):
     farmer = "farmer"
-    officer = "officer"
+    officer = "officer"  # legacy alias for VAA
+    vaa = "vaa"
+    mao = "mao"
     admin = "admin"
 
 
 class Status(StrEnum):
     submitted = "submitted"
     under_review = "under_review"
+    vaa_review = "vaa_review"
+    mao_review = "mao_review"
+    returned_to_vaa = "returned_to_vaa"
     verified = "verified"
     approved = "approved"
     rejected = "rejected"
     settled = "settled"
     withdrawn = "withdrawn"
+    insurer_assessment = "insurer_assessment"
 
 
 class Base(DeclarativeBase):
@@ -48,6 +54,11 @@ class User(Base):
     password_hash: Mapped[bytes]
     role: Mapped[Role]
     phone: Mapped[str | None] = mapped_column(unique=True)
+    name: Mapped[str | None]
+    org_id: Mapped[str | None]
+    scope_type: Mapped[str | None]  # e.g. "mandal"
+    scope_codes: Mapped[str | None]  # JSON array of LGD codes
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
 
 
 class Claim(Base):
@@ -63,6 +74,13 @@ class Claim(Base):
     transcript: Mapped[str | None]
     status: Mapped[Status]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    village_lgd: Mapped[str | None]
+    mandal_lgd: Mapped[str | None]
+    district_lgd: Mapped[str | None]
+    reported_at: Mapped[datetime | None]
+    deadline_at: Mapped[datetime | None]
+    assigned_vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    forwarded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
 
 class Conversation(Base):
@@ -104,8 +122,42 @@ class Audit(Base):
     role: Mapped[Role]
     action: Mapped[str]
     target: Mapped[str]
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
     ip: Mapped[str]
+
+
+class ClaimEvent(Base):
+    """Append-only decision/status history for a claim (PRD FR-H1)."""
+    __tablename__ = "claim_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    from_status: Mapped[str | None]
+    to_status: Mapped[str]
+    reason: Mapped[str | None]
+    note: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ClaimFlag(Base):
+    __tablename__ = "claim_flags"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    flag_type: Mapped[str]
+    value: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ParcelCheck(Base):
+    __tablename__ = "parcel_checks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True, unique=True)
+    result: Mapped[str]  # inside|ambiguous|outside|no_map
+    parcel_id: Mapped[str | None]
+    accuracy_m: Mapped[float | None]
+    source: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class Receipt(Base):
@@ -273,7 +325,7 @@ class ChatLocation(Base):
 
 
 def migrate() -> None:
-    """Add nullable/defaulted provenance columns to databases created before v2."""
+    """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
         "scheme_topics": {"last_topic": "VARCHAR"},
         "evidence": {
@@ -286,6 +338,25 @@ def migrate() -> None:
             "longitude": "FLOAT",
             "taken_at": "DATETIME",
             "accuracy_m": "FLOAT",
+        },
+        "users": {
+            "name": "VARCHAR",
+            "org_id": "VARCHAR",
+            "scope_type": "VARCHAR",
+            "scope_codes": "VARCHAR",
+            "active": "BOOLEAN NOT NULL DEFAULT 1",
+        },
+        "claims": {
+            "village_lgd": "VARCHAR",
+            "mandal_lgd": "VARCHAR",
+            "district_lgd": "VARCHAR",
+            "reported_at": "DATETIME",
+            "deadline_at": "DATETIME",
+            "assigned_vaa_id": "INTEGER",
+            "forwarded_by_id": "INTEGER",
+        },
+        "audit_log": {
+            "claim_id": "VARCHAR",
         },
     }
     with engine.begin() as connection:

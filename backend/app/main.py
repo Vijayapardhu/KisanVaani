@@ -18,6 +18,7 @@ from .config import settings
 from .db import Audit, Claim, Role, Status, User
 from .evidence import router as evidence_router
 from .farmer_info import router as farmer_router
+from .mao import router as mao_router
 from .meta import router as meta_router
 from .photos import MAX_BYTES
 from .reminders import lifespan
@@ -92,7 +93,7 @@ def login(data: Login, request: Request, db: DB) -> Token:
 
 @app.get("/claims")
 def claims(
-    db: DB, user: User = Depends(require(Role.farmer, Role.officer))
+    db: DB, user: User = Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao))
 ) -> list[dict[str, str]]:
     query = select(Claim.id, Claim.status)
     if user.role == Role.farmer:
@@ -101,7 +102,7 @@ def claims(
 
 
 @app.get("/officer/summary")
-def summary(db: DB, user: User = Depends(require(Role.officer))) -> dict[Status, int]:
+def summary(db: DB, user: User = Depends(require(Role.officer, Role.vaa))) -> dict[Status, int]:
     from sqlalchemy import func
 
     counts = select(Claim.status, func.count()).group_by(Claim.status)
@@ -123,6 +124,7 @@ app.include_router(router)
 app.include_router(meta_router)
 app.include_router(telegram_router)
 app.include_router(evidence_router)
+app.include_router(mao_router)
 app.mount(
     "/portal",
     StaticFiles(

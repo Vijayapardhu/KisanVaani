@@ -1,0 +1,474 @@
+﻿import json
+from datetime import UTC, datetime, time, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .auth import DB, require
+from .db import (
+    Audit,
+    Claim,
+    ClaimEvent,
+    ClaimFlag,
+    Evidence,
+    ParcelCheck,
+    Role,
+    Status,
+    Transition,
+    User,
+    Verification,
+)
+
+router = APIRouter()
+MAO = Annotated[User, Depends(require(Role.mao, Role.admin))]
+MAOOnly = Annotated[User, Depends(require(Role.mao))]
+VAA = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.admin))]
+AnyOfficer = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.mao, Role.admin))]
+
+IST = UTC  # keep simple; UI shows IST label already in existing code paths
+
+DECISION_NOTE_MAX = 1000
+
+
+def _scope_codes(user: User) -> set[str]:
+    if not user.scope_codes:
+        return set()
+    try:
+        data = json.loads(user.scope_codes)
+    except Exception:
+        return {s.strip() for s in user.scope_codes.split(",") if s.strip()}
+    if isinstance(data, list):
+        return {str(x) for x in data}
+    return set()
+
+
+def ensure_scope(db: Session, user: User, claim: Claim, request: Request | None = None) -> None:
+    if user.role == Role.admin:
+        return
+    codes = _scope_codes(user)
+    claim_code = claim.mandal_lgd or ""
+    allowed = bool(codes) and (claim_code in codes or ("*" in codes))
+    # demo fallback: if no LGD assigned yet, allow only when explicitly scoped with "*"
+    if not allowed:
+        if request and request.client:
+            db.add(Audit(user_id=user.id, role=user.role, action="scope_denied", target=claim.id, claim_id=claim.id, ip=request.client.host))
+            db.commit()
+        raise HTTPException(403, "Access denied")
+
+
+def audit(db: Session, user: User, request: Request, action: str, claim_id: str, target: str | None = None) -> None:
+    ip = request.client.host if request.client else "unknown"
+    db.add(Audit(user_id=user.id, role=user.role, action=action, target=target or claim_id, claim_id=claim_id, ip=ip))
+
+
+def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: str | None = None, note: str | None = None, from_status: Status | str | None = None) -> ClaimEvent:
+    previous = from_status.value if isinstance(from_status, Status) else from_status
+    if previous is None and claim.status:
+        previous = claim.status.value
+    event = ClaimEvent(
+        claim_id=claim.id,
+        user_id=user.id,
+        from_status=previous,
+        to_status=to_status.value,
+        reason=reason,
+        note=note,
+    )
+    db.add(event)
+    return event
+
+
+def ensure_flags(db: Session, claim: Claim) -> list[ClaimFlag]:
+    existing = db.scalars(select(ClaimFlag).where(ClaimFlag.claim_id == claim.id)).all()
+    if existing:
+        return list(existing)
+    flags: list[ClaimFlag] = []
+    ver = db.get(Verification, claim.id)
+    if ver:
+        try:
+            data = json.loads(ver.result_json)
+        except Exception:
+            data = {}
+        for reason in data.get("reasons", []):
+            flags.append(ClaimFlag(claim_id=claim.id, flag_type="verification", value=str(reason)))
+        weather = data.get("weather") or {}
+        if weather:
+            flags.append(ClaimFlag(claim_id=claim.id, flag_type="weather", value=json.dumps(weather, ensure_ascii=False)))
+        for p in data.get("photos", []):
+            if p.get("confidence", 1) < 0.6:
+                flags.append(ClaimFlag(claim_id=claim.id, flag_type="low_confidence", value=f"{p.get('label')}:{p.get('confidence')}"))
+    # basic geo/duplicate signals from evidence
+    photos = db.scalars(select(Evidence).where(Evidence.claim_id == claim.id)).all()
+    if photos:
+        lats = [p.latitude for p in photos]
+        lons = [p.longitude for p in photos]
+        if (max(lats) - min(lats) > 0.05) or (max(lons) - min(lons) > 0.05):
+            flags.append(ClaimFlag(claim_id=claim.id, flag_type="gps_spread", value=f"lat:{max(lats)-min(lats):.5f},lon:{max(lons)-min(lons):.5f}"))
+        if any((p.taken_at.date() - claim.loss_date).days < 0 or (p.taken_at.date() - claim.loss_date).days > 3 for p in photos):
+            flags.append(ClaimFlag(claim_id=claim.id, flag_type="date_mismatch", value="capture outside 0-3 days"))
+    for f in flags:
+        db.add(f)
+    if flags:
+        db.flush()
+    return flags
+
+
+def ensure_parcel(db: Session, claim: Claim) -> ParcelCheck:
+    row = db.scalar(select(ParcelCheck).where(ParcelCheck.claim_id == claim.id))
+    if row:
+        return row
+    # Synthetic provider (PRD: initial provider uses synthetic data)
+    photos = db.scalars(select(Evidence).where(Evidence.claim_id == claim.id)).all()
+    if not photos or not claim.survey_no:
+        result = "no_map"
+        parcel_id = None
+        accuracy = None
+    else:
+        # deterministic synthetic result based on claim id for demo stability
+        bucket = sum(ord(c) for c in claim.id) % 10
+        result = "inside" if bucket < 6 else ("ambiguous" if bucket < 8 else ("outside" if bucket < 9 else "no_map"))
+        parcel_id = f"SYN-{claim.survey_no}-{claim.id[-4:]}" if result != "no_map" else None
+        accuracy = 25.0 if photos else None
+    row = ParcelCheck(claim_id=claim.id, result=result, parcel_id=parcel_id, accuracy_m=accuracy, source="synthetic")
+    db.add(row)
+    db.flush()
+    return row
+
+
+def deadline_for(claim: Claim) -> datetime | None:
+    if claim.deadline_at:
+        return claim.deadline_at if claim.deadline_at.tzinfo else claim.deadline_at.replace(tzinfo=UTC)
+    # default: 72h from loss date (existing rule) as reporting window proxy
+    return datetime.combine(claim.loss_date, time.min, tzinfo=UTC) + timedelta(hours=72)
+
+
+class QueueRow(BaseModel):
+    id: str
+    status: str
+    crop: str
+    village: str
+    mandal_lgd: str | None
+    damage_type: str
+    loss_date: str
+    deadline_at: datetime | None
+    overdue: bool
+    assigned_vaa_id: int | None
+    forwarded_by_id: int | None
+    flag_count: int
+    parcel_result: str | None
+
+
+class DecisionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str | None = Field(default=None, max_length=DECISION_NOTE_MAX)
+    note: str | None = Field(default=None, max_length=DECISION_NOTE_MAX)
+
+
+class ForwardBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str | None = Field(default=None, max_length=DECISION_NOTE_MAX)
+    mandal_lgd: str | None = None
+    village_lgd: str | None = None
+    district_lgd: str | None = None
+
+
+def _claim_or_404(db: Session, claim_id: str) -> Claim:
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(404, "unknownClaim")
+    return claim
+
+
+def _is_overdue(claim: Claim) -> bool:
+    due = deadline_for(claim)
+    return bool(due and datetime.now(UTC) >= due and claim.status in {Status.mao_review, Status.under_review, Status.submitted, Status.returned_to_vaa, Status.vaa_review})
+
+
+@router.get("/mao/claims")
+def mao_queue(
+    db: DB,
+    user: MAOOnly,
+    status: str | None = None,
+    village: str | None = None,
+    crop: str | None = None,
+    q: str | None = None,
+    overdue: bool | None = None,
+    flag: str | None = None,
+    parcel: str | None = None,
+) -> list[QueueRow]:
+    codes = _scope_codes(user)
+    stmt = select(Claim).where(Claim.status == Status.mao_review)
+    if codes and "*" not in codes:
+        stmt = stmt.where(Claim.mandal_lgd.in_(list(codes)))
+    if village:
+        stmt = stmt.where(Claim.village.ilike(f"%{village}%"))
+    if crop:
+        stmt = stmt.where(Claim.crop.ilike(f"%{crop}%"))
+    if q:
+        like = f"%{q}%"
+        stmt = stmt.where((Claim.id.ilike(like)) | (Claim.survey_no.ilike(like)) | (Claim.village.ilike(like)) | (Claim.crop.ilike(like)))
+    rows = db.scalars(stmt).all()
+    out: list[QueueRow] = []
+    for c in rows:
+        flags = ensure_flags(db, c)
+        parcel_row = ensure_parcel(db, c)
+        if flag and not any(f.flag_type == flag or flag.lower() in f.value.lower() for f in flags):
+            continue
+        if parcel and parcel_row.result != parcel:
+            continue
+        od = _is_overdue(c)
+        if overdue is True and not od:
+            continue
+        if overdue is False and od:
+            continue
+        out.append(QueueRow(
+            id=c.id, status=c.status.value, crop=c.crop, village=c.village, mandal_lgd=c.mandal_lgd,
+            damage_type=c.damage_type, loss_date=str(c.loss_date), deadline_at=deadline_for(c), overdue=od,
+            assigned_vaa_id=c.assigned_vaa_id, forwarded_by_id=c.forwarded_by_id,
+            flag_count=len(flags), parcel_result=parcel_row.result,
+        ))
+    db.commit()  # persist synthetic flags/parcel
+    out.sort(key=lambda r: (r.deadline_at or datetime.max.replace(tzinfo=UTC), r.id))
+    return out
+
+
+@router.get("/mao/claims/{claim_id}")
+def mao_claim(claim_id: str, request: Request, db: DB, user: MAO) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    ensure_scope(db, user, claim, request)
+    audit(db, user, request, "view_claim", claim.id)
+    flags = ensure_flags(db, claim)
+    parcel = ensure_parcel(db, claim)
+    events = db.scalars(select(ClaimEvent).where(ClaimEvent.claim_id == claim.id).order_by(ClaimEvent.id)).all()
+    transitions = db.scalars(select(Transition).where(Transition.claim_id == claim.id).order_by(Transition.id)).all()
+    photos = db.scalars(select(Evidence).where(Evidence.claim_id == claim.id).order_by(Evidence.id)).all()
+    ver = db.get(Verification, claim.id)
+    verification = json.loads(ver.result_json) if ver else None
+    farmer = db.get(User, claim.farmer_id)
+    # timeline: prefer claim_events; fall back to transitions
+    timeline = [
+        {"id": e.id, "user_id": e.user_id, "from_status": e.from_status, "to_status": e.to_status, "reason": e.reason, "note": e.note, "created_at": e.created_at.isoformat() if e.created_at else None}
+        for e in events
+    ]
+    if not timeline:
+        timeline = [
+            {"id": t.id, "user_id": t.actor_id, "from_status": None, "to_status": t.status.value, "reason": None, "note": None, "created_at": t.timestamp.isoformat() if t.timestamp else None}
+            for t in transitions
+        ]
+    db.commit()
+    return {
+        "id": claim.id,
+        "status": claim.status.value,
+        "farmer": {"id": claim.farmer_id, "username": farmer.username if farmer else None, "phone": ("masked" if user.role == Role.mao else (farmer.phone if farmer else None))},
+        "crop": claim.crop,
+        "damage_type": claim.damage_type,
+        "loss_date": str(claim.loss_date),
+        "area_acres": claim.area_acres,
+        "village": claim.village,
+        "village_lgd": claim.village_lgd,
+        "mandal_lgd": claim.mandal_lgd,
+        "district_lgd": claim.district_lgd,
+        "survey_no": claim.survey_no,
+        "transcript": claim.transcript,
+        "reported_at": (claim.reported_at or claim.created_at).isoformat() if (claim.reported_at or claim.created_at) else None,
+        "deadline_at": deadline_for(claim).isoformat() if deadline_for(claim) else None,
+        "overdue": _is_overdue(claim),
+        "assigned_vaa_id": claim.assigned_vaa_id,
+        "forwarded_by_id": claim.forwarded_by_id,
+        "photos": [
+            {"id": p.id, "latitude": p.latitude, "longitude": p.longitude, "taken_at": p.taken_at.isoformat() if p.taken_at else None, "accuracy_m": p.accuracy_m, "source": p.source, "label": p.label, "confidence": p.confidence, "phash": p.phash}
+            for p in photos
+        ],
+        "verification": verification,
+        "flags": [{"type": f.flag_type, "value": f.value, "created_at": f.created_at.isoformat() if f.created_at else None} for f in flags],
+        "parcel": {"result": parcel.result, "parcel_id": parcel.parcel_id, "accuracy_m": parcel.accuracy_m, "source": parcel.source},
+        "timeline": timeline,
+        "can_decide": claim.status == Status.mao_review and user.role in {Role.mao, Role.admin},
+    }
+
+def _require_mao_review(claim: Claim) -> None:
+    if claim.status != Status.mao_review:
+        raise HTTPException(409, "invalidTransition")
+
+
+def _apply_decision(db: Session, claim: Claim, user: User, to_status: Status, request: Request, reason: str | None = None, note: str | None = None) -> dict:
+    _require_mao_review(claim)
+    # FR-D4: verifier must not be same user who forwarded it as VAA
+    if to_status == Status.verified and claim.forwarded_by_id and claim.forwarded_by_id == user.id:
+        raise HTTPException(409, "sameUserForwarded")
+    # FR-D5: flagged or parcel != inside requires typed note before verification
+    if to_status == Status.verified:
+        flags = ensure_flags(db, claim)
+        parcel = ensure_parcel(db, claim)
+        if (flags or parcel.result != "inside") and not (note and note.strip()):
+            raise HTTPException(422, "noteRequiredForFlagged")
+    if to_status in {Status.returned_to_vaa, Status.rejected}:
+        if not (reason and reason.strip()):
+            raise HTTPException(422, "reasonRequired")
+
+    from_status = claim.status
+    claim.status = to_status
+    log_event(db, claim, user, to_status, reason=reason, note=note, from_status=from_status)
+    db.add(Transition(claim_id=claim.id, actor_id=user.id, status=to_status))
+    audit(db, user, request, f"decide_{to_status.value}", claim.id)
+    db.commit()
+    db.refresh(claim)
+    return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
+
+
+@router.post("/claims/{claim_id}/verify")
+def verify_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, user: MAOOnly) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    ensure_scope(db, user, claim, request)
+    return _apply_decision(db, claim, user, Status.verified, request, reason=body.reason, note=body.note)
+
+
+@router.post("/claims/{claim_id}/return")
+def return_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, user: MAOOnly) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    ensure_scope(db, user, claim, request)
+    return _apply_decision(db, claim, user, Status.returned_to_vaa, request, reason=body.reason, note=body.note)
+
+
+@router.post("/claims/{claim_id}/reject")
+def reject_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, user: MAOOnly) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    ensure_scope(db, user, claim, request)
+    return _apply_decision(db, claim, user, Status.rejected, request, reason=body.reason, note=body.note)
+
+
+@router.post("/claims/{claim_id}/forward")
+def forward_to_mao(claim_id: str, body: ForwardBody, request: Request, db: DB, user: VAA) -> dict:
+    """VAA forwards a claim to MAO review (creates the mao_review state)."""
+    claim = _claim_or_404(db, claim_id)
+    if claim.status not in {Status.submitted, Status.under_review, Status.vaa_review, Status.returned_to_vaa}:
+        raise HTTPException(409, "invalidTransition")
+    # allow setting LGD/scope fields on forward (demo/admin convenience)
+    if body.mandal_lgd:
+        claim.mandal_lgd = body.mandal_lgd
+    if body.village_lgd:
+        claim.village_lgd = body.village_lgd
+    if body.district_lgd:
+        claim.district_lgd = body.district_lgd
+    if not claim.reported_at:
+        claim.reported_at = claim.created_at
+    if not claim.deadline_at:
+        claim.deadline_at = datetime.combine(claim.loss_date, time.min, tzinfo=UTC) + timedelta(hours=72)
+    from_status = claim.status
+    claim.status = Status.mao_review
+    claim.forwarded_by_id = user.id
+    if user.role in {Role.vaa, Role.officer}:
+        claim.assigned_vaa_id = user.id
+    log_event(db, claim, user, Status.mao_review, reason=None, note=body.note, from_status=from_status)
+    db.add(Transition(claim_id=claim.id, actor_id=user.id, status=Status.mao_review))
+    audit(db, user, request, "forward_to_mao", claim.id)
+    db.commit()
+    return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
+
+
+@router.post("/claims/{claim_id}/reopen")
+def reopen_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, user: Annotated[User, Depends(require(Role.admin))]) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    if claim.status not in {Status.verified, Status.rejected, Status.returned_to_vaa}:
+        raise HTTPException(409, "invalidTransition")
+    if not (body.reason and body.reason.strip()):
+        raise HTTPException(422, "reasonRequired")
+    from_status = claim.status
+    claim.status = Status.mao_review
+    log_event(db, claim, user, Status.mao_review, reason=body.reason, note=body.note, from_status=from_status)
+    db.add(Transition(claim_id=claim.id, actor_id=user.id, status=Status.mao_review))
+    audit(db, user, request, "admin_reopen", claim.id)
+    db.commit()
+    return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
+
+
+@router.get("/mao/workload")
+def mao_workload(db: DB, user: MAOOnly) -> dict:
+    codes = _scope_codes(user)
+    stmt = select(Claim)
+    if codes and "*" not in codes:
+        stmt = stmt.where(Claim.mandal_lgd.in_(list(codes)))
+    claims = db.scalars(stmt).all()
+    by_vaa: dict[str, dict] = {}
+    for c in claims:
+        key = str(c.assigned_vaa_id or c.forwarded_by_id or "unassigned")
+        v = by_vaa.setdefault(key, {"vaa_id": c.assigned_vaa_id or c.forwarded_by_id, "pending": 0, "returned": 0, "total_forwarded": 0, "avg_turnaround_hours": None, "_turnaround": []})
+        if c.status == Status.mao_review:
+            v["pending"] += 1
+        if c.status == Status.returned_to_vaa:
+            v["returned"] += 1
+        if c.forwarded_by_id:
+            v["total_forwarded"] += 1
+    # compute turnaround from claim_events (forward -> decision)
+    events = db.scalars(select(ClaimEvent).order_by(ClaimEvent.created_at)).all()
+    forwarded_at: dict[str, datetime] = {}
+    for e in events:
+        if e.to_status == Status.mao_review and e.created_at:
+            forwarded_at.setdefault(e.claim_id, e.created_at)
+        if e.to_status in {Status.verified, Status.rejected, Status.returned_to_vaa} and e.created_at:
+            start = forwarded_at.get(e.claim_id)
+            if start:
+                claim = db.get(Claim, e.claim_id)
+                key = str((claim.assigned_vaa_id or claim.forwarded_by_id) if claim else "unassigned")
+                if key in by_vaa:
+                    by_vaa[key]["_turnaround"].append((e.created_at - start).total_seconds() / 3600)
+    for v in by_vaa.values():
+        vals = v.pop("_turnaround")
+        v["avg_turnaround_hours"] = round(sum(vals) / len(vals), 2) if vals else None
+    nearing = []
+    now = datetime.now(UTC)
+    for c in claims:
+        due = deadline_for(c)
+        if not due or c.status not in {Status.mao_review, Status.returned_to_vaa, Status.vaa_review}:
+            continue
+        remaining = (due - now).total_seconds() / 3600
+        if remaining <= 24:
+            nearing.append({"id": c.id, "status": c.status.value, "deadline_at": due.isoformat(), "hours_remaining": round(remaining, 2), "overdue": remaining <= 0})
+    nearing.sort(key=lambda x: x["hours_remaining"])
+    totals = {}
+    for c in claims:
+        totals[c.status.value] = totals.get(c.status.value, 0) + 1
+    return {"by_vaa": list(by_vaa.values()), "nearing_deadline": nearing, "totals": totals}
+
+
+@router.get("/admin/audit")
+def admin_audit(
+    db: DB,
+    user: Annotated[User, Depends(require(Role.admin))],
+    claim_id: str | None = None,
+    user_id: int | None = None,
+    action: str | None = None,
+    limit: int = Query(default=200, le=1000),
+) -> list[dict]:
+    stmt = select(Audit).order_by(Audit.id.desc()).limit(limit)
+    if claim_id:
+        stmt = stmt.where((Audit.claim_id == claim_id) | (Audit.target == claim_id))
+    if user_id:
+        stmt = stmt.where(Audit.user_id == user_id)
+    if action:
+        stmt = stmt.where(Audit.action == action)
+    rows = db.scalars(stmt).all()
+    return [
+        {"id": r.id, "user_id": r.user_id, "role": r.role.value, "action": r.action, "target": r.target, "claim_id": r.claim_id, "timestamp": r.timestamp.isoformat() if r.timestamp else None, "ip": r.ip}
+        for r in rows
+    ]
+
+
+@router.get("/mao/counters")
+def mao_counters(db: DB, user: MAOOnly) -> dict:
+    codes = _scope_codes(user)
+    stmt = select(Claim.status, func.count()).where(Claim.status == Status.mao_review)
+    if codes and "*" not in codes:
+        stmt = stmt.where(Claim.mandal_lgd.in_(list(codes)))
+    stmt = stmt.group_by(Claim.status)
+    rows = db.execute(stmt).all()
+    # also return total in scope by status
+    stmt2 = select(Claim.status, func.count())
+    if codes and "*" not in codes:
+        stmt2 = stmt2.where(Claim.mandal_lgd.in_(list(codes)))
+    stmt2 = stmt2.group_by(Claim.status)
+    all_rows = db.execute(stmt2).all()
+    return {"mao_review": sum(c for s, c in rows), "by_status": {s.value: c for s, c in all_rows}}
+
