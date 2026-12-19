@@ -207,6 +207,8 @@ class FieldTask(Base):
     reviewed_at: Mapped[datetime | None]
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     review_note: Mapped[str | None]
+    check_in_at: Mapped[datetime | None]
+    check_out_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -616,6 +618,38 @@ class CoverageRequest(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class CommodityMap(Base):
+    """Map internal commodity IDs to external e-NAM / Agmarknet codes."""
+    __tablename__ = "commodity_map"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    internal_id: Mapped[str] = mapped_column(unique=True, index=True)
+    name: Mapped[str] = mapped_column()
+    enam_code: Mapped[str | None] = mapped_column()
+    agmarknet_code: Mapped[str | None] = mapped_column()
+    state_code: Mapped[str] = mapped_column(index=True)
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class CommodityPrice(Base):
+    """Wholesale/retail mandi price for a commodity in a state/district/market."""
+    __tablename__ = "commodity_prices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    commodity_id: Mapped[str] = mapped_column(index=True)
+    state_code: Mapped[str] = mapped_column(index=True)
+    district_code: Mapped[str | None] = mapped_column(index=True)
+    market_code: Mapped[str | None] = mapped_column(index=True)
+    market_name: Mapped[str | None] = mapped_column()
+    modal_price: Mapped[float | None] = mapped_column()
+    min_price: Mapped[float | None] = mapped_column()
+    max_price: Mapped[float | None] = mapped_column()
+    price_unit: Mapped[str] = mapped_column(server_default="quintal")
+    price_date: Mapped[date] = mapped_column(index=True)
+    price_time: Mapped[str | None] = mapped_column()
+    source: Mapped[str] = mapped_column()
+    fetched_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 def migrate() -> None:
     """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
@@ -655,6 +689,10 @@ def migrate() -> None:
         },
         "audit_log": {
             "claim_id": "VARCHAR",
+        },
+        "field_tasks": {
+            "check_in_at": "DATETIME",
+            "check_out_at": "DATETIME",
         },
     }
     with engine.begin() as connection:

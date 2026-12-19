@@ -27,6 +27,7 @@ from .db import (
     engine,
 )
 from .government import refresh
+from .prices import fetch_prices
 from .tracking import deadline
 
 log = logging.getLogger(__name__)
@@ -239,6 +240,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         max_instances=1,
         coalesce=True,
     )
+    if os.getenv("PRICE_FETCH", "1") != "0":
+        scheduler.add_job(
+            fetch_prices,
+            "interval",
+            minutes=15,
+            next_run_time=datetime.now(UTC),
+            max_instances=1,
+            coalesce=True,
+            id="price-fetch",
+        )
     scheduler.start()
     try:
         yield

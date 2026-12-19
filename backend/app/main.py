@@ -30,6 +30,7 @@ from .photos import MAX_BYTES
 from .reminders import lifespan
 from .scheme_api import router as scheme_router
 from .scope import scopes_for
+from .prices_api import router as prices_router
 from .telegram import router as telegram_router
 from .tracking import router as tracking_router
 from .vaa import router as vaa_router
@@ -179,6 +180,7 @@ def accounts(
     ]
 
 
+app.include_router(prices_router)
 app.include_router(tracking_router)
 app.include_router(vaa_router)
 app.include_router(router)

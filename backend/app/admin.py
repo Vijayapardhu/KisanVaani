@@ -1400,3 +1400,80 @@ def merge_claims(
     }
 
 
+# ---------------------------------------------------------------------------
+# SLA tracking
+# ---------------------------------------------------------------------------
+
+class SlaMetrics(BaseModel):
+    total_claims: int
+    claims_entered_mao_review: int
+    avg_time_to_first_decision_hours: float | None
+    median_time_to_first_decision_hours: float | None
+    p90_time_to_first_decision_hours: float | None
+    claims_over_48h: int
+    claims_over_72h: int
+    avg_time_to_verification_hours: float | None
+
+
+@router.get("/admin/sla/metrics")
+def sla_metrics(
+    db: DB, user: Admin,
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+) -> SlaMetrics:
+    """SLA metrics: time from MAO review entry to first decision."""
+    from math import ceil
+    from statistics import median
+
+    now = datetime.now(UTC)
+    stmt = select(Transition.claim_id, Transition.status, Transition.timestamp).where(
+        Transition.status.in_([Status.mao_review, Status.verified, Status.rejected, Status.returned_to_vaa])
+    )
+    if from_date:
+        stmt = stmt.where(Transition.timestamp >= from_date)
+    if to_date:
+        stmt = stmt.where(Transition.timestamp <= to_date)
+
+    rows = db.execute(stmt).all()
+    entered: dict[str, datetime] = {}
+    decided: dict[str, datetime] = {}
+    for cid, status, stamp in rows:
+        if status == Status.mao_review and cid not in entered:
+            entered[cid] = stamp
+        if status in (Status.verified, Status.rejected, Status.returned_to_vaa) and cid in entered and cid not in decided:
+            decided[cid] = stamp
+
+    total_claims = len(entered)
+    times = []
+    over_48h = 0
+    over_72h = 0
+    for cid, entered_at in entered.items():
+        if cid in decided:
+            delta = (decided[cid] - entered_at.replace(tzinfo=UTC)).total_seconds() / 3600
+            times.append(delta)
+            if delta > 48:
+                over_48h += 1
+            if delta > 72:
+                over_72h += 1
+
+    times.sort()
+    median_hours = None
+    p90_hours = None
+    avg_hours = None
+    if times:
+        avg_hours = sum(times) / len(times)
+        median_hours = median(times)
+        p90_hours = times[ceil(0.9 * len(times)) - 1]
+
+    return SlaMetrics(
+        total_claims=total_claims,
+        claims_entered_mao_review=total_claims,
+        avg_time_to_first_decision_hours=round(avg_hours, 2) if avg_hours else None,
+        median_time_to_first_decision_hours=round(median_hours, 2) if median_hours else None,
+        p90_time_to_first_decision_hours=round(p90_hours, 2) if p90_hours else None,
+        claims_over_48h=over_48h,
+        claims_over_72h=over_72h,
+        avg_time_to_verification_hours=None,
+    )
+
+

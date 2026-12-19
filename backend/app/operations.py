@@ -260,6 +260,8 @@ def complete(task_id: int, body: Completion, db: DB, user: VaaUser, request: Req
         )
     ) != set(body.evidence):
         raise HTTPException(422, "invalidEvidence")
+    if body.photo is None:
+        raise HTTPException(422, "photoRequired")
     result = db.execute(
         update(FieldTask)
         .where(
@@ -281,6 +283,44 @@ def complete(task_id: int, body: Completion, db: DB, user: VaaUser, request: Req
     audit(db, user, request, "task_completed", claim.id, str(task.id))
     db.commit()
     return {"state": "visited"}
+
+
+class CheckInOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+@router.post("/field-tasks/{task_id}/check-in")
+def check_in(task_id: int, db: DB, user: VaaUser, request: Request):
+    task, claim = task_for(db, user, task_id)
+    if task.state != "assigned":
+        raise HTTPException(409, "invalidState")
+    if task.assignee_id != user.id:
+        raise HTTPException(409, "notAssigned")
+    db.execute(
+        update(FieldTask)
+        .where(FieldTask.id == task_id)
+        .values(check_in_at=datetime.now(UTC).replace(tzinfo=None))
+    )
+    audit(db, user, request, "task_check_in", claim.id, str(task.id))
+    db.commit()
+    return {"state": "checked_in"}
+
+
+@router.post("/field-tasks/{task_id}/check-out")
+def check_out(task_id: int, db: DB, user: VaaUser, request: Request):
+    task, claim = task_for(db, user, task_id)
+    if task.state != "assigned" or task.check_in_at is None:
+        raise HTTPException(409, "invalidState")
+    if task.assignee_id != user.id:
+        raise HTTPException(409, "notAssigned")
+    db.execute(
+        update(FieldTask)
+        .where(FieldTask.id == task_id)
+        .values(check_out_at=datetime.now(UTC).replace(tzinfo=None))
+    )
+    audit(db, user, request, "task_check_out", claim.id, str(task.id))
+    db.commit()
+    return {"state": "checked_out"}
 
 
 @router.get("/field-tasks/{task_id}/photo")
