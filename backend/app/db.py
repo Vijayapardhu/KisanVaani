@@ -6,6 +6,7 @@ from sqlite3 import Connection
 from sqlalchemy import (
     URL,
     ForeignKey,
+    String,
     UniqueConstraint,
     create_engine,
     event,
@@ -148,6 +149,9 @@ class Evidence(Base):
     confidence: Mapped[float]
     source: Mapped[str] = mapped_column(server_default="exif")
     accuracy_m: Mapped[float | None]
+    camera_make: Mapped[str | None] = mapped_column(String(80))
+    camera_model: Mapped[str | None] = mapped_column(String(80))
+    device_hash: Mapped[str | None] = mapped_column(String(128))
 
 
 class Transition(Base):
@@ -255,6 +259,17 @@ class ReceiptSignature(Base):
     claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
     signature: Mapped[str]
     signed_at: Mapped[datetime | None]
+
+
+class EvidenceAccess(Base):
+    __tablename__ = "evidence_access"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    evidence_id: Mapped[int] = mapped_column(ForeignKey("evidence.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    accessed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    ip: Mapped[str]
+    action: Mapped[str]  # view, download
 
 
 class Original(Base):
@@ -524,10 +539,10 @@ class Grievance(Base):
     farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
     officer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
-    complaint_type: Mapped[str] = mapped_column(max_length=80)
-    description: Mapped[str] = mapped_column(max_length=1000)
+    complaint_type: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(1000))
     status: Mapped[str] = mapped_column(default="open")  # open, investigating, resolved, rejected
-    resolution: Mapped[str | None] = mapped_column(max_length=1000)
+    resolution: Mapped[str | None] = mapped_column(String(1000))
     resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     resolved_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -608,6 +623,9 @@ def migrate() -> None:
         "evidence": {
             "source": "VARCHAR NOT NULL DEFAULT 'exif'",
             "accuracy_m": "FLOAT",
+            "camera_make": "VARCHAR(80)",
+            "camera_model": "VARCHAR(80)",
+            "device_hash": "VARCHAR(128)",
         },
         "chat_photos": {
             "source": "VARCHAR NOT NULL DEFAULT 'exif'",

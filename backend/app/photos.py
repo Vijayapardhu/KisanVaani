@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from hashlib import sha256
 from io import BytesIO
 from math import isfinite
 from struct import error as StructError
@@ -27,6 +28,9 @@ class Photo:
     phash: str
     source: str = "exif"
     accuracy_m: float | None = None
+    camera_make: str | None = None
+    camera_model: str | None = None
+    device_hash: str | None = None
 
 
 def coordinate(
@@ -46,6 +50,10 @@ def coordinate(
 
 def read_photo(upload: UploadFile) -> Photo:
     return parse_photo(upload.file.read(MAX_BYTES + 1), upload.content_type)
+
+
+def read_photo_from_raw(data: bytes, content_type: str | None) -> Photo:
+    return parse_photo(data, content_type)
 
 
 def read_live_photo(
@@ -93,6 +101,9 @@ def jpeg_image(data: bytes, content_type: str | None) -> tuple[Image.Image, str]
 
 def parse_photo(data: bytes, content_type: str | None) -> Photo:
     image, phash = jpeg_image(data, content_type)
+    camera_make = None
+    camera_model = None
+    device_hash = None
     try:
         tags = piexif.load(data)
         gps = tags["GPS"]
@@ -100,6 +111,15 @@ def parse_photo(data: bytes, content_type: str | None) -> Photo:
         lon = coordinate(gps[4], gps[3], (b"E", b"W"), 180)
         stamp = tags["Exif"][piexif.ExifIFD.DateTimeOriginal].decode("ascii")
         captured = datetime.strptime(stamp, "%Y:%m:%d %H:%M:%S")
+        ifd0 = tags.get("0th", {})
+        camera_make = ifd0.get(piexif.ImageIFD.Make)
+        if isinstance(camera_make, bytes):
+            camera_make = camera_make.decode("ascii", errors="ignore").strip()
+        camera_model = ifd0.get(piexif.ImageIFD.Model)
+        if isinstance(camera_model, bytes):
+            camera_model = camera_model.decode("ascii", errors="ignore").strip()
+        device_input = f"{camera_make}|{camera_model}|{phash}".encode()
+        device_hash = sha256(device_input).hexdigest()
     except (
         KeyError,
         IndexError,
@@ -111,7 +131,7 @@ def parse_photo(data: bytes, content_type: str | None) -> Photo:
         piexif.InvalidImageDataError,
     ) as error:
         raise HTTPException(422, "missingExif") from error
-    return Photo(data, image, lat, lon, captured, phash)
+    return Photo(data, image, lat, lon, captured, phash, camera_make=camera_make, camera_model=camera_model, device_hash=device_hash)
 
 
 def parse_live_photo(
@@ -160,3 +180,30 @@ def compress_jpeg(data: bytes, max_dim: int = 1600, quality: int = 85) -> bytes:
         out = BytesIO()
         image.save(out, "JPEG", quality=quality, optimize=True)
         return out.getvalue()
+
+
+def scan_for_malware(data: bytes) -> None:
+    """Heuristic scan for embedded scripts or suspicious content in uploaded images.
+
+    Scans only EXIF user comments to avoid false positives on JPEG binary data.
+    Can be extended to call ClamAV when available.
+    """
+    try:
+        import piexif
+        tags = piexif.load(data)
+        # Scan EXIF user comment
+        exif_ifd = tags.get("Exif", {})
+        comment = exif_ifd.get(piexif.ExifIFD.UserComment)
+        if comment:
+            if isinstance(comment, bytes):
+                comment_str = comment.decode("utf-8", errors="ignore").lower()
+            else:
+                comment_str = str(comment).lower()
+            suspicious = ["<?php", "<script", "eval(", "system(", "exec(",
+                          "/bin/sh", "cmd.exe"]
+            for sig in suspicious:
+                if sig in comment_str:
+                    raise HTTPException(400, "maliciousContent")
+    except Exception:
+        # If EXIF parsing fails, skip scan (image may not have EXIF)
+        pass

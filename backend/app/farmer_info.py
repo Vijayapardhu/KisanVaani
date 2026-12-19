@@ -8,6 +8,7 @@ from io import BytesIO
 
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 
@@ -229,6 +230,65 @@ def land_records(request: Request, db: DB, user: Farmer, response: Response):
         .order_by(Claim.created_at.desc(), Claim.id.desc())
     )
     return [dict(row) for row in rows.mappings()]
+
+
+@router.get("/farmer/claims.csv")
+@limiter.limit("10/minute")
+def farmer_claims_csv(
+    request: Request, response: Response, db: DB, user: Farmer
+) -> StreamingResponse:
+    """Export the farmer's own claims as CSV."""
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = db.execute(
+        select(
+            Claim.id,
+            Claim.village,
+            Claim.crop,
+            Claim.damage_type,
+            Claim.survey_no,
+            Claim.area_acres,
+            Claim.loss_date,
+            Claim.status,
+            Claim.created_at,
+        )
+        .where(Claim.farmer_id == user.id, Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
+        .order_by(Claim.created_at.desc(), Claim.id.desc())
+    )
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "claim_id",
+            "village",
+            "crop",
+            "damage_type",
+            "survey_no",
+            "area_acres",
+            "loss_date",
+            "status",
+            "submitted_at",
+        ]
+    )
+    for row in rows:
+        writer.writerow(
+            [
+                row.id,
+                row.village,
+                row.crop,
+                row.damage_type,
+                row.survey_no,
+                row.area_acres,
+                row.loss_date.isoformat() if row.loss_date else "",
+                row.status.value,
+                row.created_at.isoformat() if row.created_at else "",
+            ]
+        )
+    content = output.getvalue()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="my-claims.csv"'},
+    )
 
 
 @router.get("/claims/{claim_id}/receipt")

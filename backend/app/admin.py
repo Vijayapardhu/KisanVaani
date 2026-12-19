@@ -1024,8 +1024,98 @@ def admin_report_pdf(
 
 
 # ---------------------------------------------------------------------------
-# Manual routing correction (admin only)
+# Fraud pattern detection
 # ---------------------------------------------------------------------------
+
+class FraudPattern(BaseModel):
+    type: str
+    severity: str
+    description: str
+    claim_ids: list[str]
+    farmer_ids: list[int]
+    details: dict
+
+
+@router.get("/admin/fraud/detect")
+def detect_fraud(
+    db: DB, user: Admin
+) -> list[FraudPattern]:
+    """Scan for cross-claim fraud patterns: shared phones, reused photos,
+    and GPS clusters."""
+    patterns: list[FraudPattern] = []
+
+    # 1. Same phone across multiple farmer accounts
+    phone_claims: dict[str, list[int]] = {}
+    users = db.scalars(select(User).where(User.role == Role.farmer)).all()
+    for u in users:
+        if u.phone:
+            phone_claims.setdefault(u.phone, []).append(u.id)
+    for phone, ids in phone_claims.items():
+        if len(ids) > 1:
+            claims = db.scalars(
+                select(Claim.id).where(Claim.farmer_id.in_(ids))
+            ).all()
+            patterns.append(
+                FraudPattern(
+                    type="shared_phone",
+                    severity="high",
+                    description=f"Phone {phone} linked to {len(ids)} farmer accounts",
+                    claim_ids=claims,
+                    farmer_ids=ids,
+                    details={"phone": phone, "account_count": len(ids)},
+                )
+            )
+
+    # 2. Same pHash across claims (reused photos)
+    phash_claims: dict[str, list[str]] = {}
+    evidence_rows = db.scalars(select(Evidence)).all()
+    for e in evidence_rows:
+        phash_claims.setdefault(e.phash, []).append(e.claim_id)
+    for phash, claim_ids in phash_claims.items():
+        if len(claim_ids) > 1:
+            farmers = set()
+            for cid in claim_ids:
+                c = db.get(Claim, cid)
+                if c:
+                    farmers.add(c.farmer_id)
+            patterns.append(
+                FraudPattern(
+                    type="reused_photo",
+                    severity="critical",
+                    description=f"pHash {phash} appears in {len(claim_ids)} claims",
+                    claim_ids=claim_ids,
+                    farmer_ids=list(farmers),
+                    details={"phash": phash, "claim_count": len(claim_ids)},
+                )
+            )
+
+    # 3. GPS clusters: many claims from same coordinates by different farmers
+    from collections import Counter
+    gps_claims: dict[tuple[float, float], list[str]] = {}
+    for e in evidence_rows:
+        if e.latitude is not None and e.longitude is not None:
+            key = (round(e.latitude, 4), round(e.longitude, 4))
+            gps_claims.setdefault(key, []).append(e.claim_id)
+    for coord, claim_ids in gps_claims.items():
+        if len(claim_ids) > 3:
+            farmers = set()
+            for cid in claim_ids:
+                c = db.get(Claim, cid)
+                if c:
+                    farmers.add(c.farmer_id)
+            if len(farmers) > 1:
+                patterns.append(
+                    FraudPattern(
+                        type="gps_cluster",
+                        severity="medium",
+                        description=f"GPS {coord} used by {len(farmers)} farmers across {len(claim_ids)} claims",
+                        claim_ids=claim_ids,
+                        farmer_ids=list(farmers),
+                        details={"lat": coord[0], "lon": coord[1]},
+                    )
+                )
+
+    return patterns
 
 class RouteCorrection(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
