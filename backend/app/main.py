@@ -106,7 +106,9 @@ def claims(
     db: DB,
     user: User = Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao)),
 ) -> list[dict[str, str]]:
-    query = select(Claim.id, Claim.status)
+    query = select(Claim.id, Claim.status).where(
+        Claim.deleted_at.is_(None), Claim.merged_into.is_(None)
+    )
     if user.role == Role.farmer:
         query = query.where(Claim.farmer_id == user.id)
     elif user.role == Role.vaa:

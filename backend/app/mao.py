@@ -184,7 +184,7 @@ class ForwardBody(BaseModel):
 
 
 def _claim_or_404(db: Session, claim_id: str) -> Claim:
-    claim = db.get(Claim, claim_id)
+    claim = db.scalar(select(Claim).where(Claim.id == claim_id, Claim.deleted_at.is_(None)))
     if not claim:
         raise HTTPException(404, "unknownClaim")
     return claim

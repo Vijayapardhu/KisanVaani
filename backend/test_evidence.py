@@ -105,10 +105,14 @@ def test_upload(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get(base + "/verification", headers=headers[3]).status_code == 403
     photo = base + "/photos/" + str(report["photos"][0]["id"])
     assert client.get(photo, headers=headers[1]).status_code == 404
-    assert client.get(photo).content == fixture(0)
+    photo_resp = client.get(photo)
+    assert photo_resp.status_code == 200
+    assert photo_resp.content.startswith(b"\xff\xd8\xff")
     media = client.get(base + "/media").json()
     assert len(media["photos"]) == len(media["locations"]) == 3
-    assert client.get(base + "/" + media["photos"][0]).content == fixture(0)
+    media_photo = client.get(base + "/" + media["photos"][0])
+    assert media_photo.status_code == 200
+    assert media_photo.content.startswith(b"\xff\xd8\xff")
     assert client.get(base + "/media", headers=headers[1]).status_code == 404
     monkeypatch.setattr(evidence, "predict", Mock(return_value=[("flood", 0.95)] * 3))
     second = client.post("/claims/KV-2025-000002/evidence", files=files).json()

@@ -111,6 +111,9 @@ class Claim(Base):
     deadline_at: Mapped[datetime | None]
     assigned_vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     forwarded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    deleted_at: Mapped[datetime | None]
+    deleted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    merged_into: Mapped[str | None] = mapped_column(ForeignKey("claims.id"))
 
 
 @event.listens_for(Claim, "before_insert")
@@ -245,6 +248,13 @@ class Receipt(Base):
     __tablename__ = "receipts"
     sid: Mapped[str] = mapped_column(primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ReceiptSignature(Base):
+    __tablename__ = "receipt_signatures"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    signature: Mapped[str]
+    signed_at: Mapped[datetime | None]
 
 
 class Original(Base):
@@ -508,6 +518,21 @@ class VaaNotification(Base):
     read_at: Mapped[datetime | None]
 
 
+class Grievance(Base):
+    __tablename__ = "grievances"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
+    officer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    complaint_type: Mapped[str] = mapped_column(max_length=80)
+    description: Mapped[str] = mapped_column(max_length=1000)
+    status: Mapped[str] = mapped_column(default="open")  # open, investigating, resolved, rejected
+    resolution: Mapped[str | None] = mapped_column(max_length=1000)
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    resolved_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class MandalRegistry(Base):
     """Verified mandal registry keyed by official LGD code."""
     __tablename__ = "mandal_registry"
@@ -606,6 +631,9 @@ def migrate() -> None:
             "deadline_at": "DATETIME",
             "assigned_vaa_id": "INTEGER",
             "forwarded_by_id": "INTEGER",
+            "deleted_at": "DATETIME",
+            "deleted_by": "INTEGER",
+            "merged_into": "VARCHAR",
         },
         "audit_log": {
             "claim_id": "VARCHAR",
@@ -642,5 +670,10 @@ def migrate() -> None:
             connection.execute(
                 text(
                     "CREATE INDEX IF NOT EXISTS ix_claims_village_key ON claims (village_key)"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_claims_deleted_at ON claims (deleted_at)"
                 )
             )

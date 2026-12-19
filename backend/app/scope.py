@@ -66,6 +66,8 @@ def vaa_scope(db: Session, user: User, keys: set[str]):
             (Claim.assigned_vaa_id == user.id)
             | (Claim.assigned_vaa_id.is_(None) & Claim.village_key.in_(keys))
         )
+        & Claim.deleted_at.is_(None)
+        & Claim.merged_into.is_(None)
     )
 
 

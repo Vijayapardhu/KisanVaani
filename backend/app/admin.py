@@ -16,18 +16,21 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from .auth import DB, require
+from .evidence import Farmer
 from .db import (
     AlertReceipt,
     Audit,
+    ChatPhoto,
     Claim,
     ClaimEvent,
     ClaimFlag,
     Evidence,
     FieldPin,
     FieldTask,
+    Grievance,
     MandalBoundary,
     Notification,
     Role,
@@ -1078,6 +1081,232 @@ def admin_route_correction(
         "village": claim.village,
         "village_key": claim.village_key,
         "mandal_lgd": claim.mandal_lgd,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Grievance redressal
+# ---------------------------------------------------------------------------
+
+class GrievanceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_id: str | None = Field(default=None, max_length=20)
+    complaint_type: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=3, max_length=1000)
+
+
+class GrievanceOut(BaseModel):
+    id: int
+    claim_id: str | None
+    complaint_type: str
+    description: str
+    status: str
+    resolution: str | None
+    created_at: datetime
+
+
+class GrievanceDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    status: str = Field(pattern=r"^(resolved|rejected)$")
+    resolution: str | None = Field(default=None, max_length=1000)
+
+
+@router.post("/grievances")
+def submit_grievance(
+    data: GrievanceIn,
+    request: Request,
+    db: DB,
+    user: Farmer,
+) -> GrievanceOut:
+    """Farmer submits a grievance against an officer or claim."""
+    if data.claim_id:
+        claim = db.get(Claim, data.claim_id)
+        if not claim:
+            raise HTTPException(404, "unknownClaim")
+    row = Grievance(
+        farmer_id=user.id,
+        claim_id=data.claim_id,
+        complaint_type=data.complaint_type,
+        description=data.description,
+        status="open",
+    )
+    db.add(row)
+    db.flush()
+    audit(db, user, request, "grievance_submit", str(row.id))
+    db.commit()
+    return GrievanceOut.model_validate(row)
+
+
+@router.get("/admin/grievances")
+def list_grievances(
+    db: DB,
+    user: Admin,
+    status: str | None = Query(None),
+) -> list[GrievanceOut]:
+    """Admin lists grievances, optionally filtered by status."""
+    stmt = select(Grievance).order_by(Grievance.created_at.desc())
+    if status:
+        stmt = stmt.where(Grievance.status == status)
+    rows = db.scalars(stmt).all()
+    return [GrievanceOut.model_validate(r) for r in rows]
+
+
+@router.patch("/admin/grievances/{gid}")
+def resolve_grievance(
+    gid: int,
+    data: GrievanceDecision,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> GrievanceOut:
+    """Admin resolves or rejects a grievance."""
+    row = db.get(Grievance, gid)
+    if row is None:
+        raise HTTPException(404, "unknownGrievance")
+    if row.status != "open":
+        raise HTTPException(409, "grievanceAlreadyDecided")
+    row.status = data.status
+    row.resolution = data.resolution
+    row.resolved_by = user.id
+    row.resolved_at = datetime.now(UTC).replace(tzinfo=None)
+    audit(db, user, request, f"grievance_{data.status}", str(gid))
+    db.commit()
+    return GrievanceOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Claim merge (duplicate resolution)
+# ---------------------------------------------------------------------------
+
+class MergeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    source_claim_id: str = Field(min_length=1, max_length=20)
+    target_claim_id: str = Field(min_length=1, max_length=20)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/admin/claims/merge")
+def merge_claims(
+    data: MergeRequest,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    """Merge a duplicate claim (source) into the original (target).
+
+    Transfers evidence, transitions, audit records, and flags from source to
+    target. The source claim is marked as merged_into and excluded from
+    normal queries.
+    """
+    source_id = data.source_claim_id
+    target_id = data.target_claim_id
+
+    if source_id == target_id:
+        raise HTTPException(422, "sameClaim")
+
+    source = db.get(Claim, source_id)
+    target = db.get(Claim, target_id)
+    if not source or not target:
+        raise HTTPException(404, "unknownClaim")
+    if source.deleted_at is not None or target.deleted_at is not None:
+        raise HTTPException(409, "claimDeleted")
+    if source.merged_into is not None:
+        raise HTTPException(409, "alreadyMerged")
+    if target.merged_into is not None:
+        raise HTTPException(409, "targetMerged")
+
+    # Transfer evidence rows
+    db.execute(
+        update(Evidence)
+        .where(Evidence.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer field pins
+    db.execute(
+        update(FieldPin)
+        .where(FieldPin.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer chat photos
+    db.execute(
+        update(ChatPhoto)
+        .where(ChatPhoto.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer transitions
+    db.execute(
+        update(Transition)
+        .where(Transition.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer claim events
+    db.execute(
+        update(ClaimEvent)
+        .where(ClaimEvent.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer audit records
+    db.execute(
+        update(Audit)
+        .where(Audit.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer flags
+    db.execute(
+        update(ClaimFlag)
+        .where(ClaimFlag.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer VAA actions
+    from .db import VaaAction
+    db.execute(
+        update(VaaAction)
+        .where(VaaAction.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer notifications
+    from .db import VaaNotification, Notification
+    db.execute(
+        update(VaaNotification)
+        .where(VaaNotification.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+    db.execute(
+        update(Notification)
+        .where(Notification.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Mark source as merged into target
+    source.merged_into = target_id
+    mao_audit(
+        db,
+        user,
+        request,
+        "claim_merge",
+        target_id,
+        json.dumps(
+            {
+                "source": source_id,
+                "target": target_id,
+                "reason": data.reason,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    db.commit()
+    return {
+        "source_claim_id": source_id,
+        "target_claim_id": target_id,
+        "reason": data.reason,
     }
 
 

@@ -149,3 +149,14 @@ def parse_live_photo(
 
 def near_duplicate(first: str, second: str) -> bool:
     return (int(first, 16) ^ int(second, 16)).bit_count() <= 5
+
+
+def compress_jpeg(data: bytes, max_dim: int = 1600, quality: int = 85) -> bytes:
+    """Re-encode a JPEG at bounded dimensions and quality to reduce storage."""
+    with Image.open(BytesIO(data), formats=["JPEG"]) as source:
+        source.load()
+        image = ImageOps.exif_transpose(source).convert("RGB")
+        image.thumbnail((max_dim, max_dim))
+        out = BytesIO()
+        image.save(out, "JPEG", quality=quality, optimize=True)
+        return out.getvalue()

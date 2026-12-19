@@ -122,6 +122,7 @@ def queue(request: Request, db: DB, user: Officer) -> list[Row]:
     query = (
         select(Claim, Verification.result_json)
         .outerjoin(Verification)
+        .where(Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
         .order_by(Claim.created_at.desc(), Claim.id.desc())
     )
     return [
@@ -238,6 +239,13 @@ def transition(
     claim.status = status
     if status == Status.withdrawn:
         db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
+        db.execute(
+            update(Claim)
+            .where(Claim.id == claim.id)
+            .values(deleted_at=datetime.now(UTC).replace(tzinfo=None), deleted_by=user.id)
+        )
+        claim.deleted_at = datetime.now(UTC).replace(tzinfo=None)
+        claim.deleted_by = user.id
     event = Transition(
         claim_id=claim.id,
         actor_id=user.id,
@@ -296,6 +304,53 @@ def withdraw(
     if not data.confirm or claim.status not in (Status.submitted, Status.under_review):
         raise HTTPException(409, "invalidTransition")
     return transition(db, claim, user, Status.withdrawn, tasks, request)
+
+
+class RestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = Field(strict=True)
+
+
+@router.post("/claims/{claim_id}/restore")
+@limiter.limit("5/minute")
+def restore_claim(
+    claim_id: ClaimID,
+    data: RestoreRequest,
+    db: DB,
+    user: Farmer,
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if not data.confirm or claim.status != Status.withdrawn or claim.deleted_at is None:
+        raise HTTPException(409, "invalidTransition")
+    from datetime import timedelta
+
+    if datetime.now(UTC) - claim.deleted_at.replace(tzinfo=UTC) > timedelta(days=30):
+        raise HTTPException(409, "restoreWindowExpired")
+    changed = db.execute(
+        update(Claim)
+        .where(Claim.id == claim.id)
+        .values(deleted_at=None, deleted_by=None, status=Status.submitted)
+    )
+    if changed.rowcount != 1:
+        raise HTTPException(409, "invalidTransition")
+    claim.deleted_at = None
+    claim.deleted_by = None
+    claim.status = Status.submitted
+    event = Transition(
+        claim_id=claim.id,
+        actor_id=user.id,
+        status=Status.submitted,
+        timestamp=datetime.now(UTC).replace(tzinfo=None),
+    )
+    db.add(event)
+    db.flush()
+    db.add(StatusNotice(event_id=event.id, delivery="pending"))
+    tasks.add_task(deliver, event.id)
+    audit(db, user, request, "restore_claim", claim.id)
+    db.commit()
+    return _detail(claim_id, db, user)
 
 
 class AppealRequest(BaseModel):

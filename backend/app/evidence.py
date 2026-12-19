@@ -28,6 +28,7 @@ from .db import (
     ChatPhoto,
     Claim,
     Evidence,
+    MandalBoundary,
     Original,
     PhotoTarget,
     Role,
@@ -40,6 +41,7 @@ from .db import (
     VaaState,
     VaaVillage,
     Verification,
+    VillageArea,
 )
 from .status_alerts import deliver
 from .model import predict
@@ -48,10 +50,12 @@ from .photos import (
     LIVE_MAX_AGE_SECONDS,
     LIVE_WEAK_ACCURACY_M,
     Photo,
+    compress_jpeg,
     near_duplicate,
     read_live_photo,
     read_photo,
 )
+from .parcels import locate, polygons
 from .weather import Weather, lookup, mismatch
 
 router = APIRouter()
@@ -170,6 +174,33 @@ def save_batch(
 ) -> Result:
     if db.get(Verification, claim.id):
         raise HTTPException(409, "alreadyUploaded")
+
+    # Geofence: if a village boundary exists, all photo points must be within it (+5km tolerance)
+    boundary_row = db.scalar(
+        select(VillageArea).where(VillageArea.village_key == claim.village_key)
+    )
+    if boundary_row is None:
+        boundary_row = db.scalar(
+            select(MandalBoundary).where(
+                MandalBoundary.village_key == claim.village_key
+            )
+        )
+    if boundary_row is not None:
+        try:
+            shapes = polygons(json.loads(boundary_row.geojson))
+        except (ValueError, json.JSONDecodeError):
+            shapes = None
+        if shapes:
+            for photo in photos:
+                inside, distance = locate(
+                    photo.latitude, photo.longitude, shapes
+                )
+                tolerance = max(5000.0, (photo.accuracy_m or 0.0) * 2.0)
+                if not inside and distance > tolerance:
+                    raise HTTPException(
+                        422, "photoOutsideVillage"
+                    )
+
     stored = []
     for i, (photo, (label, score)) in enumerate(zip(photos, scores, strict=True)):
         item = Evidence(
@@ -190,7 +221,7 @@ def save_batch(
     db.flush()
     predictions = []
     for row, photo in zip(stored, photos, strict=True):
-        db.add(Original(evidence_id=row.id, jpeg=photo.original))
+        db.add(Original(evidence_id=row.id, jpeg=compress_jpeg(photo.original)))
         predictions.append(
             Prediction(
                 id=row.id,
