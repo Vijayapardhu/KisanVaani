@@ -8,7 +8,7 @@ read-only and phone numbers are masked by default.
 import csv
 import io
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from statistics import median
 from math import ceil
 from typing import Annotated
@@ -27,12 +27,17 @@ from .db import (
     Claim,
     ClaimEvent,
     ClaimFlag,
+    CropCalendar,
     Evidence,
+    EscalationRule,
     FieldPin,
     FieldTask,
     Grievance,
+    HolidayCalendar,
     MandalBoundary,
     Notification,
+    PaymentRecord,
+    PerformanceMetric,
     Role,
     Status,
     Transition,
@@ -1545,3 +1550,339 @@ def data_retention(
     }
 
 
+# ---------------------------------------------------------------------------
+# Section 6: Crop Calendar & Holiday Calendar
+# ---------------------------------------------------------------------------
+
+class CropCalendarIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    crop: str = Field(min_length=1, max_length=50)
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+    planting_start: str | None = None
+    planting_end: str | None = None
+    harvest_start: str | None = None
+    harvest_end: str | None = None
+
+
+class CropCalendarOut(CropCalendarIn):
+    id: int
+    active: bool
+
+
+class HolidayCalendarIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    holiday_name: str = Field(min_length=1, max_length=100)
+    holiday_date: str
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+
+
+class HolidayCalendarOut(HolidayCalendarIn):
+    id: int
+    active: bool
+
+
+@router.get("/admin/calendar/crops")
+def list_crop_calendar(db: DB, user: Admin) -> list[CropCalendarOut]:
+    rows = db.scalars(select(CropCalendar).where(CropCalendar.active.is_(True))).all()
+    return [CropCalendarOut.model_validate(r) for r in rows]
+
+
+@router.post("/admin/calendar/crops")
+def create_crop_calendar(
+    data: CropCalendarIn, request: Request, db: DB, user: Admin
+) -> CropCalendarOut:
+    row = CropCalendar(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "crop_calendar_create", data.crop)
+    db.commit()
+    return CropCalendarOut.model_validate(row)
+
+
+@router.get("/admin/calendar/holidays")
+def list_holiday_calendar(db: DB, user: Admin) -> list[HolidayCalendarOut]:
+    rows = db.scalars(select(HolidayCalendar).where(HolidayCalendar.active.is_(True))).all()
+    return [HolidayCalendarOut.model_validate(r) for r in rows]
+
+
+@router.post("/admin/calendar/holidays")
+def create_holiday_calendar(
+    data: HolidayCalendarIn, request: Request, db: DB, user: Admin
+) -> HolidayCalendarOut:
+    row = HolidayCalendar(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "holiday_calendar_create", data.holiday_name)
+    db.commit()
+    return HolidayCalendarOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Section 7: Weather Alerts for Farmers
+# ---------------------------------------------------------------------------
+
+class WeatherAlertIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    alert_type: str = Field(pattern=r"^(heavy_rain|drought|hail|frost|flood)$")
+    severity: str = Field(pattern=r"^(low|medium|high|critical)$")
+    message: str = Field(min_length=3, max_length=500)
+    effective_from: str
+    effective_to: str | None = None
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+
+
+class WeatherAlertOut(WeatherAlertIn):
+    id: int
+    created_at: datetime
+
+
+@router.post("/admin/weather-alerts")
+def create_weather_alert(
+    data: WeatherAlertIn, request: Request, db: DB, user: Admin
+) -> WeatherAlertOut:
+    row = WeatherAlert(**data.model_dump())
+    db.add(row)
+    db.flush()
+    audit(db, user, request, "weather_alert_create", str(row.id))
+    db.commit()
+    return WeatherAlertOut.model_validate(row)
+
+
+@router.get("/admin/weather-alerts")
+def list_weather_alerts(db: DB, user: Admin) -> list[WeatherAlertOut]:
+    rows = db.scalars(select(WeatherAlert).order_by(WeatherAlert.created_at.desc())).all()
+    return [WeatherAlertOut.model_validate(r) for r in rows]
+
+
+@router.get("/farmer/weather-alerts")
+def farmer_weather_alerts(
+    db: DB, user: Farmer, district: str | None = Query(None)
+) -> list[WeatherAlertOut]:
+    now = datetime.now(UTC)
+    stmt = select(WeatherAlert).where(
+        WeatherAlert.effective_from <= now,
+        (WeatherAlert.effective_to.is_(None)) | (WeatherAlert.effective_to >= now),
+    )
+    if district:
+        stmt = stmt.where(WeatherAlert.district == district)
+    elif user.district_lgd:
+        stmt = stmt.where(WeatherAlert.district == user.district_lgd)
+    elif user.state:
+        stmt = stmt.where(WeatherAlert.state == user.state)
+    rows = db.scalars(stmt.order_by(WeatherAlert.effective_from.desc())).all()
+    return [WeatherAlertOut.model_validate(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Section 7: Payment Tracking
+# ---------------------------------------------------------------------------
+
+class PaymentRecordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_id: str = Field(min_length=1, max_length=20)
+    payment_status: str = Field(pattern=r"^(pending|initiated|completed|failed)$")
+    transaction_id: str | None = Field(default=None, max_length=100)
+    amount: float | None = Field(default=None, ge=0)
+    failure_reason: str | None = Field(default=None, max_length=500)
+
+
+class PaymentRecordOut(PaymentRecordIn):
+    id: int
+    payment_date: datetime | None
+    created_at: datetime
+
+
+@router.post("/admin/payments")
+def record_payment(
+    data: PaymentRecordIn, request: Request, db: DB, user: Admin
+) -> PaymentRecordOut:
+    claim = db.get(Claim, data.claim_id)
+    if not claim:
+        raise HTTPException(404, "unknownClaim")
+    row = PaymentRecord(
+        claim_id=data.claim_id,
+        payment_status=data.payment_status,
+        transaction_id=data.transaction_id,
+        amount=data.amount,
+        failure_reason=data.failure_reason,
+        payment_date=datetime.now(UTC).replace(tzinfo=None)
+        if data.payment_status == "completed"
+        else None,
+    )
+    db.add(row)
+    audit(db, user, request, "payment_record", data.claim_id)
+    db.commit()
+    return PaymentRecordOut.model_validate(row)
+
+
+@router.get("/admin/payments")
+def list_payments(
+    db: DB, user: Admin, status: str | None = Query(None)
+) -> list[PaymentRecordOut]:
+    stmt = select(PaymentRecord)
+    if status:
+        stmt = stmt.where(PaymentRecord.payment_status == status)
+    rows = db.scalars(stmt.order_by(PaymentRecord.created_at.desc())).all()
+    return [PaymentRecordOut.model_validate(r) for r in rows]
+
+
+@router.get("/farmer/payments")
+def farmer_payments(db: DB, user: Farmer) -> list[PaymentRecordOut]:
+    rows = db.scalars(
+        select(PaymentRecord)
+        .join(Claim, PaymentRecord.claim_id == Claim.id)
+        .where(Claim.farmer_id == user.id)
+        .order_by(PaymentRecord.created_at.desc())
+    ).all()
+    return [PaymentRecordOut.model_validate(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Escalation Rules
+# ---------------------------------------------------------------------------
+
+class EscalationRuleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    rule_name: str = Field(min_length=1, max_length=100)
+    trigger_hours: int = Field(ge=1)
+    trigger_level: str = Field(pattern=r"^(vaa|mao|admin|department)$")
+
+
+class EscalationRuleOut(EscalationRuleIn):
+    id: int
+    active: bool
+
+
+@router.get("/admin/escalation-rules")
+def list_escalation_rules(db: DB, user: Admin) -> list[EscalationRuleOut]:
+    rows = db.scalars(select(EscalationRule).where(EscalationRule.active.is_(True))).all()
+    return [EscalationRuleOut.model_validate(r) for r in rows]
+
+
+@router.post("/admin/escalation-rules")
+def create_escalation_rule(
+    data: EscalationRuleIn, request: Request, db: DB, user: Admin
+) -> EscalationRuleOut:
+    row = EscalationRule(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "escalation_rule_create", data.rule_name)
+    db.commit()
+    return EscalationRuleOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Performance Metrics
+# ---------------------------------------------------------------------------
+
+class PerformanceMetricOut(BaseModel):
+    id: int
+    user_id: int
+    metric_type: str
+    metric_value: float
+    period_start: date
+    period_end: date
+    created_at: datetime
+
+
+@router.get("/admin/performance-metrics")
+def list_performance_metrics(
+    db: DB,
+    user: Admin,
+    metric_type: str | None = Query(None),
+    user_id: int | None = Query(None),
+) -> list[PerformanceMetricOut]:
+    stmt = select(PerformanceMetric)
+    if metric_type:
+        stmt = stmt.where(PerformanceMetric.metric_type == metric_type)
+    if user_id:
+        stmt = stmt.where(PerformanceMetric.user_id == user_id)
+    rows = db.scalars(stmt.order_by(PerformanceMetric.created_at.desc())).all()
+    return [PerformanceMetricOut.model_validate(r) for r in rows]
+
+
+@router.post("/admin/performance-metrics")
+def record_performance_metric(
+    data: PerformanceMetricOut,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> PerformanceMetricOut:
+    row = PerformanceMetric(
+        user_id=data.user_id,
+        metric_type=data.metric_type,
+        metric_value=data.metric_value,
+        period_start=data.period_start,
+        period_end=data.period_end,
+    )
+    db.add(row)
+    audit(db, user, request, "performance_metric_record", str(row.id))
+    db.commit()
+    return PerformanceMetricOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Bulk Operations
+# ---------------------------------------------------------------------------
+
+class BulkClaimAction(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_ids: list[str] = Field(min_length=1, max_length=100)
+    action: str = Field(pattern=r"^(approve|reject|return|forward|reassign)$")
+    reason: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=500)
+    target_vaa_id: int | None = None
+
+
+@router.post("/admin/claims/bulk-action")
+def bulk_claim_action(
+    data: BulkClaimAction,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    results = []
+    for claim_id in data.claim_ids:
+        claim = db.get(Claim, claim_id)
+        if not claim:
+            results.append({"claim_id": claim_id, "error": "unknownClaim"})
+            continue
+        if claim.deleted_at is not None:
+            results.append({"claim_id": claim_id, "error": "deleted"})
+            continue
+
+        old_status = claim.status
+        try:
+            if data.action == "approve" and claim.status in {Status.verified}:
+                claim.status = Status.approved
+            elif data.action == "reject" and claim.status in {
+                Status.mao_review, Status.verified, Status.returned_to_vaa
+            }:
+                claim.status = Status.rejected
+            elif data.action == "return" and claim.status in {
+                Status.mao_review, Status.under_review
+            }:
+                claim.status = Status.returned_to_vaa
+            elif data.action == "forward" and claim.status in {
+                Status.submitted, Status.under_review
+            }:
+                claim.status = Status.mao_review
+            elif data.action == "reassign" and data.target_vaa_id:
+                claim.assigned_vaa_id = data.target_vaa_id
+            else:
+                results.append({"claim_id": claim_id, "error": "invalidTransition"})
+                continue
+
+            audit(db, user, request, f"bulk_{data.action}", claim_id)
+            results.append(
+                {
+                    "claim_id": claim_id,
+                    "old_status": old_status.value,
+                    "new_status": claim.status.value,
+                }
+            )
+        except Exception as e:
+            results.append({"claim_id": claim_id, "error": str(e)})
+
+    db.commit()
+    return {"processed": len(data.claim_ids), "results": results}

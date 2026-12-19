@@ -143,12 +143,15 @@ def _fetch_with_retry(
 def _seed_commodity_map(db: Session) -> None:
     """Insert commodity_map rows for Telangana and Andhra Pradesh if absent."""
     for internal_id, info in COMMODITIES.items():
-        existing = db.scalar(
-            select(CommodityMap).where(CommodityMap.internal_id == internal_id)
-        )
-        if existing:
-            continue
         for state_code in (STATE_TELANGANA, STATE_ANDHRA_PRADESH):
+            existing = db.scalar(
+                select(CommodityMap).where(
+                    CommodityMap.internal_id == internal_id,
+                    CommodityMap.state_code == state_code,
+                )
+            )
+            if existing:
+                continue
             db.add(
                 CommodityMap(
                     internal_id=internal_id,

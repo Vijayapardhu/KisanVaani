@@ -623,13 +623,16 @@ class CommodityMap(Base):
     """Map internal commodity IDs to external e-NAM / Agmarknet codes."""
     __tablename__ = "commodity_map"
     id: Mapped[int] = mapped_column(primary_key=True)
-    internal_id: Mapped[str] = mapped_column(unique=True, index=True)
+    internal_id: Mapped[str] = mapped_column(index=True)
     name: Mapped[str] = mapped_column()
     enam_code: Mapped[str | None] = mapped_column()
     agmarknet_code: Mapped[str | None] = mapped_column()
     state_code: Mapped[str] = mapped_column(index=True)
     active: Mapped[bool] = mapped_column(default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("internal_id", "state_code", name="uq_commodity_map_internal_state"),
+    )
 
 
 class CommodityPrice(Base):
@@ -735,3 +738,67 @@ def migrate() -> None:
                     "CREATE INDEX IF NOT EXISTS ix_claims_deleted_at ON claims (deleted_at)"
                 )
             )
+
+
+class CropCalendar(Base):
+    """Crop planting/harvest seasons by crop type and region."""
+    __tablename__ = "crop_calendar"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    crop: Mapped[str] = mapped_column(index=True)
+    district: Mapped[str | None] = mapped_column(index=True)
+    state: Mapped[str | None] = mapped_column(index=True)
+    planting_start: Mapped[date | None]
+    planting_end: Mapped[date | None]
+    harvest_start: Mapped[date | None]
+    harvest_end: Mapped[date | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class HolidayCalendar(Base):
+    """Holidays that affect deadline calculation."""
+    __tablename__ = "holiday_calendar"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    holiday_name: Mapped[str] = mapped_column(index=True)
+    holiday_date: Mapped[date] = mapped_column(index=True)
+    district: Mapped[str | None] = mapped_column(index=True)
+    state: Mapped[str | None] = mapped_column(index=True)
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PaymentRecord(Base):
+    """Payment tracking for approved claims."""
+    __tablename__ = "payment_records"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True, unique=True)
+    payment_status: Mapped[str] = mapped_column(default="pending")
+    transaction_id: Mapped[str | None] = mapped_column(index=True)
+    amount: Mapped[float | None]
+    payment_date: Mapped[datetime | None]
+    failure_reason: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class EscalationRule(Base):
+    """Configurable escalation thresholds."""
+    __tablename__ = "escalation_rules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rule_name: Mapped[str] = mapped_column(index=True)
+    trigger_hours: Mapped[int]
+    trigger_level: Mapped[str]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PerformanceMetric(Base):
+    """Officer/MAO performance metrics."""
+    __tablename__ = "performance_metrics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    metric_type: Mapped[str] = mapped_column(index=True)
+    metric_value: Mapped[float]
+    period_start: Mapped[date]
+    period_end: Mapped[date]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -5,7 +5,7 @@ import bcrypt
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -212,3 +212,9 @@ app.mount(
     ),
     name="portal",
 )
+
+
+@app.get("/test-prices")
+def test_prices_page() -> FileResponse:
+    """Serve the mandi price test webpage from the same origin as the API."""
+    return FileResponse(Path(__file__).resolve().parent.parent / "test_prices.html")
