@@ -1477,3 +1477,71 @@ def sla_metrics(
     )
 
 
+# ---------------------------------------------------------------------------
+# Data retention policy
+# ---------------------------------------------------------------------------
+
+class DataRetention(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    retention_years: int = Field(default=7, ge=1, le=50)
+    dry_run: bool = Field(default=True)
+
+
+@router.post("/admin/data-retention")
+def data_retention(
+    data: DataRetention,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    """Archive claims older than retention_years by soft-deleting them.
+
+    Returns the count of claims that would be (or were) affected.
+    Claims with open statuses (submitted, under_review, vaa_review,
+    mao_review, returned, returned_to_vaa) are never auto-archived.
+    """
+    from datetime import timedelta
+
+    cutoff = datetime.now(UTC) - timedelta(days=data.retention_years * 365)
+    closed_statuses = {
+        Status.verified, Status.approved, Status.rejected,
+        Status.settled, Status.withdrawn,
+    }
+    rows = db.execute(
+        select(Claim.id)
+        .where(
+            Claim.deleted_at.is_(None),
+            Claim.merged_into.is_(None),
+            Claim.created_at < cutoff,
+            Claim.status.in_(closed_statuses),
+        )
+    ).all()
+    affected = [row.id for row in rows]
+
+    if not data.dry_run:
+        db.execute(
+            update(Claim)
+            .where(Claim.id.in_(affected))
+            .values(
+                deleted_at=datetime.now(UTC).replace(tzinfo=None),
+                deleted_by=user.id,
+            )
+        )
+        audit(
+            db,
+            user,
+            request,
+            "data_retention_archive",
+            str(len(affected)),
+        )
+        db.commit()
+
+    return {
+        "dry_run": data.dry_run,
+        "retention_years": data.retention_years,
+        "cutoff_date": cutoff.isoformat(),
+        "claims_affected": len(affected),
+        "claim_ids": affected[:100],
+    }
+
+
