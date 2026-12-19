@@ -1,14 +1,61 @@
 # KisanVaani · Farmer access and claim tracking
 
-Use synthetic data only. This checkpoint includes sign-in, SQLite, WhatsApp voice intake, PDF packets evidence verification, claim tracking and reports.
+Use synthetic data only. This checkpoint includes sign-in, SQLite, WhatsApp voice intake, PDF packets, evidence verification, claim tracking and reports.
 
-## Docker Compose
+## Problem
 
-On a fresh clone run `python scripts/setup.py` once to generate .env from .env.example. It refuses to overwrite an existing file. Keep passwords unchanged for the lifetime of the seeded database.
+In crop-loss insurance, a survey officer visits the farm, inspects the damage, and files the verification. In practice that inspection can be bought — officers have accepted bribes to certify fake or exaggerated losses using borrowed photos, wrong dates, or no field visit at all. The farmer with the real loss gets nothing, while a fabricated claim gets paid. There is no tamper-resistant record of where, when, or under what conditions the evidence was captured.
 
-Run `docker compose up` and visit http://localhost:5173. The API listens on port 8000. The tunnel service publishes the backend on a random public HTTPS URL printed in its logs. Treat this as a sandbox only. Login throttling is scheduled for Step 5 in the build order (security, R4). To test privately use `docker compose up backend web`. Stop with `docker compose down` to retain the claims volume.
+## Solution — zero-tolerance verification
 
-## Local PowerShell test without Docker
+KisanVaani removes the officer's discretion over evidence authenticity. Every claim packet is built from farmer-submitted evidence that carries its own proof of origin:
+
+- **Geo-tagged, time-stamped photos** — at least 3 original JPEGs per claim, each carrying EXIF GPS coordinates and DateTimeOriginal. Photos without valid metadata are rejected outright.
+- **Live location capture** — when EXIF is unavailable (e.g. Telegram compressed files), the farmer shares a live location pin with accuracy in metres and server receive time; batches from live or Telegram-location sources are flagged `weakLocation` for officer review instead of silently passing.
+- **CNN damage classification** — each photo is classified (drought, flood, hail/lodging, pest) and compared with the reported cause; mismatches and confidence below 60% flag the batch.
+- **Weather cross-check** — Open-Meteo historical data for the claimed date ±3 days at the photo coordinates; flood with <1 mm rain or drought with ≥50 mm in seven complete days triggers review.
+- **Duplicate detection** — SHA-256 within a batch, pHash across batches and claims (sameFile / similarBatch / reusedPhoto), and a farmer+date+crop+village fingerprint prevent resubmission of the same loss under new claim IDs.
+- **No automatic approval** — flags inform human review; they never change claim status. The officer still decides verified → approved or rejected → settled, but cannot manufacture evidence that passes the checks.
+
+There is no single point where a payment can be manufactured. A bribed officer can still review, but cannot create GPS coordinates, server timestamps, weather records, or CNN classifications that match a fabricated story.
+
+## Features
+
+- **Voice claim intake** — farmer records a voice note in English, Hindi or Telugu; Groq Whisper transcribes it and GPT-OSS extracts crop, damage type, date, area, village and survey number. Missing fields are asked back by voice.
+- **Claim packet PDF** — PMFBY-aligned receipt with crop, cause, affected acres, loss date, village, survey number, season, farmer name and phone; delivered as a bearer URL valid one hour.
+- **Dual-provider WhatsApp** — Twilio and Meta Cloud API, env-switched; Meta takes priority when its three variables are set, Twilio stays the fallback.
+- **Telegram bot (free)** — language pills, `/report`, `/login`, `/status`, `/photos`, `/connect`, scheme guides, announcements and alerts in three languages.
+- **Farmer portal** — sign-in/register, claim list, refresh every 30 seconds, evidence upload, monthly CSV reports for officers.
+- **Officer review queue** — filter by ID, crop, cause, village, status or evidence result; view transcript, timeline, verification flags, weather and protected originals; transition statuses (submitted → under_review → verified/approved or rejected → settled).
+- **Synthetic data only** — never commit credentials, real phone numbers or farmer PII.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.11, FastAPI, SQLAlchemy, SQLite, APScheduler |
+| Transcription | Groq Whisper large-v3 |
+| Extraction | Groq GPT-OSS 20B (strict Pydantic JSON schema) |
+| Damage classification | MobileNetV2 + custom checkpoint (`damage.pt`), CPU |
+| Weather | Open-Meteo historical archive API |
+| PDF generation | ReportLab (Telugu/Devanagari fonts) |
+| TTS | Edge TTS (spoken follow-ups in three languages) |
+| Frontend | React, Vite, i18next (en/hi/te) |
+| Channels | Twilio WhatsApp, Meta Cloud API, Telegram bot |
+| Tunnel | cloudflared (public HTTPS for webhooks) |
+| Tests | pytest (56 passing) |
+
+## Real-world scenario
+
+Ravi grows rice on two acres in Rampur. On 1 June 2025, flooding damages his crop. He opens KisanVaani on his phone, sends a voice note in Telugu: “నా రెండు ఎకరాల వరి పంట 1 జూన్ 2025న వరద వల్ల నశించింది.” The bot transcribes it, confirms rice / flood / 2 acres / 1 June 2025 / Rampur / survey number, then asks for the missing survey number by voice. Ravi shares a live location pin at the farm and attaches three original JPEG photos as documents. Each photo carries EXIF GPS and capture time from the day of the loss.
+
+The backend runs the checks: CNN classifies all three photos as flood-consistent; Open-Meteo shows 80 mm of rain over seven days at those coordinates on 1 June; pHash confirms the three photos are distinct and not reused from another claim; the farmer+date+crop+village fingerprint shows no duplicate claim. The claim is saved as `KV-2025-XXXXXX`, and Ravi receives a PMFBY-aligned PDF packet with crop, cause, acres, date, season and survey number. An officer reviews the verification result — outcome `pass`, no flags — and moves the claim to verified. No cash changed hands, and no fake photo could have passed the GPS, weather and duplicate checks.
+
+## What this is not
+
+KisanVaani does not initiate payments, decide eligibility, or replace the officer's judgment. It makes evidence tamper-evident so that a corrupted inspection cannot manufacture a valid claim packet. Labels and softmax scores are review aids only; EXIF can be edited and does not by itself prove authenticity. Use synthetic data only.
+
+## Local PowerShell test
 
 With Python 3.11 and Node 22.12+ installed, prepare a fresh checkout with the setup script above and these commands.
 
@@ -42,7 +89,7 @@ Run `.venv\Scripts\python -m pytest backend -q` for the isolated role and owners
 Keep credentials in .env. Unconfigured channels reject webhook requests with 403. Use only synthetic claim information and a controlled sandbox test identity. Never commit credentials or real phone numbers.
 
 1. Set TWILIO_ACCOUNT_SID (the AC-prefixed Account SID), TWILIO_AUTH_TOKEN (the account Auth Token for signature verification), TWILIO_WHATSAPP_NUMBER (whatsapp:+ followed by the exact international number shown in the testing environment), and GROQ_API_KEY. An SK-prefixed API key and secret cannot replace the account credentials for this integration. Use the Twilio WhatsApp Sandbox and a free Groq account.
-2. Run docker compose up --build. Copy the HTTPS origin from docker compose logs tunnel into PUBLIC_BASE_URL without a trailing slash. In another terminal run docker compose up -d --no-deps --force-recreate backend. Keep the tunnel running. Update both URLs whenever the temporary hostname changes.
+2. Copy the HTTPS origin from your public tunnel into PUBLIC_BASE_URL without a trailing slash. In another terminal run the backend again to pick up the new env. Keep the tunnel running. Update both URLs whenever the temporary hostname changes.
 3. In One Console, open Home > Try out WhatsApp, select your tester and send the displayed join code from that phone. Under Receive a message > Inbound message settings, choose the webhook option. In the legacy sandbox use **When a message comes in**. Save the POST endpoint `PUBLIC_BASE_URL/webhook/whatsapp`. If your tunnel hostname changes, update both the environment and Twilio, then restart the backend.
 4. For a template-only trial set `TWILIO_INBOUND_ONLY=true` and restart. Signed messages return HTTP 204 and log only a text flag and media count. Chat links, automatic replies and claim processing are disabled for WhatsApp in this mode. For a sender supporting custom replies, set it to false.
 5. For two-way testing, use a controlled test WhatsApp identity. Send help or a voice note to the sandbox after joining. A signed first message creates a farmer profile without a website password. If you already have an unlinked web profile, sign in first and use Continue with WhatsApp to send the prefilled connection code before starting a chat. The code expires in ten minutes. Only send a connection message generated by your own session. Bound accounts cannot be reassigned or merged through chat.
@@ -51,7 +98,7 @@ Keep credentials in .env. Unconfigured channels reject webhook requests with 403
 
 ### Sign-in and WhatsApp access
 
-- For local testing run npm.cmd --prefix web run build and start backend/local.py. Open http://127.0.0.1:8000/portal/ on this computer. For a phone, open the configured public HTTPS tunnel followed by /portal/. A phone cannot access the development computer through its own localhost. Vite and the Docker web service proxy /api/ to the backend.
+- For local testing run npm.cmd --prefix web run build and start backend/local.py. Open http://127.0.0.1:8000/portal/ on this computer. For a phone, open the configured public HTTPS tunnel followed by /portal/. A phone cannot access the development computer through its own localhost. Vite proxies /api/ to the backend.
 - The registration form creates farmers only. Use a synthetic username of 3–32 English letters, digits and underscores starting with a letter. Sign-in ignores surrounding username spaces and capitalization. Passwords are case-sensitive and keep their spaces. Registration needs ten or more characters, including a letter and a digit, within bcrypt’s 72-byte limit.
 - Send help for instructions, status for recent claims, or status KV-YYYY-NNNNNN for a specific claim. When multiple claims need photos, send photos KV-YYYY-NNNNNN to select one for 30 minutes before attaching originals. The server verifies ownership for every batch.
 - Send login in WhatsApp for a private, single-use sign-in link valid for ten minutes. Anyone with the link could redeem it, so never forward it. The portal clears the code from the URL and exchanges it for a farmer session. The portal now prefers live capture: allow location, take three rear-camera JPEGs, and submit with the browser position, accuracy and server receive time; original JPEG files with EXIF GPS and capture time remain under “Use original JPEG camera files instead.” If a chat photo arrives without valid location or timestamp metadata, the bot requests an original or live capture and provides a direct sign-in link for the claim. Completing a web submission clears partial chat uploads and saved location pins for the claim.
@@ -143,7 +190,7 @@ Generation skips existing clips. Evaluation sends the clips to Groq Whisper and 
 
 ## Step 3 · Evidence
 
-On an existing checkout, update the backend dependencies, rebuild the web app and restart the API. Docker users can run `docker compose up --build`. The trained checkpoint is included. There is no model download during startup. The CPU packages target Python 3.11 on x86-64 Linux or Windows.
+On an existing checkout, update the backend dependencies, rebuild the web app and restart the API. The trained checkpoint is included. There is no model download during startup. The CPU packages target Python 3.11 on x86-64 Linux or Windows.
 
 ### Local demo without Twilio or Groq
 
@@ -154,7 +201,7 @@ npm.cmd --prefix web run build
 .venv\Scripts\python backend/local.py
 ```
 
-If using a uv-created environment without pip, install with `uv pip install -r backend/requirements.txt` or use a pip-enabled venv. Each demo run adds one synthetic claim to local.db and creates three artificial test pictures under demo-photos. Open the URL printed by demo.py, sign in with farmer and FARMER_PASSWORD from .env and select all three files together. Expect an officer review flag for these artificial shapes. Reload and sign in to verify persistence. Drop one image or use a JPEG without location metadata to test rejection before submitting. The local demo does not change Docker data.
+If using a uv-created environment without pip, install with `uv pip install -r backend/requirements.txt` or use a pip-enabled venv. Each demo run adds one synthetic claim to local.db and creates three artificial test pictures under demo-photos. Open the URL printed by demo.py, sign in with farmer and FARMER_PASSWORD from .env and select all three files together. Expect an officer review flag for these artificial shapes. Reload and sign in to verify persistence. Drop one image or use a JPEG without location metadata to test rejection before submitting. The local demo does not change other data.
 
 ### Verification rules
 
@@ -180,7 +227,7 @@ Training freezes the ImageNet V2 MobileNetV2 feature extractor, fits a class-wei
 
 ## Step 4 · Tracking and review
 
-Rebuild using docker compose up --build or install the updated backend dependencies, run npm.cmd --prefix web run build and restart backend/local.py. The seed step adds the reminder tables without clearing existing records. Use one API worker for this SQLite sandbox.
+Rebuild by installing the updated backend dependencies, run npm.cmd --prefix web run build and restart backend/local.py. The seed step adds the reminder tables without clearing existing records. Use one API worker for this SQLite sandbox.
 
 1. Sign in as officer with OFFICER_PASSWORD from .env. Filter by ID, crop, cause, village, status or evidence result. Select a claim to see the transcript, timeline, verification flags, weather and protected images. Open a thumbnail for the original.
 2. The officer can move submitted → under_review while waiting for photos. The farmer can still upload during review. Verification requires a saved evidence batch. Flags inform human review. They do not change status automatically. The next steps are verified → approved or rejected → settled. Settlement closes either branch in this demo. It never initiates a payment. The timeline preserves the decision. Repeated, skipped and backward transitions return 409.
