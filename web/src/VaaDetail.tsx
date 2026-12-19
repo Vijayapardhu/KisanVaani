@@ -345,7 +345,7 @@ export function VaaDetail({
               {t("crop")} {detail.farmer.crop} · {detail.area_acres}{" "}
               {t("acres")} · {t("lossDate")} {detail.loss_date}
             </p>
-            {detail.farmer.phone ? (
+            {detail.farmer.phone && detail.farmer.phone!=="[masked]" ? (
               <div className="vaaContact">
                 <a className="vaaBtn" href={"tel:" + detail.farmer.phone}>
                   <Phone size={16} /> {t("vaaCall")}

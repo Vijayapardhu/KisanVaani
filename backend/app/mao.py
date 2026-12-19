@@ -374,13 +374,12 @@ def reject_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, us
 @router.post("/claims/{claim_id}/forward")
 def forward_to_mao(claim_id: str, body: ForwardBody, request: Request, db: DB, user: VAA) -> dict:
     """VAA forwards a claim to MAO review (creates the mao_review state)."""
-    claim = _claim_or_404(db, claim_id)
-    if claim.status not in {Status.submitted, Status.under_review, Status.vaa_review, Status.returned_to_vaa}:
-        raise HTTPException(409, "invalidTransition")
     if user.role != Role.vaa:
         raise HTTPException(403,"Access denied")
     from .scope import vaa_claim
-    vaa_claim(db,claim_id,user)
+    claim=vaa_claim(db,claim_id,user)
+    if claim.status not in {Status.submitted, Status.under_review, Status.vaa_review, Status.returned_to_vaa}:
+        raise HTTPException(409, "invalidTransition")
     for field in ("mandal_lgd", "village_lgd", "district_lgd"):
         value = getattr(body, field)
         if value and value != getattr(claim, field):

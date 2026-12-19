@@ -33,3 +33,8 @@ jointDemo|DEMO workflow. Actual assessment involves state officials and the insu
 lossPct|Loss percentage|నష్టం శాతం|नुकसान प्रतिशत
 recordDecision|Record assessment|మదింపు నమోదు చేయండి|आकलन दर्ज करें
 dao|District Agriculture Officer|జిల్లా వ్యవసాయ అధికారి|जिला कृषि अधिकारी
+invalidTransition|This action is unavailable at the current stage|ఈ దశలో ఈ చర్య సాధ్యం కాదు|इस चरण पर यह कार्रवाई उपलब्ध नहीं है
+reasonRequired|Enter a reason|కారణం రాయండి|कारण दर्ज करें
+invalidPolygon|Check the plot location, shape and size|పొలం స్థానం, ఆకారం, పరిమాణం తనిఖీ చేయండి|खेत की जगह, आकार और क्षेत्रफल जाँचें
+confirmFirst|Confirm details first|ముందు వివరాలు నిర్ధారించండి|पहले विवरण की पुष्टि करें
+Access denied|Access denied|ప్రవేశం లేదు|पहुँच अस्वीकृत

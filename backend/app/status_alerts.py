@@ -94,3 +94,24 @@ def flush():
         ).all()
     for event_id in ids:
         deliver(event_id)
+
+
+def deliver_info(cid,message):
+    """Best effort after commit, only to the same verified farmer binding."""
+    import logging
+    from .reminders import cipher
+    from .config import settings
+    if settings.demo_mode:
+        return
+    with Session(engine) as db:
+        claim=db.get_one(Claim,cid)
+        farmer=db.get_one(User,claim.farmer_id)
+        contact=db.get(Contact,farmer.id)
+        if not farmer.active or farmer.role!=Role.farmer or not contact or not contact.encrypted_address:
+            return
+        try:
+            address=cipher().decrypt(contact.encrypted_address).decode()
+            if re.fullmatch(r"telegram:[1-9]\d*",address) and identity(address)==farmer.phone:
+                send(Channel(),address,body=f"{cid} · {message}")
+        except Exception:
+            logging.getLogger(__name__).warning("Information request delivery unavailable")

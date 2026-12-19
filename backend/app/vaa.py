@@ -111,13 +111,13 @@ def queue_state(status: Status, state: VaaState | None) -> str | None:
         return None
     if status == Status.returned_to_vaa:
         return "pending"
-    if status == Status.mao_review or state == VaaState.forwarded:
+    if status in (Status.insurer_assessment,Status.mao_review) or state == VaaState.forwarded:
         return "forwarded"
     if state == VaaState.returned or (
         state is None and status == Status.returned
     ):
         return "returned"
-    if state in (VaaState.in_review, VaaState.flagged):
+    if status==Status.vaa_review or state in (VaaState.in_review, VaaState.flagged):
         return "pending"
     if status in (Status.verified, Status.approved, Status.rejected):
         return "forwarded"
@@ -1360,6 +1360,8 @@ class GeoUpload(BaseModel):
 
 class ParcelUpload(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    village_lgd:str|None=None
+    source:Literal["demo","official"]="demo"
     village: str = Field(min_length=1, max_length=120)
     survey_no: str = Field(min_length=1, max_length=40)
     geojson: dict
@@ -1469,6 +1471,13 @@ def upload_parcel(
         row.area_acres = round(acres, 6)
         row.updated_by = user.id
         row.updated_at = now
+    if data.village_lgd:
+        from .geography import lookup
+        if not lookup(db,data.village_lgd):raise HTTPException(422,"unknownGeography")
+    if row.village_lgd and row.village_lgd!=data.village_lgd:raise HTTPException(409,"conflict")
+    row.village_lgd=data.village_lgd
+    row.source=data.source
+    row.created_by=row.created_by or user.id
     db.flush()
     audit_event(db, user, request, "parcel_upload", f"{vkey}:{skey}")
     db.commit()
@@ -1512,11 +1521,14 @@ class Info(BaseModel):
     reupload:bool=False
 
 @router.post("/vaa/claims/{cid}/request-info")
-def request_info(cid:ClaimID,data:Info,request:Request,db:DB,user:VaaUser):
+def request_info(cid:ClaimID,data:Info,request:Request,db:DB,user:VaaUser,tasks:BackgroundTasks):
     from .mao import log_event
     from .notify import notify,VAA_STAGES
     c=vaa_claim(db,cid,user)
     if c.status not in VAA_STAGES:raise HTTPException(409,"invalidTransition")
     log_event(db,c,user,c.status,data.message,"info_requested")
-    notify(db,c.farmer_id,c.id,"info_requested",("Re-upload: " if data.reupload else "")+data.message)
+    from .status_alerts import deliver_info
+    message=("Re-upload: " if data.reupload else "")+data.message
+    notify(db,c.farmer_id,c.id,"info_requested",message)
+    tasks.add_task(deliver_info,c.id,message)
     return finish(db,cid,user,request,"info_requested")

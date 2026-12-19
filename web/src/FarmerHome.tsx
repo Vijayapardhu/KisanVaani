@@ -201,6 +201,7 @@ export function FarmerHome({ api, token }: Session) {
                   {t("farmerCount")}
                 </button>
                 <h2>{selected}</h2>
+                {current&&<ReviewClock key={selected+current.status} api={api} token={token} id={selected}/>}
                 {current ? (
                   <>
                     <Receipt key={selected} api={api} token={token} id={selected} />
@@ -266,4 +267,19 @@ export function FarmerHome({ api, token }: Session) {
       </div>
     </div>
   )
+}
+
+function ReviewClock({id,api,token}:Session&{id:string}){
+ const {t}=useTranslation()
+ const [data,D]=useState<any>()
+ useEffect(()=>{
+  let live=true
+  const load=()=>request(api+"/claims/"+id,token).then(r=>r.json()).then(d=>live&&D(d)).catch(()=>live&&D(null))
+  load();const timer=setInterval(load,60000)
+  return()=>{live=false;clearInterval(timer)}
+ },[api,token,id])
+ if(!data)return <p>{t(data===null?"unavailable":"loading")}</p>
+ const s=data.sla
+ return <>{s.limit_hours&&<p>◷ {t(s.stage)} · {t("reviewHours")} {s.hours_in_stage}/{s.limit_hours} · {t("escalatedLevel")} {s.escalated_level}</p>}
+ {data.requests.map((m:string,i:number)=><blockquote key={i}>{m}</blockquote>)}</>
 }
