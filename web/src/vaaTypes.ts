@@ -47,6 +47,7 @@ export type Weather = {
 }
 
 export type VaaDetail = {
+  satellite?:{result:string,before?:string,after?:string}
   id: string
   status: string
   vaa_state: string

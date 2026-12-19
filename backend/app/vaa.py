@@ -255,6 +255,7 @@ class QueueRow(RowBase):
 
 
 class Detail(RowBase):
+    satellite:dict|None=None
     can_act:bool
     area_acres: float
     transcript: str | None
@@ -586,7 +587,9 @@ def detail(claim_id: ClaimID, db: DB, user: VaaUser) -> Detail:
     ensure_flags(db,claim)
     db.add(Audit(user_id=user.id,role=user.role,action="view_claim",target=claim.id,claim_id=claim.id,ip="vaa"))
     db.commit()
+    from .satellite import detail as satellite_detail
     return Detail(
+        satellite=satellite_detail(db,claim.id),
         can_act=claim.status in (Status.submitted,Status.vaa_review,Status.returned_to_vaa),
         **row_base(
             claim, bucket, farmer_name(db, claim.farmer_id), now
@@ -981,6 +984,9 @@ def request_action(
             db.execute(delete(Original).where(Original.evidence_id.in_(old_ids)))
             db.execute(delete(Evidence).where(Evidence.id.in_(old_ids)))
         db.execute(delete(Verification).where(Verification.claim_id == claim.id))
+        from .db import SatelliteCheck,ClaimFlag
+        db.execute(delete(SatelliteCheck).where(SatelliteCheck.claim_id==claim.id))
+        db.execute(delete(ClaimFlag).where(ClaimFlag.claim_id==claim.id,ClaimFlag.flag_type!="vaa_concern"))
         db.execute(delete(ChatPhoto).where(ChatPhoto.claim_id == claim.id))
         action_payload = {"cleared_photos": len(old_ids)}
         move(db, tasks, claim, user, Status.returned)

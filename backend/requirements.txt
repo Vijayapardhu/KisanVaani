@@ -26,3 +26,6 @@ beautifulsoup4>=4.13,<5
 pypdf>=6.21.4,<7
 
 shapely>=2,<3
+pystac-client>=0.8,<1
+planetary-computer>=1,<2
+rasterio>=1.4,<2

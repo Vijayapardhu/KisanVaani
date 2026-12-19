@@ -44,3 +44,5 @@ Pop-Location
 ```
 
 The smoke test needs Chrome and a built web directory. Extraction sends the included typed DEMO sentences to Groq and uses GROQ_API_KEY. The pipeline script builds a fresh DEMO database or accepts a previously seeded database path. See [timing instructions](../eval/timing_protocol.md) before running eval/timing.py. Outputs go to docs/results and docs/figures.
+
+Set SATELLITE_ENABLED=1 only with permission to send the mean photo coordinates and date window to Microsoft Planetary Computer. The background worker runs after evidence verification outside demo mode. The check is off by default.

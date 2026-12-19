@@ -725,3 +725,12 @@ class Assessment(Base):
     notes:Mapped[str]
     loss_percent:Mapped[float]
     created_at:Mapped[datetime]=mapped_column(server_default=func.now())
+
+
+class SatelliteCheck(Base):
+    __tablename__="satellite_checks"
+    claim_id:Mapped[str]=mapped_column(ForeignKey("claims.id"),primary_key=True)
+    result:Mapped[str]
+    before:Mapped[str|None]
+    after:Mapped[str|None]
+    scenes:Mapped[str]

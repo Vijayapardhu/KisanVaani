@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     demo_mode:bool=False
+    satellite_enabled:bool=False
     sla_vaa_hours:int=Field(24,gt=0)
     sla_mao_hours:int=Field(24,gt=0)
     sla_dao_hours:int=Field(24,gt=0)

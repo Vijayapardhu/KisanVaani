@@ -11,7 +11,7 @@
 
 ## DEMO measurements
 
-[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. 30 returned valid records. Provider errors by code or type were {}. Field accuracy across valid responses was 77.33%. Percentages by field were {'crop': 53.33, 'damage_type': 100.0, 'village': 33.33, 'loss_date': 100.0, 'area_acres': 100.0}. Replace samples with recorded, consented voice notes before making any speech claim.
+[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. All 30 returned valid records after rate-limit retries. Overall field accuracy was 77.33%. Crop matched 53.33% and village matched 33.33%. Damage type, date and acreage each matched 100% on this small set. Replace samples with recorded, consented voice notes before making any speech claim.
 
 [Injected errors](results/fraud.json) triggered 16 of 20 bad cases and zero of 20 good cases. Four displaced single-photo cases escaped the spread rule. Predictions and photo metadata were synthetic. This does not measure field fraud detection.
 

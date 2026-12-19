@@ -258,6 +258,10 @@ def save_batch(
                 )
             )
     db.commit()
+    from .config import settings
+    if settings.satellite_enabled and not settings.demo_mode:
+        from .satellite import pool,check
+        pool.submit(check,claim.id)
     return result
 
 

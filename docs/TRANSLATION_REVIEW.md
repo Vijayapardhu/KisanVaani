@@ -38,3 +38,7 @@ reasonRequired|Enter a reason|కారణం రాయండి|कारण �
 invalidPolygon|Check the plot location, shape and size|పొలం స్థానం, ఆకారం, పరిమాణం తనిఖీ చేయండి|खेत की जगह, आकार और क्षेत्रफल जाँचें
 confirmFirst|Confirm details first|ముందు వివరాలు నిర్ధారించండి|पहले विवरण की पुष्टि करें
 Access denied|Access denied|ప్రవేశం లేదు|पहुँच अस्वीकृत
+satHint|Advisory only. Clouds and 10 m pixels limit accuracy on small plots. Floods and standing water may need radar (not implemented).|సలహా మాత్రమే. మేఘాలు, 10 మీటర్ల పిక్సెల్లు చిన్న పొలాల్లో కచ్చితత్వాన్ని తగ్గిస్తాయి. వరదలు, నిల్వ నీటికి రాడార్ అవసరం కావచ్చు (అందుబాటులో లేదు).|केवल सलाह। बादल और 10 मीटर पिक्सेल छोटे खेतों पर सटीकता घटाते हैं। बाढ़ और ठहरे पानी के लिए रडार चाहिए हो सकता है (उपलब्ध नहीं)।
+consistent|Vegetation decline observed|పచ్చదనం తగ్గింది|हरियाली में गिरावट
+not_consistent|No significant vegetation decline|పచ్చదనం గణనీయంగా తగ్గలేదు|हरियाली में बड़ी गिरावट नहीं
+no_clear_scene|No clear scene|స్పష్టమైన చిత్రం లేదు|साफ़ दृश्य उपलब्ध नहीं

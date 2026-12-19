@@ -1,3 +1,4 @@
+import {Satellite} from "./Satellite"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import "./mao.css"
@@ -43,6 +44,7 @@ type Event = {
   created_at: string | null
 }
 type Detail = Row & {
+  satellite?:{result:string,before?:string,after?:string}
   chain:{ok:boolean,events:number,legacy:number}
   farmer: { id: number; username: string | null; phone: string }
   area_acres: number
@@ -571,6 +573,7 @@ export function Mao(props: Session) {
                 </dl>
 
                 <ClaimLocation photos={selected.photos} pin={selected.pin} />
+                <Satellite data={selected.satellite}/>
                 <FieldWork key={selected.id+"-"+selected.assigned_vaa_id} s={props} claim={selected.id}
                   owner={selected.assigned_vaa_id} canSchedule={["submitted","under_review","returned","vaa_review","mao_review","returned_to_vaa"].includes(selected.status)}/>
                 <h3>{t("maoParcelCheck")}</h3>

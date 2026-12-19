@@ -39,6 +39,7 @@ AnyOfficer = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.mao, R
 CurrentUser = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao, Role.admin,Role.insurer_assessor,Role.dao))]
 
 from .notify import deadline_at as deadline_for
+from .satellite import detail as satellite_detail
 
 DECISION_NOTE_MAX = 1000
 
@@ -304,6 +305,7 @@ def mao_claim(claim_id: str, request: Request, db: DB, user: MAO) -> dict:
         "parcel": {"result": parcel.result, "parcel_id": parcel.parcel_id, "accuracy_m": parcel.accuracy_m, "source": parcel.source},
         "timeline": timeline,
         "chain":check_chain(db,claim.id),
+        "satellite":satellite_detail(db,claim.id),
         "can_decide": claim.status == Status.mao_review and user.role in {Role.mao, Role.admin},
     }
 

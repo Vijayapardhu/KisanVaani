@@ -1,4 +1,8 @@
 {
+  "satHint": "Advisory only. Clouds and 10 m pixels limit accuracy on small plots. Floods and standing water may need radar (not implemented).",
+  "consistent": "Vegetation decline observed",
+  "not_consistent": "No significant vegetation decline",
+  "no_clear_scene": "No clear scene",
   "invalidTransition": "This action is unavailable at the current stage",
   "reasonRequired": "Enter a reason",
   "invalidPolygon": "Check the plot location, shape and size",

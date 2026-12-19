@@ -1,3 +1,4 @@
+import {Satellite} from "./Satellite"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -369,7 +370,8 @@ export function VaaDetail({
 
           <div className="vaaGrid2">
             <section className="vaaCard">
-              <h3>{t("vaaParcelCheck")}</h3>
+              <Satellite data={detail.satellite}/>
+                <h3>{t("vaaParcelCheck")}</h3>
               <p
                 className={
                   "vaaParcelResult result-" + detail.parcel_check.result
