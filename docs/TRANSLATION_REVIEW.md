@@ -17,3 +17,13 @@ escalatedLevel|Escalation level|ఎస్కలేషన్ స్థాయి|�
 chainOK|Verified history|ధృవీకరించిన చరిత్ర|सत्यापित इतिहास
 chainBad|History check failed|చరిత్ర తనిఖీ విఫలమైంది|इतिहास की जाँच विफल हुई
 legacyHistory|Earlier records unverified|పాత రికార్డులు ధృవీకరించలేదు|पुराने रिकॉर्ड असत्यापित हैं
+commandTitle|District command center|జిల్లా నియంత్రణ కేంద్రం|जिला नियंत्रण केंद्र
+ageingTitle|Open reviews by age in hours|గంటల ప్రకారం పెండింగ్ సమీక్షలు|घंटों के अनुसार लंबित समीक्षाएँ
+breaches|Late reviews|ఆలస్యమైన సమీక్షలు|विलंबित समीक्षाएँ
+areaSignal|Consider area-wide enumeration|ప్రాంతమంతా నష్టం నమోదు పరిశీలించండి|पूरे क्षेत्र का सर्वेक्षण करने पर विचार करें
+newAlert|Create calamity alert|విపత్తు హెచ్చరిక పంపండి|आपदा चेतावनी भेजें
+alertDone|Alert created|హెచ్చరిక పంపబడింది|चेतावनी बनाई गई
+weatherMatch|Weather agreement|వాతావరణ సరిపోలిక|मौसम का मिलान
+escalated|Escalated|పై అధికారులకు పంపినవి|उच्च अधिकारी को भेजे गए
+stageMedian|Median hours per stage|దశల వారీ మధ్యస్థ గంటలు|हर चरण के मध्यक घंटे
+demoData|DEMO DATA|DEMO DATA · నమూనా సమాచారం|DEMO DATA · नमूना डेटा

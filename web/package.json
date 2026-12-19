@@ -14,7 +14,8 @@
   "lucide-react": "^1.94.0",
   "react": "^19.1.0",
   "react-dom": "^19.1.0",
-  "react-i18next": "^15.5.0"
+  "react-i18next": "^15.5.0",
+  "react-leaflet": "^5.0.0"
  },
  "devDependencies": {
   "@types/react": "^19.1.0",

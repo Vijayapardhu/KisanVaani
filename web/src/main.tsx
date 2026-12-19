@@ -14,6 +14,7 @@ import "./admin.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
 import { Vaa } from "./Vaa"
+import { Command } from "./Command"
 import { Admin } from "./Admin"
 
 import { Mandals } from "./Mandals"
@@ -34,7 +35,7 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
-type Role = "farmer" | "officer" | "admin" | "vaa" | "mao"
+type Role = "farmer" | "officer" | "admin" | "vaa" | "mao" | "dao"
 type Session = {
   role: Role
   token: string
@@ -219,7 +220,7 @@ function App() {
     const start = link
       ? authenticate("/auth/whatsapp", { code: link })
       : loadSavedSession()
-        ? Promise.resolve(enter(loadSavedSession()!))
+        ? Promise.resolve(setSession(loadSavedSession()!))
         : browserRequest("session").then(enter)
     start
       .catch((e) => {
@@ -323,7 +324,7 @@ function App() {
     <main className={`portal ${portalRole}Portal`}>
       <Header exit={exit} />
       <section className={session.role}>
-        {session.role === "officer" ? (
+        {session.role==="dao"?<Command api={api} token={session.token}/>:session.role === "officer" ? (
           <Officer api={api} token={session.token} />
         ) : session.role === "vaa" ? (
           <Vaa api={api} token={session.token} />
@@ -332,7 +333,7 @@ function App() {
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
         ) : session.role === "admin" ? (
-          <Admin api={api} token={session.token} />
+          <AdminSwitch api={api} token={session.token} />
         ) : null}
       </section>
     </main>
@@ -340,3 +341,9 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />)
+
+function AdminSwitch(props:{api:string,token:string}){
+ const [open,toggle]=useState(false)
+ const {t}=useTranslation()
+ return <><button onClick={()=>toggle(!open)}>{t(open?"admin":"commandTitle")}</button>{open?<Command {...props}/>:<Admin {...props}/>}</>
+}

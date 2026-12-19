@@ -695,3 +695,11 @@ class Escalation(Base):
     level:Mapped[int]
     reason:Mapped[str]
     created_at:Mapped[datetime]
+
+
+class CalamityAlert(Base):
+    __tablename__="calamity_alerts"
+    cluster_id:Mapped[str]=mapped_column(primary_key=True)
+    payload:Mapped[str]
+    created_by:Mapped[int]=mapped_column(ForeignKey("users.id"))
+    created_at:Mapped[datetime]=mapped_column(server_default=func.now())

@@ -1,0 +1,8 @@
+.trust{width:min(1250px,100%);margin:auto;padding:clamp(12px,3vw,38px);color:#193e36;overflow:auto;max-height:92vh}
+.trustGrid,.metrics{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:20px 0}
+.trust article{padding:18px;background:white;border:1px solid #d8e6da;border-radius:16px;min-width:0;overflow-wrap:anywhere}
+.metrics b{display:block;font-size:28px}.trust h2{font-size:18px;margin:22px 0 10px}
+.trust button,.trust input,.trust textarea,.trust select{padding:12px;border-radius:10px;max-width:100%;margin:5px 0;display:block}
+.trust button{background:#165846;color:white}.trust button:disabled{opacity:.6}
+.trust img:not(.leaflet-tile){max-width:100%}.trust .leaflet-container{border-radius:12px;z-index:0}

@@ -458,7 +458,7 @@ export function Mao(props: Session) {
       <aside>
         <strong>{t("maoTitle")}</strong>
         <nav>
-          {(Object.keys(pages) as Tab[]).map(key => {
+          {(Object.keys(pages) as (keyof typeof pages)[]).map(key => {
             const [label, Icon] = pages[key]
             return <button key={key} aria-current={key === navigation.tab ? "page" : undefined}
               onClick={() => navigation.go(key)}><Icon size={18}/>{t(label)}
