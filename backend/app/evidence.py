@@ -13,6 +13,7 @@ from fastapi import (
     Form,
     HTTPException,
     Path,
+    Request,
     Response,
     UploadFile,
 )
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from .limits import limiter
 from .auth import DB, require
 from .db import (
     ChatLocation,
@@ -253,8 +255,10 @@ def save_batch(
 
 
 @router.post("/claims/{claim_id}/evidence", status_code=201)
+@limiter.limit("5/minute")
 def upload(
     claim_id: ClaimID,
+    request: Request,
     db: DB,
     user: Farmer,
     photos: Annotated[list[UploadFile], File()],
@@ -274,8 +278,10 @@ def upload(
 
 
 @router.post("/claims/{claim_id}/evidence/live", status_code=201)
+@limiter.limit("5/minute")
 def upload_live(
     claim_id: ClaimID,
+    request: Request,
     db: DB,
     user: Farmer,
     latitude: Annotated[float, Form()],
@@ -334,15 +340,17 @@ def verify_batch(
 
 
 @router.get("/claims/{claim_id}/verification")
-def verification(claim_id: ClaimID, db: DB, user: Reader) -> Result | None:
+@limiter.limit("30/minute")
+def verification(claim_id: ClaimID, request: Request, db: DB, user: Reader) -> Result | None:
     authorized(db, claim_id, user)
     saved = db.get(Verification, claim_id)
     return Result.model_validate_json(saved.result_json) if saved else None
 
 
 @router.get("/claims/{claim_id}/photos/{photo_id}")
+@limiter.limit("30/minute")
 def evidence_photo(
-    claim_id: ClaimID, photo_id: Annotated[int, Path(gt=0)], db: DB, user: Reader
+    claim_id: ClaimID, photo_id: Annotated[int, Path(gt=0)], request: Request, db: DB, user: Reader
 ) -> Response:
     authorized(db, claim_id, user)
     photo = db.get(Evidence, photo_id)

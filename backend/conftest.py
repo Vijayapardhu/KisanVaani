@@ -28,3 +28,10 @@ def reset_tables(isolated_database: None) -> None:
 
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limits() -> None:
+    from app.limits import limiter
+
+    limiter.enabled = False

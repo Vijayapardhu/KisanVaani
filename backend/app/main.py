@@ -11,7 +11,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import func, select
 
-from .accounts import limiter
+from .limits import limiter
 from .accounts import router as account_router
 from .auth import DB, Login, Token, issue, require
 from .config import settings
@@ -100,8 +100,11 @@ def login(data: Login, request: Request, db: DB) -> Token:
 
 
 @app.get("/claims")
+@limiter.limit("30/minute")
 def claims(
-    db: DB, user: User = Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao))
+    request: Request,
+    db: DB,
+    user: User = Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao)),
 ) -> list[dict[str, str]]:
     query = select(Claim.id, Claim.status)
     if user.role == Role.farmer:
@@ -114,7 +117,12 @@ def claims(
 
 
 @app.get("/officer/summary")
-def summary(db: DB, user: User = Depends(require(Role.officer, Role.vaa))) -> dict[Status, int]:
+@limiter.limit("30/minute")
+def summary(
+    request: Request,
+    db: DB,
+    user: User = Depends(require(Role.officer, Role.vaa)),
+) -> dict[Status, int]:
     counts = select(Claim.status, func.count()).group_by(Claim.status)
     if user.role == Role.vaa:
         counts = counts.where(vaa_scope(db, user, village_keys(db, user.id)))

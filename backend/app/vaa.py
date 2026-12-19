@@ -1,6 +1,7 @@
 """Village Agriculture Assistant (VAA) panel: scoped review and land tools."""
 
 import json
+import re
 from datetime import UTC, date as Date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -177,6 +178,23 @@ class FarmerOut(BaseModel):
     village: str
     survey_no: str
     crop: str
+
+    @field_validator("phone", mode="after")
+    @classmethod
+    def mask_phone(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return masked(v)
+
+    @field_validator("survey_no", mode="after")
+    @classmethod
+    def mask_survey(cls, v: str) -> str:
+        if not v:
+            return v
+        digits = re.sub(r"\D", "", v)
+        if len(digits) <= 2:
+            return "**"
+        return "***" + digits[-2:]
 
 
 class FlagOut(BaseModel):
