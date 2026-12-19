@@ -1,8 +1,10 @@
-﻿import json
-from datetime import UTC, datetime, time, timedelta
+﻿import csv
+import io
+import json
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -576,3 +578,172 @@ def mao_counters(db: DB, user: MAOOnly) -> dict:
     all_rows = db.execute(stmt2).all()
     return {"mao_review": sum(c for s, c in rows), "by_status": {s.value: c for s, c in all_rows}}
 
+
+# ---------- R3: Reports, export, re-assignment ----------
+
+def _scoped_claims(db: Session, user: User) -> list[Claim]:
+    codes = _scope_codes(user)
+    stmt = select(Claim)
+    if user.role != Role.admin and codes and "*" not in codes:
+        stmt = stmt.where(Claim.mandal_lgd.in_(list(codes)))
+    return list(db.scalars(stmt).all())
+
+
+def _date_filtered(claims: list[Claim], from_date: date | None, to_date: date | None) -> list[Claim]:
+    out = claims
+    if from_date:
+        out = [c for c in out if c.loss_date >= from_date]
+    if to_date:
+        out = [c for c in out if c.loss_date <= to_date]
+    return out
+
+
+def _summary(claims: list[Claim]) -> dict:
+    from collections import Counter
+
+    return {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "total": len(claims),
+        "by_status": dict(Counter(c.status.value for c in claims)),
+        "by_crop": dict(Counter(c.crop for c in claims)),
+        "by_damage_type": dict(Counter(c.damage_type for c in claims)),
+        "by_village": dict(Counter(c.village for c in claims)),
+        "total_area_acres": round(sum(c.area_acres or 0 for c in claims), 2),
+    }
+
+
+@router.get("/mao/reports/summary")
+def mao_report(
+    db: DB,
+    user: MAOOnly,
+    from_date: date | None = None,
+    to_date: date | None = None,
+) -> dict:
+    claims = _date_filtered(_scoped_claims(db, user), from_date, to_date)
+    return _summary(claims)
+
+
+@router.get("/mao/reports/summary.csv")
+def mao_report_csv(
+    db: DB,
+    user: MAOOnly,
+    from_date: date | None = None,
+    to_date: date | None = None,
+) -> Response:
+    claims = _date_filtered(_scoped_claims(db, user), from_date, to_date)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "claim_id", "status", "crop", "damage_type", "village", "survey_no",
+        "loss_date", "area_acres", "mandal_lgd", "deadline_at", "forwarded_by_id", "assigned_vaa_id",
+    ])
+    for c in sorted(claims, key=lambda x: x.id):
+        writer.writerow([
+            c.id, c.status.value, c.crop, c.damage_type, c.village, c.survey_no,
+            c.loss_date.isoformat(), c.area_acres, c.mandal_lgd or "",
+            deadline_for(c).isoformat() if deadline_for(c) else "",
+            c.forwarded_by_id or "", c.assigned_vaa_id or "",
+        ])
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="mao-report.csv"'},
+    )
+
+
+@router.get("/mao/reports/summary.pdf")
+def mao_report_pdf(
+    db: DB,
+    user: MAOOnly,
+    from_date: date | None = None,
+    to_date: date | None = None,
+) -> Response:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    claims = _date_filtered(_scoped_claims(db, user), from_date, to_date)
+    summary_data = _summary(claims)
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, title="MAO Mandal Summary Report")
+    styles = getSampleStyleSheet()
+    story = [Paragraph("MAO Mandal Summary Report", styles["Title"])]
+    period = f"{from_date or 'all'} to {to_date or 'all'}"
+    story.append(Paragraph(f"Period (loss date): {period}", styles["Normal"]))
+    story.append(Paragraph(f"Total claims: {summary_data['total']} | Total area: {summary_data['total_area_acres']} acres", styles["Normal"]))
+    story.append(Spacer(1, 12))
+
+    def add_table(title: str, mapping: dict[str, int]) -> None:
+        story.append(Paragraph(title, styles["Heading2"]))
+        rows = [["Value", "Count"]] + [[str(k), str(v)] for k, v in sorted(mapping.items())]
+        if len(rows) == 1:
+            rows.append(["—", "0"])
+        table = Table(rows, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6efe9")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#b9c9bf")),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ]))
+        story.append(table)
+        story.append(Spacer(1, 10))
+
+    add_table("Claims by status", summary_data["by_status"])
+    add_table("Claims by crop", summary_data["by_crop"])
+    add_table("Claims by damage type", summary_data["by_damage_type"])
+    add_table("Claims by village", summary_data["by_village"])
+    doc.build(story)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="mao-report.pdf"'},
+    )
+
+
+@router.get("/mao/vaas")
+def mao_vaas(db: DB, user: MAOOnly) -> list[dict]:
+    codes = _scope_codes(user)
+    users = db.scalars(select(User).where(User.role.in_([Role.vaa, Role.officer]))).all()
+    out = []
+    for u in users:
+        if getattr(u, "active", True) is False:
+            continue
+        ucodes = _scope_codes(u)
+        if codes and "*" not in codes and not (ucodes & codes) and "*" not in ucodes:
+            continue
+        out.append({"id": u.id, "username": u.username, "name": u.name or u.username, "scope_codes": sorted(ucodes)})
+    return out
+
+
+class ReassignBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    vaa_id: int
+    reason: str = Field(min_length=1, max_length=DECISION_NOTE_MAX)
+
+
+@router.post("/claims/{claim_id}/reassign")
+def reassign_claim(claim_id: str, body: ReassignBody, request: Request, db: DB, user: MAOOnly) -> dict:
+    claim = _claim_or_404(db, claim_id)
+    ensure_scope(db, user, claim, request)
+    if claim.status in {Status.settled, Status.withdrawn}:
+        raise HTTPException(409, "invalidTransition")
+    if not body.reason.strip():
+        raise HTTPException(422, "reasonRequired")
+    target = db.get(User, body.vaa_id)
+    if not target or target.role not in {Role.vaa, Role.officer} or getattr(target, "active", True) is False:
+        raise HTTPException(422, "invalidVaa")
+    t_codes = _scope_codes(target)
+    if claim.mandal_lgd and claim.mandal_lgd not in t_codes and "*" not in t_codes:
+        raise HTTPException(403, "vaaOutsideMandal")
+    previous = claim.assigned_vaa_id
+    claim.assigned_vaa_id = target.id
+    event = log_event(
+        db, claim, user, claim.status, reason=body.reason,
+        note=f"Reassigned from VAA {previous or 'unassigned'} to {target.username}",
+        from_status=claim.status,
+    )
+    audit(db, user, request, "reassign_claim", claim.id)
+    notify(db, target.id, claim.id, "claim_assigned", f"Claim {claim.id} was assigned to you by the MAO.")
+    db.commit()
+    return {"id": claim.id, "assigned_vaa_id": claim.assigned_vaa_id, "previous_vaa_id": previous, "event_id": event.id}

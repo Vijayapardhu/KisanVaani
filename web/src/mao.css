@@ -423,3 +423,53 @@
   gap: 0.35rem;
   justify-content: flex-end;
 }
+
+.maoReassign {
+  margin-top: 1rem;
+  padding: 0.8rem;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  background: #f8faf7;
+  display: grid;
+  gap: 0.55rem;
+}
+.maoReassign h3 {
+  margin: 0;
+}
+.maoReassign label,
+.maoReportControls label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.84rem;
+  color: #334f44;
+}
+.maoReportControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+.maoReportControls input[type="date"],
+.maoReassign select,
+.maoReassign textarea {
+  width: 100%;
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #b9c9bf;
+  border-radius: 8px;
+  background: #fff;
+  color: #153d33;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.maoReportControls button.maoLinkButton,
+.maoReassign button.maoLinkButton {
+  justify-self: start;
+}
+.maoReportBlock {
+  margin-bottom: 0.9rem;
+}
+.maoReportBlock h3 {
+  margin: 0.6rem 0 0.35rem;
+}

@@ -79,6 +79,21 @@ type Note = {
   created_at: string | null
   read: boolean
 }
+type Report = {
+  generated_at: string
+  total: number
+  total_area_acres: number
+  by_status: Record<string, number>
+  by_crop: Record<string, number>
+  by_damage_type: Record<string, number>
+  by_village: Record<string, number>
+}
+type Vaa = {
+  id: number
+  username: string
+  name: string
+  scope_codes: string[]
+}
 
 async function call(url: string, token: string, init?: RequestInit) {
   const res = await fetch(url, {
@@ -154,7 +169,7 @@ function Photos({ claim, api, token }: { claim: Detail; api: string; token: stri
 
 export function Mao(props: Session) {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<"queue" | "workload" | "notifications">("queue")
+  const [tab, setTab] = useState<"queue" | "workload" | "notifications" | "reports">("queue")
   const [rows, setRows] = useState<Row[]>([])
   const [counters, setCounters] = useState<Record<string, number>>({})
   const [q, setQ] = useState("")
@@ -174,6 +189,14 @@ export function Mao(props: Session) {
   const [workloadError, setWorkloadError] = useState("")
   const [notes, setNotes] = useState<Note[]>([])
   const [notesError, setNotesError] = useState("")
+  const [report, setReport] = useState<Report | null>(null)
+  const [reportError, setReportError] = useState("")
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [vaas, setVaas] = useState<Vaa[]>([])
+  const [reassignTo, setReassignTo] = useState("")
+  const [reassignReason, setReassignReason] = useState("")
+  const [reassignMessage, setReassignMessage] = useState("")
 
   const loadQueue = useCallback(async () => {
     const params = new URLSearchParams()
@@ -213,9 +236,30 @@ export function Mao(props: Session) {
     }
   }, [props.api, props.token])
 
+  const loadReport = useCallback(async () => {
+    const params = new URLSearchParams()
+    if (fromDate) params.set("from_date", fromDate)
+    if (toDate) params.set("to_date", toDate)
+    try {
+      setReport(await call(props.api + "/mao/reports/summary?" + params.toString(), props.token))
+      setReportError("")
+    } catch (e) {
+      setReportError(e instanceof Error ? e.message : "unavailable")
+    }
+  }, [props.api, props.token, fromDate, toDate])
+
+  const loadVaas = useCallback(async () => {
+    try {
+      setVaas(await call(props.api + "/mao/vaas", props.token))
+    } catch {
+      setVaas([])
+    }
+  }, [props.api, props.token])
+
   useEffect(() => {
     void loadQueue()
-  }, [loadQueue])
+    void loadVaas()
+  }, [loadQueue, loadVaas])
 
   useEffect(() => {
     void loadNotifications()
@@ -226,7 +270,8 @@ export function Mao(props: Session) {
   useEffect(() => {
     if (tab === "workload") void loadWorkload()
     if (tab === "notifications") void loadNotifications()
-  }, [tab, loadWorkload, loadNotifications])
+    if (tab === "reports") void loadReport()
+  }, [tab, loadWorkload, loadNotifications, loadReport])
 
   async function open(id: string) {
     setMessage("")
@@ -236,6 +281,9 @@ export function Mao(props: Session) {
       setSelected(data)
       setReason("")
       setNote("")
+      setReassignTo("")
+      setReassignReason("")
+      setReassignMessage("")
       setDetailError("")
     } catch (e) {
       setDetailError(e instanceof Error ? e.message : "unavailable")
@@ -315,8 +363,65 @@ export function Mao(props: Session) {
     }
   }
 
+  async function downloadReport(format: "csv" | "pdf") {
+    const params = new URLSearchParams()
+    if (fromDate) params.set("from_date", fromDate)
+    if (toDate) params.set("to_date", toDate)
+    try {
+      const res = await fetch(`${props.api}/mao/reports/summary.${format}?${params.toString()}`, {
+        headers: { Authorization: "Bearer " + props.token },
+      })
+      if (!res.ok) throw new Error(String(res.status))
+      const blob = await res.blob()
+      const link = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = link
+      anchor.download = `mao-report.${format}`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(link)
+      setReportError("")
+    } catch (e) {
+      setReportError(e instanceof Error ? e.message : "unavailable")
+    }
+  }
+
+  async function reassign() {
+    if (!selected) return
+    if (!reassignTo) {
+      setReassignMessage(t("maoReassignPickVaa"))
+      return
+    }
+    if (!reassignReason.trim()) {
+      setReassignMessage(t("maoReassignReasonRequired"))
+      return
+    }
+    setBusy(true)
+    setReassignMessage("")
+    try {
+      await call(props.api + `/claims/${selected.id}/reassign`, props.token, {
+        method: "POST",
+        body: JSON.stringify({ vaa_id: Number(reassignTo), reason: reassignReason }),
+      })
+      setSelected(await call(props.api + "/mao/claims/" + selected.id, props.token))
+      setReassignTo("")
+      setReassignReason("")
+      setReassignMessage(t("maoReassignSaved"))
+      await Promise.all([loadQueue(), loadWorkload(), loadNotifications()])
+    } catch (e) {
+      setReassignMessage(e instanceof Error ? e.message : "unavailable")
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const unread = notes.filter((n) => !n.read).length
   const lowRiskRows = rows.filter((r) => r.low_risk)
+  const assignedVaaName = selected
+    ? vaas.find((v) => v.id === selected.assigned_vaa_id)?.name ||
+      (selected.assigned_vaa_id ? `#${selected.assigned_vaa_id}` : t("maoUnassigned"))
+    : ""
 
   return (
     <div className="maoPanel">
@@ -332,6 +437,9 @@ export function Mao(props: Session) {
           <button role="tab" aria-selected={tab === "notifications"} className={tab === "notifications" ? "active" : ""} onClick={() => setTab("notifications")}>
             {t("maoNotifications")}
             {unread > 0 && <span className="maoBadge">{unread}</span>}
+          </button>
+          <button role="tab" aria-selected={tab === "reports"} className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>
+            {t("maoReports")}
           </button>
         </nav>
         <div className="maoCounters">
@@ -420,6 +528,7 @@ export function Mao(props: Session) {
                   <dt>{t("lossDate")}</dt><dd>{selected.loss_date}</dd>
                   <dt>{t("maoVillageSurvey")}</dt><dd>{selected.village} · {selected.survey_no}</dd>
                   <dt>{t("maoMandalLgd")}</dt><dd>{selected.mandal_lgd || "—"}</dd>
+                  <dt>{t("maoAssignedVaa")}</dt><dd>{assignedVaaName}</dd>
                   <dt>{t("maoDeadline")}</dt><dd>{selected.deadline_at ? new Date(selected.deadline_at).toLocaleString() : "—"} {selected.overdue && <b> {t("maoOverdue")}</b>}</dd>
                 </dl>
 
@@ -478,6 +587,31 @@ export function Mao(props: Session) {
                   </div>
                 ) : (
                   <p>{t("maoCannotDecide")}</p>
+                )}
+
+                {!["settled", "withdrawn"].includes(selected.status) && vaas.length > 0 && (
+                  <div className="maoReassign">
+                    <h3>{t("maoReassign")}</h3>
+                    <label>
+                      <span>{t("maoReassignTarget")}</span>
+                      <select value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
+                        <option value="">{t("maoReassignPick")}</option>
+                        {vaas.map((v) => (
+                          <option key={v.id} value={String(v.id)}>
+                            {v.name} ({v.username})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      <span>{t("maoReassignReason")}</span>
+                      <textarea value={reassignReason} onChange={(e) => setReassignReason(e.target.value)} rows={2} />
+                    </label>
+                    {reassignMessage && <p role="status">{reassignMessage}</p>}
+                    <button className="maoLinkButton" disabled={busy} onClick={reassign}>
+                      {t("maoReassignButton")}
+                    </button>
+                  </div>
                 )}
               </article>
             )}
@@ -541,6 +675,75 @@ export function Mao(props: Session) {
                   ))}
                 </ul>
               )}
+            </>
+          )}
+        </section>
+      )}
+
+      {tab === "reports" && (
+        <section className="maoPage">
+          <h2>{t("maoReportTitle")}</h2>
+          <div className="maoReportControls">
+            <label>
+              <span>{t("maoFromDate")}</span>
+              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+            </label>
+            <label>
+              <span>{t("maoToDate")}</span>
+              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+            </label>
+            <button className="maoLinkButton" onClick={() => void loadReport()}>{t("maoApply")}</button>
+            <button className="maoLinkButton" onClick={() => void downloadReport("csv")}>{t("maoDownloadCsv")}</button>
+            <button className="maoLinkButton" onClick={() => void downloadReport("pdf")}>{t("maoDownloadPdf")}</button>
+          </div>
+          {reportError && <p role="alert">{reportError}</p>}
+          {!report && !reportError && <p>{t("loading")}</p>}
+          {report && (
+            <>
+              <div className="maoTotals">
+                <div className="maoTotalCard">
+                  <b>{report.total}</b>
+                  <span>{t("maoTotalClaims")}</span>
+                </div>
+                <div className="maoTotalCard">
+                  <b>{report.total_area_acres}</b>
+                  <span>{t("maoTotalArea")}</span>
+                </div>
+              </div>
+              {([
+                ["maoByStatus", report.by_status],
+                ["maoByCrop", report.by_crop],
+                ["maoByDamage", report.by_damage_type],
+                ["maoByVillage", report.by_village],
+              ] as [string, Record<string, number>][]).map(([titleKey, mapping]) => (
+                <div className="maoReportBlock" key={titleKey}>
+                  <h3>{t(titleKey)}</h3>
+                  {Object.keys(mapping).length === 0 ? (
+                    <p>{t("maoNoClaims")}</p>
+                  ) : (
+                    <div className="maoTableWrap">
+                      <table className="maoTable">
+                        <thead>
+                          <tr>
+                            <th>{t("maoValue")}</th>
+                            <th>{t("maoCount")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(mapping)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([value, count]) => (
+                              <tr key={value}>
+                                <td>{value}</td>
+                                <td>{count}</td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ))}
             </>
           )}
         </section>
