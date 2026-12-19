@@ -302,7 +302,7 @@ def mao_claim(claim_id: str, request: Request, db: DB, user: MAO) -> dict:
         "flags": [{"type": f.flag_type, "value": f.value, "created_at": f.created_at.isoformat() if f.created_at else None} for f in flags],
         "parcel": {"result": parcel.result, "parcel_id": parcel.parcel_id, "accuracy_m": parcel.accuracy_m, "source": parcel.source},
         "timeline": timeline,
-        "can_decide": claim.status == Status.mao_review and user.role in {Role.mao, Role.admin},
+        "can_decide": claim.status in {Status.mao_review, Status.appeal_review} and user.role in {Role.mao, Role.admin},
     }
 
 def _require_mao_review(claim: Claim) -> None:

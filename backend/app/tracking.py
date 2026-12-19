@@ -23,6 +23,7 @@ from .auth import DB, require
 from .db import (
     Audit,
     Claim,
+    ClaimEvent,
     PhotoTarget,
     Role,
     Status,
@@ -52,7 +53,8 @@ NEXT = {
     Status.verified: [Status.approved, Status.rejected, Status.insurer_assessment],
     Status.insurer_assessment: [Status.approved, Status.rejected, Status.settled],
     Status.approved: [Status.settled],
-    Status.rejected: [Status.settled],
+    Status.rejected: [Status.appeal_review, Status.settled],
+    Status.appeal_review: [Status.verified, Status.rejected],
     Status.settled: [],
     Status.withdrawn: [],
 }
@@ -223,7 +225,7 @@ def change(
 
 
 def transition(
-    db, claim, user, status, tasks, request, resubmit: bool = False
+    db, claim, user, status, tasks, request, resubmit: bool = False, reason: str | None = None
 ) -> Detail:
     claim_id = claim.id
     changed = db.execute(
@@ -244,6 +246,16 @@ def transition(
     )
     db.add(event)
     db.flush()
+    if reason:
+        db.add(
+            ClaimEvent(
+                claim_id=claim.id,
+                user_id=user.id,
+                from_status=claim.status.value,
+                to_status=status.value,
+                reason=reason,
+            )
+        )
     db.add(StatusNotice(event_id=event.id, delivery="pending"))
     tasks.add_task(deliver, event.id)
     if resubmit:
@@ -256,6 +268,8 @@ def transition(
         if resubmit
         else "withdraw_claim"
         if status == Status.withdrawn
+        else "appeal_claim"
+        if status == Status.appeal_review
         else "status_change",
         claim.id,
     )
@@ -282,6 +296,50 @@ def withdraw(
     if not data.confirm or claim.status not in (Status.submitted, Status.under_review):
         raise HTTPException(409, "invalidTransition")
     return transition(db, claim, user, Status.withdrawn, tasks, request)
+
+
+class AppealRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AppealDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str = Field(pattern=r"^(verify|reject)$")
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/claims/{claim_id}/appeal")
+@limiter.limit("5/minute")
+def appeal_claim(
+    claim_id: ClaimID,
+    data: AppealRequest,
+    db: DB,
+    user: Farmer,
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if claim.status != Status.rejected:
+        raise HTTPException(409, "invalidTransition")
+    return transition(db, claim, user, Status.appeal_review, tasks, request, reason=data.reason)
+
+
+@router.post("/claims/{claim_id}/appeal/decide")
+@limiter.limit("5/minute")
+def decide_appeal(
+    claim_id: ClaimID,
+    data: AppealDecision,
+    db: DB,
+    user: Annotated[User, Depends(require(Role.mao, Role.admin))],
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if claim.status != Status.appeal_review:
+        raise HTTPException(409, "invalidTransition")
+    target_status = Status.verified if data.decision == "verify" else Status.rejected
+    return transition(db, claim, user, target_status, tasks, request, reason=data.note)
 
 
 class Monthly(BaseModel):

@@ -51,8 +51,11 @@ export function FarmerHome({ api, token }: Session) {
   const [claims, setClaims] = useState<Claim[]>()
   const [error, fail] = useState("")
   const confirm = React.useRef<HTMLDialogElement>(null)
+  const appealRef = React.useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [withdrawError, setWithdrawError] = useState("")
+  const [appealReason, setAppealReason] = useState("")
+  const [appealError, setAppealError] = useState("")
   const [profile, showProfile] = useState(false)
   const [selected, select] = useState(new URLSearchParams(location.search).get("claim") || "")
   useEffect(() => {
@@ -102,6 +105,39 @@ export function FarmerHome({ api, token }: Session) {
       confirm.current?.close()
     } catch (e) {
       setWithdrawError(reason(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function appeal() {
+    if (!current || busy) return
+    if (!appealReason.trim()) {
+      setAppealError(t("appealReason"))
+      return
+    }
+    setBusy(true)
+    setAppealError("")
+    try {
+      const response = await fetch(api + "/claims/" + current.id + "/appeal", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: appealReason }),
+      })
+      if (!response.ok)
+        throw Error(
+          response.status === 409
+            ? "conflict"
+            : response.status === 401
+              ? "expired"
+              : "unavailable",
+        )
+      setClaims((list) =>
+        list?.map((c) => (c.id === current.id ? { ...c, status: "appeal_review" } : c)),
+      )
+      appealRef.current?.close()
+      setAppealReason("")
+    } catch (e) {
+      setAppealError(reason(e))
     } finally {
       setBusy(false)
     }
@@ -237,6 +273,47 @@ export function FarmerHome({ api, token }: Session) {
                           </button>
                           <button className="withdrawConfirm" disabled={busy} onClick={withdraw}>
                             {t(busy ? "working" : "withdrawYes")}
+                          </button>
+                        </dialog>
+                      </>
+                    )}
+                    {current.status === "rejected" && (
+                      <>
+                        <button
+                          className="withdrawLink appealLink"
+                          onClick={() => {
+                            setAppealError("")
+                            setAppealReason("")
+                            appealRef.current?.showModal()
+                          }}
+                        >
+                          {t("appeal")}
+                        </button>
+                        <dialog
+                          ref={appealRef}
+                          aria-labelledby="appealTitle"
+                          onCancel={(e) => {
+                            if (busy) e.preventDefault()
+                          }}
+                        >
+                          <h2 id="appealTitle">{t("appeal")}</h2>
+                          <p>{t("appealWarning", { id: current.id })}</p>
+                          <div className="formLine">
+                            <label>{t("appealReason")}</label>
+                            <textarea
+                              value={appealReason}
+                              onChange={(e) => setAppealReason(e.target.value)}
+                              rows={3}
+                              maxLength={500}
+                              required
+                            />
+                          </div>
+                          {appealError && <p role="alert">{t(appealError)}</p>}
+                          <button disabled={busy} onClick={() => appealRef.current?.close()}>
+                            {t("keepClaim")}
+                          </button>
+                          <button className="withdrawConfirm appealConfirm" disabled={busy} onClick={appeal}>
+                            {t(busy ? "working" : "appealYes")}
                           </button>
                         </dialog>
                       </>

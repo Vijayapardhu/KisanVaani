@@ -352,6 +352,80 @@ def test_withdraw_own_application(case, started):
     )
 
 
+def test_appeal_rejected_claim(case):
+    """Farmer can appeal a rejected claim; MAO can verify or reject again."""
+    from app.db import Claim, Status, engine
+
+    client, (farmer, officer, other, admin) = case
+
+    # First, reject the claim
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.status = Status.rejected
+        db.commit()
+
+    # Non-farmer cannot appeal
+    for who, code in ((officer, 403), (admin, 403), (other, 404)):
+        assert client.post(BASE + "/appeal", headers=who, json={"reason": "test"}).status_code == code
+
+    # Missing reason -> 422
+    assert client.post(BASE + "/appeal", headers=farmer, json={}).status_code == 422
+    # Empty reason -> 422
+    assert client.post(BASE + "/appeal", headers=farmer, json={"reason": ""}).status_code == 422
+
+    # Farmer appeals successfully
+    r = client.post(BASE + "/appeal", headers=farmer, json={"reason": "Weather data was incorrect"})
+    assert r.status_code == 200
+    assert r.json()["status"] == "appeal_review"
+
+    # Cannot appeal again
+    assert client.post(BASE + "/appeal", headers=farmer, json={"reason": "again"}).status_code == 409
+
+    # Admin can decide to verify
+    r = client.post(
+        BASE + "/appeal/decide",
+        headers=admin,
+        json={"decision": "verify", "note": "Evidence rechecked"},
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "verified"
+
+
+def test_appeal_decide_reject(case):
+    """MAO can reject an appealed claim again."""
+    from app.db import Claim, Status, engine
+
+    client, (farmer, officer, other, admin) = case
+
+    # Set claim to appeal_review directly
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.status = Status.appeal_review
+        db.commit()
+
+    # Non-MAO cannot decide
+    for who, code in ((farmer, 403), (other, 403)):
+        assert client.post(
+            BASE + "/appeal/decide", headers=who, json={"decision": "verify"}
+        ).status_code == code
+
+    # Missing decision -> 422
+    assert client.post(BASE + "/appeal/decide", headers=admin, json={}).status_code == 422
+    # Invalid decision -> 422
+    assert client.post(
+        BASE + "/appeal/decide", headers=admin, json={"decision": "approve"}
+    ).status_code == 422
+
+    # Admin rejects again
+    r = client.post(
+        BASE + "/appeal/decide",
+        headers=admin,
+        json={"decision": "reject", "note": "Still insufficient evidence"},
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "rejected"
+
+
 def test_mobile_formats():
     from app.farmer_info import telegram_profile
 

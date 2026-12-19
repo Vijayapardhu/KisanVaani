@@ -346,6 +346,25 @@ export function Mao(props: Session) {
     }
   }
 
+  async function decideAppeal(action: "verify" | "reject") {
+    if (!selected) return
+    setBusy(true)
+    try {
+      await call(props.api + `/claims/${selected.id}/appeal/decide`, props.token, {
+        method: "POST",
+        body: JSON.stringify({ decision: action, note: note || null }),
+      })
+      setMessage(t("maoDecisionSaved", { action: t("maoAction_" + action) }))
+      setSelected(null)
+      navigation.finish()
+      await loadNotifications()
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "unavailable")
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev)
@@ -611,6 +630,12 @@ export function Mao(props: Session) {
                       <button disabled={busy} onClick={() => decide("verify")}>{t("maoVerify")}</button>
                       <button disabled={busy} onClick={() => decide("return")}>{t("maoReturn")}</button>
                       <button disabled={busy} className="danger" onClick={() => decide("reject")}>{t("maoReject")}</button>
+                      {selected.status === "appeal_review" && (
+                        <>
+                          <button disabled={busy} onClick={() => decideAppeal("verify")}>{t("appealVerify")}</button>
+                          <button disabled={busy} className="danger" onClick={() => decideAppeal("reject")}>{t("appealReject")}</button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : (

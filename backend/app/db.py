@@ -58,6 +58,7 @@ class Status(StrEnum):
     verified = "verified"
     approved = "approved"
     rejected = "rejected"
+    appeal_review = "appeal_review"
     settled = "settled"
     withdrawn = "withdrawn"
     insurer_assessment = "insurer_assessment"
