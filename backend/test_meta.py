@@ -135,10 +135,13 @@ def test_inbound_text_and_known_bad(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.main import app
     from fastapi.testclient import TestClient
 
-    configure(monkeypatch)
+    configure(monkeypatch, META_APP_SECRET=META_SECRET)
     process = Mock()
     monkeypatch.setattr(whatsapp, "process", process)
     client = TestClient(app)
+    def sign(request):
+        request.headers["x-hub-signature-256"] = "sha256=" + hmac.new(META_SECRET.encode(), request.content, hashlib.sha256).hexdigest()
+    client.event_hooks["request"].append(sign)
     response = client.post("/webhook/meta", json=payload([text_message()]))
     assert response.status_code == 200
     assert process.call_count == 1

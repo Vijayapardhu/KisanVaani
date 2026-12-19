@@ -126,7 +126,7 @@ def tick(at: datetime | None = None) -> None:
             )
         )
         for claim in db.scalars(pending).all():
-            remaining = (deadline(claim.loss_date) - now).total_seconds()
+            remaining = (deadline(claim) - now).total_seconds()
             if not 0 < remaining <= 24 * 3600:
                 continue
             hour = 66 if remaining <= 6 * 3600 else 48

@@ -401,7 +401,7 @@ def latest_boundary(db: Session, claim: Claim) -> BoundaryOut | None:
 
 
 def overdue_for(claim: Claim, bucket: str, now: datetime) -> bool:
-    return bucket in ("new", "pending") and now >= deadline(claim.loss_date)
+    return bucket in ("new", "pending") and now >= deadline(claim)
 
 
 def row_base(
@@ -415,7 +415,7 @@ def row_base(
         damage_type=claim.damage_type,
         village=claim.village,
         loss_date=claim.loss_date,
-        deadline=deadline(claim.loss_date),
+        deadline=deadline(claim),
         overdue=overdue_for(claim, bucket, now),
         farmer_name=name,
         survey_no=claim.survey_no,
@@ -1162,7 +1162,7 @@ def ensure_notifications(db: Session, user: User) -> None:
                 )
             )
         if bucket in ("new", "pending"):
-            due = deadline(claim.loss_date)
+            due = deadline(claim)
             if (
                 now < due <= now + timedelta(hours=12)
                 and (claim.id, "deadline") not in seen

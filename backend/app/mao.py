@@ -38,7 +38,7 @@ VAA = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.admin))]
 AnyOfficer = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.mao, Role.admin))]
 CurrentUser = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao, Role.admin))]
 
-IST = UTC  # keep simple; UI shows IST label already in existing code paths
+from .notify import deadline_at as deadline_for
 
 DECISION_NOTE_MAX = 1000
 
@@ -92,7 +92,8 @@ def log_event(db: Session, claim: Claim, user: User, to_status: Status, reason: 
 
 def ensure_flags(db: Session, claim: Claim) -> list[ClaimFlag]:
     existing = db.scalars(select(ClaimFlag).where(ClaimFlag.claim_id == claim.id)).all()
-    if existing:
+    automatic = {"verification","weather","low_confidence","gps_spread","date_mismatch"}
+    if any(f.flag_type in automatic for f in existing):
         return list(existing)
     flags: list[ClaimFlag] = []
     ver = db.get(Verification, claim.id)
@@ -122,7 +123,7 @@ def ensure_flags(db: Session, claim: Claim) -> list[ClaimFlag]:
         db.add(f)
     if flags:
         db.flush()
-    return flags
+    return list(existing) + flags
 
 
 def ensure_parcel(db: Session, claim: Claim) -> ParcelCheck:
@@ -143,13 +144,6 @@ def ensure_parcel(db: Session, claim: Claim) -> ParcelCheck:
 def needs_review(parcel: ParcelCheck) -> bool:
     # Officer-drawn boundaries are advisory and cannot clear a bulk decision.
     return parcel.result != "inside" or parcel.source in {"local_polygon", "synthetic", "unavailable"}
-
-
-def deadline_for(claim: Claim) -> datetime | None:
-    if claim.deadline_at:
-        return claim.deadline_at if claim.deadline_at.tzinfo else claim.deadline_at.replace(tzinfo=UTC)
-    # default: 72h from loss date (existing rule) as reporting window proxy
-    return datetime.combine(claim.loss_date, time.min, tzinfo=UTC) + timedelta(hours=72)
 
 
 class QueueRow(BaseModel):
@@ -395,7 +389,7 @@ def handoff(db: Session, claim: Claim, user: User, request: Request, note: str |
     if not claim.reported_at:
         claim.reported_at = claim.created_at
     if not claim.deadline_at:
-        claim.deadline_at = datetime.combine(claim.loss_date, time.min, tzinfo=UTC) + timedelta(hours=72)
+        claim.deadline_at = deadline_for(claim).astimezone(UTC).replace(tzinfo=None)
     from_status = claim.status
     if db.execute(update(Claim).where(Claim.id==claim.id,Claim.status==from_status,
             Claim.assigned_vaa_id==claim.assigned_vaa_id).values(status=Status.mao_review)).rowcount!=1:

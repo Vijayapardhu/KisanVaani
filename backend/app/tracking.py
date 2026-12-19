@@ -40,7 +40,7 @@ from .groq import IST
 from .status_alerts import deliver
 
 router = APIRouter()
-Officer = Annotated[User, Depends(require(Role.officer, Role.vaa))]
+Officer = Annotated[User, Depends(require(Role.officer))]
 Month = Annotated[str, Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")]
 NEXT = {
     Status.submitted: [Status.under_review, Status.vaa_review, Status.returned],
@@ -58,8 +58,7 @@ NEXT = {
 }
 
 
-def deadline(loss: date) -> datetime:
-    return datetime.combine(loss, time.min, IST) + timedelta(hours=72)
+from .notify import deadline_at as deadline
 
 
 def masked(text: str) -> str:
@@ -98,7 +97,7 @@ class Change(BaseModel):
 
 
 def row(claim: Claim, result: Result | None) -> Row:
-    due = deadline(claim.loss_date)
+    due = deadline(claim)
     return Row(
         id=claim.id,
         status=claim.status,

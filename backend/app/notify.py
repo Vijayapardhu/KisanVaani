@@ -50,12 +50,14 @@ def notify_maos(db: Session, claim: Claim, kind: str, message: str, dedupe: bool
     return sent
 
 
-def deadline_at(claim: Claim) -> datetime | None:
+def deadline_at(claim: Claim) -> datetime:
+    from .groq import IST
+    from datetime import date, time
+    if isinstance(claim, date):
+        return datetime.combine(claim, time.min, IST) + timedelta(hours=72)
     if claim.deadline_at:
         return claim.deadline_at if claim.deadline_at.tzinfo else claim.deadline_at.replace(tzinfo=UTC)
-    from datetime import time
-
-    return datetime.combine(claim.loss_date, time.min, tzinfo=UTC) + timedelta(hours=72)
+    return deadline_at(claim.loss_date)
 
 
 def scan_deadlines(db: Session, now: datetime | None = None) -> int:

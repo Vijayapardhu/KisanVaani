@@ -126,7 +126,7 @@ def claims(
 def summary(
     request: Request,
     db: DB,
-    user: User = Depends(require(Role.officer, Role.vaa)),
+    user: User = Depends(require(Role.officer)),
 ) -> dict[Status, int]:
     counts = select(Claim.status, func.count()).group_by(Claim.status)
     if user.role == Role.vaa:

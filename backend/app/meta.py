@@ -123,6 +123,9 @@ async def webhook(request: Request, tasks: BackgroundTasks, db: DB) -> Response:
     if len(raw) > LIMIT:
         raise HTTPException(413)
     secret = cfg.meta_app_secret
+    if not secret or not secret.get_secret_value().strip():
+        log.error("META_APP_SECRET required for inbound callbacks")
+        raise HTTPException(403)
     if secret:
         signature = request.headers.get("x-hub-signature-256", "")
         digest = (
