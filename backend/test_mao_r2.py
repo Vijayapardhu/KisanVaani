@@ -54,7 +54,7 @@ def case() -> tuple[TestClient, dict[str, dict[str, str]], dict]:
         db.add_all(claims.values())
         db.flush()
         from app.db import ParcelCheck
-        db.add(ParcelCheck(claim_id=claims["low"].id, result="inside", source="test"))
+        db.add(ParcelCheck(claim_id=claims["low"].id, result="inside", source="official"))
         db.add(
             Evidence(
                 claim_id=claims["low"].id,

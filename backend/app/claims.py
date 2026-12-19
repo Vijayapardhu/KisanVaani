@@ -134,7 +134,9 @@ def record(
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=claim.status))
     route = village_routes(db, {claim.village_key}).get(claim.village_key)
     vaas = []
-    if route:
+    from .geography import assign_geography
+    mapped=assign_geography(db,claim,ip)
+    if route and (not mapped or route[0]==claim.mandal_lgd):
         claim.mandal_lgd, vaas = route
         if len(vaas) == 1:
             claim.assigned_vaa_id = vaas[0]

@@ -438,6 +438,10 @@ class VaaVillage(Base):
 
 class Parcel(Base):
     __tablename__ = "parcels"
+    village_lgd: Mapped[str | None]
+    source: Mapped[str] = mapped_column(default="demo",server_default="demo")
+    created_by: Mapped[int | None]
+    created_at: Mapped[datetime | None] = mapped_column(server_default=func.now())
     __table_args__ = (
         UniqueConstraint("village_key", "survey_key", name="uq_parcel"),
     )
@@ -595,6 +599,7 @@ class CoverageRequest(Base):
 def migrate() -> None:
     """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
+        "parcels":{"source":"VARCHAR DEFAULT 'demo'","village_lgd":"VARCHAR","created_by":"INTEGER","created_at":"DATETIME"},
         "scheme_topics": {"last_topic": "VARCHAR"},
         "evidence": {
             "source": "VARCHAR NOT NULL DEFAULT 'exif'",
@@ -661,3 +666,16 @@ def migrate() -> None:
                     "CREATE INDEX IF NOT EXISTS ix_claims_village_key ON claims (village_key)"
                 )
             )
+
+
+class Village(Base):
+    __tablename__ = "villages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    name_te: Mapped[str | None]
+    village_lgd: Mapped[str] = mapped_column(unique=True)
+    mandal_lgd: Mapped[str]
+    district_lgd: Mapped[str]
+    latitude: Mapped[float]
+    longitude: Mapped[float]
+    source: Mapped[str] = mapped_column(default="demo")

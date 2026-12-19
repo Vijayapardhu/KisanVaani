@@ -1,0 +1,13 @@
+name,name_te,village_lgd,mandal_lgd,district_lgd,latitude,longitude,source
+River Bend,డెమో 1,DEMO-V-001,DEMO-M-1,DEMO-D-1,16.400,81.000,demo
+East Bank,డెమో 2,DEMO-V-002,DEMO-M-1,DEMO-D-1,16.400,81.021,demo
+Green Lake,డెమో 3,DEMO-V-003,DEMO-M-1,DEMO-D-1,16.400,81.042,demo
+South Hill,డెమో 4,DEMO-V-004,DEMO-M-1,DEMO-D-1,16.400,81.063,demo
+Palm Grove,డెమో 5,DEMO-V-005,DEMO-M-2,DEMO-D-1,16.530,81.000,demo
+Lake End,డెమో 6,DEMO-V-006,DEMO-M-2,DEMO-D-1,16.530,81.021,demo
+West Field,డెమో 7,DEMO-V-007,DEMO-M-2,DEMO-D-1,16.530,81.042,demo
+Upper Hill,డెమో 8,DEMO-V-008,DEMO-M-2,DEMO-D-1,16.530,81.063,demo
+Mill Creek,డెమో 9,DEMO-V-009,DEMO-M-3,DEMO-D-1,16.660,81.000,demo
+Canal End,డెమో 10,DEMO-V-010,DEMO-M-3,DEMO-D-1,16.660,81.021,demo
+Rice Valley,డెమో 11,DEMO-V-011,DEMO-M-3,DEMO-D-1,16.660,81.042,demo
+New Lake,డెమో 12,DEMO-V-012,DEMO-M-3,DEMO-D-1,16.660,81.063,demo

@@ -203,6 +203,7 @@ class FlagOut(BaseModel):
 
 
 class ParcelCheckOut(BaseModel):
+    source: str="unavailable"
     result: Literal["inside", "ambiguous", "outside", "no_map"]
     survey_no: str
     parcel_id: int | None = None
@@ -318,7 +319,7 @@ def farmer_details(db: Session, claim: Claim) -> FarmerOut:
 def parcel_lookup(db: Session, claim: Claim) -> Parcel | None:
     return db.scalar(
         select(Parcel).where(
-            Parcel.village_key == claim.village_key,
+            (Parcel.village_lgd == claim.village_lgd if claim.village_lgd else (Parcel.village_lgd.is_(None) & (Parcel.village_key == claim.village_key))),
             Parcel.survey_key == survey_key(claim.survey_no),
         )
     )
@@ -336,16 +337,14 @@ def parcel_check(db: Session, claim: Claim) -> ParcelCheckOut:
             .where(Evidence.claim_id == claim.id)
             .order_by(Evidence.id)
         ).all()
-        result, distance = check_points(
-            geometry,
-            [(photo.latitude, photo.longitude, photo.accuracy_m) for photo in photos],
-        )
+        from .geography import classify
+        result,distance=classify(geometry,photos)
     except (ValueError, json.JSONDecodeError):
         return ParcelCheckOut(result="no_map", survey_no=claim.survey_no)
     return ParcelCheckOut(
         result=result,
         survey_no=claim.survey_no,
-        parcel_id=parcel.id,
+        source=parcel.source, parcel_id=parcel.id,
         area_acres=round(parcel.area_acres, 3),
         distance_m=round(distance, 1) if distance is not None else None,
         geometry=geometry,
@@ -1041,6 +1040,8 @@ def capture_boundary(
     if "boundary" not in allowed_actions(bucket):
         raise HTTPException(409, "invalidTransition")
     geojson = boundary_polygon(data.points)
+    from .geography import validate_boundary
+    validate_boundary(db,claim,geojson)
     try:
         acres = polygon_acres(geojson)
     except ValueError as error:
@@ -1072,6 +1073,11 @@ def capture_boundary(
         parcel.area_acres = round(acres, 6)
         parcel.updated_by = user.id
         parcel.updated_at = now
+    if parcel.source=="official" or (parcel.village_lgd and parcel.village_lgd!=claim.village_lgd):
+        raise HTTPException(409,"conflict")
+    parcel.source="field_survey"
+    parcel.village_lgd=claim.village_lgd
+    parcel.created_by=parcel.created_by or user.id
     capture = BoundaryCapture(
         claim_id=claim.id,
         survey_no=data.survey_no,

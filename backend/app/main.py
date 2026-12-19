@@ -182,6 +182,8 @@ def accounts(
     ]
 
 
+from .geography import router as geo_router
+app.include_router(geo_router)
 app.include_router(tracking_router)
 app.include_router(vaa_router)
 app.include_router(router)

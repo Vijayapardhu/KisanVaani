@@ -128,7 +128,7 @@ def ensure_flags(db: Session, claim: Claim) -> list[ClaimFlag]:
 
 def ensure_parcel(db: Session, claim: Claim) -> ParcelCheck:
     row = db.scalar(select(ParcelCheck).where(ParcelCheck.claim_id == claim.id))
-    if row and row.source != "synthetic":
+    if row and row.source == "official":
         return row
     # A claim identifier cannot establish parcel location. Ignore legacy demo results.
     from .vaa import parcel_check
@@ -137,13 +137,13 @@ def ensure_parcel(db: Session, claim: Claim) -> ParcelCheck:
     return ParcelCheck(
         claim_id=claim.id, result=check.result,
         parcel_id=str(check.parcel_id) if check.parcel_id else None,
-        source="local_polygon" if check.parcel_id else "unavailable",
+        source=check.source,
     )
 
 
 def needs_review(parcel: ParcelCheck) -> bool:
     # Officer-drawn boundaries are advisory and cannot clear a bulk decision.
-    return parcel.result != "inside" or parcel.source in {"local_polygon", "synthetic", "unavailable"}
+    return parcel.result != "inside" or parcel.source != "official"
 
 
 class QueueRow(BaseModel):
