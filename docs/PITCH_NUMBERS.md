@@ -1,0 +1,20 @@
+# Pitch evidence
+
+## Published figures
+
+- [PIB programme summary](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2304549) reports over 92.46 crore insured applications since Kharif 2016 through Rabi 2025–26. More than 26.33 crore applications received payments totalling over ₹2.06 lakh crore. Applications can repeat across seasons.
+- [PIB Kharif update](https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=159760&lang=8&reg=20) reports 241.38 lakh farmers insured by 27 August 2026.
+- [Lok Sabha question 125, 29 July 2025](https://sansad.in/getFile/lsapps/loksabhaquestions/annex/185/AS125_opgcdx.pdf?source=lsapps#page=2) reports ₹5,405.2 crore pending (5.9%) for 2020–21 through Kharif 2024. Reasons include delayed state contributions, bank submissions and yield disputes. Do not attribute the total to officer delay.
+- [PIB 2024–25 application breakdown, page 3](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/aug/doc2025811604501.pdf#page=3) gives loanee 48%, marginal 17.6% and tenant 6.5%. Categories may overlap.
+- [SBI General process](https://www.sbigeneral.in/claimprocess) describes a 72-hour incident reporting window for localised and post-harvest loss, including helpline 14447, bank, agriculture department and crop app channels. Surveyor appointment is within 48 hours of reporting. The prototype approximates the incident using midnight IST.
+- [PIB technology brief](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026214789901.pdf) states that Kisan e-Mitra exceeded 93 lakh queries by December 2025 and serves 11 languages. [PIB on CLAP](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2289028&lang=2&reg=48) describes digital assessment of localised crop damage.
+
+## DEMO measurements
+
+[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. 30 returned valid records. Provider errors by code or type were {}. Field accuracy across valid responses was 77.33%. Percentages by field were {'crop': 53.33, 'damage_type': 100.0, 'village': 33.33, 'loss_date': 100.0, 'area_acres': 100.0}. Replace samples with recorded, consented voice notes before making any speech claim.
+
+[Injected errors](results/fraud.json) triggered 16 of 20 bad cases and zero of 20 good cases. Four displaced single-photo cases escaped the spread rule. Predictions and photo metadata were synthetic. This does not measure field fraud detection.
+
+[Pipeline](results/pipeline.json) starts with 60 synthetic claims. Of these, 44 reached MAO review, 31 reached verification and 21 reached insurer review. Recorded completed stages have a constructed two-hour median. Human timing data remain uncollected. [Protocol](../eval/timing_protocol.md).
+
+[Model correction](MODEL_CORRECTION.md) explains the two checkpoints. The installed model has twelve correct predictions in a test of twelve images after training on 39. Field accuracy remains unknown.
