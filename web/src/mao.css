@@ -204,3 +204,222 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.maoTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.maoTabs button {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  background: transparent;
+  color: #dcebe4;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  font-weight: 600;
+}
+.maoTabs button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.maoTabs button.active,
+.maoTabs button.active:hover:not(:disabled) {
+  background: #fff;
+  color: #103e32;
+}
+.maoBadge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #e67e22;
+  color: #fff;
+  font-size: 0.7rem;
+}
+.maoRowWrap {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.maoRowWrap .maoRow {
+  flex: 1;
+  min-width: 0;
+}
+.maoQueue .maoRowCheck {
+  flex: 0 0 auto;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 1rem 0 0;
+  padding: 0;
+  accent-color: #116347;
+}
+.maoRowWrap.overdue .maoRowCheck {
+  accent-color: #c0392b;
+}
+.maoLowRisk {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #e3efe8;
+  color: #116347;
+  font-style: normal;
+  font-size: 0.7rem;
+}
+.maoBulkBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+.maoBulkBar button {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+}
+.maoBulkBar button:last-child {
+  background: #0f6b4c;
+}
+.maoMessage {
+  margin: 0 0 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: #e8f4ec;
+  color: #14532d;
+  font-size: 0.85rem;
+}
+.maoPage {
+  padding: 1.1rem 1.3rem;
+}
+.maoPage h2 {
+  margin-top: 0;
+}
+.maoTotals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.maoTotalCard {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+}
+.maoTotalCard b {
+  font-size: 1.35rem;
+  color: #116347;
+}
+.maoTotalCard span {
+  font-size: 0.78rem;
+  color: #4b6359;
+  text-transform: capitalize;
+}
+.maoTableWrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+.maoTable {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.maoTable th,
+.maoTable td {
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  border-bottom: 1px solid #e7eee9;
+  font-size: 0.86rem;
+}
+.maoTable th {
+  background: #eef4ef;
+  color: #334f44;
+}
+.maoDeadlineList,
+.maoNotificationList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.maoDeadlineList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #dbe4dc;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.85rem;
+}
+.maoDeadlineList li.overdue {
+  border-color: #c0392b;
+  background: #fff4f2;
+}
+.maoLinkButton {
+  width: auto;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  min-height: 36px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: #116347;
+  border: 1px solid #8fb3a1;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.maoLinkButton:hover:not(:disabled) {
+  background: #e7f2eb;
+  color: #0d3b2e;
+}
+.maoNotesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.maoNotesHead h2 {
+  margin: 0;
+}
+.maoNotificationList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #dbe4dc;
+  border-radius: 12px;
+  background: #fff;
+}
+.maoNotificationList li.unread {
+  border-left: 4px solid #e67e22;
+  background: #fffaf3;
+}
+.maoNotificationList li p {
+  margin: 0.2rem 0;
+  font-size: 0.88rem;
+}
+.maoNotificationList li small {
+  color: #5c7267;
+}
+.maoNotifActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}

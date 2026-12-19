@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
 import "./mao.css"
 
 type Session = { api: string; token: string }
@@ -13,6 +14,7 @@ type Row = {
   overdue: boolean
   flag_count: number
   parcel_result: string | null
+  low_risk: boolean
   assigned_vaa_id: number | null
 }
 type Flag = { type: string; value: string }
@@ -50,6 +52,32 @@ type Detail = Row & {
   timeline: Event[]
   can_decide: boolean
   verification: { outcome?: string; reasons?: string[] } | null
+}
+type Workload = {
+  by_vaa: {
+    vaa_id: number | null
+    vaa_name: string
+    pending: number
+    returned: number
+    total_forwarded: number
+    avg_turnaround_hours: number | null
+  }[]
+  nearing_deadline: {
+    id: string
+    status: string
+    deadline_at: string
+    hours_remaining: number
+    overdue: boolean
+  }[]
+  totals: Record<string, number>
+}
+type Note = {
+  id: number
+  claim_id: string | null
+  kind: string
+  message: string
+  created_at: string | null
+  read: boolean
 }
 
 async function call(url: string, token: string, init?: RequestInit) {
@@ -98,9 +126,10 @@ function PhotoView({ api, token, claim, id }: { api: string; token: string; clai
 }
 
 function Photos({ claim, api, token }: { claim: Detail; api: string; token: string }) {
+  const { t } = useTranslation()
   return (
     <div className="maoPhotos">
-      {claim.photos.length === 0 && <p>No photos uploaded.</p>}
+      {claim.photos.length === 0 && <p>{t("maoNoPhotos")}</p>}
       {claim.photos.map((p) => (
         <figure key={p.id}>
           <PhotoView api={api} token={token} claim={claim.id} id={p.id} />
@@ -114,7 +143,7 @@ function Photos({ claim, api, token }: { claim: Detail; api: string; token: stri
               {p.label} ({(p.confidence * 100).toFixed(0)}%) · {p.source}
             </span>
             <a href={`https://www.google.com/maps?q=${p.latitude},${p.longitude}`} target="_blank" rel="noreferrer">
-              Map
+              {t("maoMap")}
             </a>
           </figcaption>
         </figure>
@@ -124,6 +153,8 @@ function Photos({ claim, api, token }: { claim: Detail; api: string; token: stri
 }
 
 export function Mao(props: Session) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<"queue" | "workload" | "notifications">("queue")
   const [rows, setRows] = useState<Row[]>([])
   const [counters, setCounters] = useState<Record<string, number>>({})
   const [q, setQ] = useState("")
@@ -138,6 +169,11 @@ export function Mao(props: Session) {
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("")
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [workload, setWorkload] = useState<Workload | null>(null)
+  const [workloadError, setWorkloadError] = useState("")
+  const [notes, setNotes] = useState<Note[]>([])
+  const [notesError, setNotesError] = useState("")
 
   const loadQueue = useCallback(async () => {
     const params = new URLSearchParams()
@@ -159,12 +195,42 @@ export function Mao(props: Session) {
     }
   }, [props.api, props.token, q, village, crop, parcel, onlyOverdue])
 
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotes(await call(props.api + "/notifications", props.token))
+      setNotesError("")
+    } catch (e) {
+      setNotesError(e instanceof Error ? e.message : "unavailable")
+    }
+  }, [props.api, props.token])
+
+  const loadWorkload = useCallback(async () => {
+    try {
+      setWorkload(await call(props.api + "/mao/workload", props.token))
+      setWorkloadError("")
+    } catch (e) {
+      setWorkloadError(e instanceof Error ? e.message : "unavailable")
+    }
+  }, [props.api, props.token])
+
   useEffect(() => {
     void loadQueue()
   }, [loadQueue])
 
+  useEffect(() => {
+    void loadNotifications()
+    const timer = setInterval(() => void loadNotifications(), 30000)
+    return () => clearInterval(timer)
+  }, [loadNotifications])
+
+  useEffect(() => {
+    if (tab === "workload") void loadWorkload()
+    if (tab === "notifications") void loadNotifications()
+  }, [tab, loadWorkload, loadNotifications])
+
   async function open(id: string) {
     setMessage("")
+    setTab("queue")
     try {
       const data = await call(props.api + "/mao/claims/" + id, props.token)
       setSelected(data)
@@ -179,11 +245,11 @@ export function Mao(props: Session) {
   async function decide(action: "verify" | "return" | "reject") {
     if (!selected) return
     if (action !== "verify" && !reason.trim()) {
-      setMessage("Reason is required.")
+      setMessage(t("maoReasonRequired"))
       return
     }
     if (action === "verify" && (selected.flags.length > 0 || selected.parcel.result !== "inside") && !note.trim()) {
-      setMessage("A typed note is required to verify a flagged or non-inside parcel claim.")
+      setMessage(t("maoNoteRequired"))
       return
     }
     setBusy(true)
@@ -192,9 +258,9 @@ export function Mao(props: Session) {
         method: "POST",
         body: JSON.stringify({ reason: reason || null, note: note || null }),
       })
-      setMessage("Decision saved: " + action)
+      setMessage(t("maoDecisionSaved", { action: t("maoAction_" + action) }))
       setSelected(null)
-      await loadQueue()
+      await Promise.all([loadQueue(), loadNotifications()])
     } catch (e) {
       // keep typed reason/note so the officer can retry
       setMessage(e instanceof Error ? e.message : "unavailable")
@@ -203,129 +269,309 @@ export function Mao(props: Session) {
     }
   }
 
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function bulkVerify() {
+    if (selectedIds.size === 0) return
+    setBusy(true)
+    setMessage("")
+    try {
+      const data = await call(props.api + "/mao/claims/bulk-verify", props.token, {
+        method: "POST",
+        body: JSON.stringify({ claim_ids: Array.from(selectedIds) }),
+      })
+      setMessage(t("maoBulkResult", { count: data.verified.length }))
+      setSelectedIds(new Set())
+      await Promise.all([loadQueue(), loadNotifications()])
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "unavailable")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function markRead(id: number) {
+    try {
+      await call(`${props.api}/notifications/${id}/read`, props.token, { method: "POST" })
+      await loadNotifications()
+    } catch (e) {
+      setNotesError(e instanceof Error ? e.message : "unavailable")
+    }
+  }
+
+  async function markAllRead() {
+    try {
+      await call(props.api + "/notifications/read-all", props.token, { method: "POST" })
+      await loadNotifications()
+    } catch (e) {
+      setNotesError(e instanceof Error ? e.message : "unavailable")
+    }
+  }
+
+  const unread = notes.filter((n) => !n.read).length
+  const lowRiskRows = rows.filter((r) => r.low_risk)
+
   return (
     <div className="maoPanel">
       <header className="maoHead">
-        <h1>MAO Panel</h1>
+        <h1>{t("maoPanel")}</h1>
+        <nav className="maoTabs">
+          <button role="tab" aria-selected={tab === "queue"} className={tab === "queue" ? "active" : ""} onClick={() => setTab("queue")}>
+            {t("maoQueue")}
+          </button>
+          <button role="tab" aria-selected={tab === "workload"} className={tab === "workload" ? "active" : ""} onClick={() => setTab("workload")}>
+            {t("maoWorkload")}
+          </button>
+          <button role="tab" aria-selected={tab === "notifications"} className={tab === "notifications" ? "active" : ""} onClick={() => setTab("notifications")}>
+            {t("maoNotifications")}
+            {unread > 0 && <span className="maoBadge">{unread}</span>}
+          </button>
+        </nav>
         <div className="maoCounters">
           {Object.entries(counters).map(([status, count]) => (
             <span key={status} className={"chip chip-" + status}>
-              {status.replace(/_/g, " ")}: <b>{count}</b>
+              {t(status, { defaultValue: status.replace(/_/g, " ") })}: <b>{count}</b>
             </span>
           ))}
         </div>
       </header>
-      {error && <p role="alert">{error}</p>}
-      <div className="maoLayout">
-        <section className="maoQueue">
-          <div className="maoFilters">
-            <input placeholder="Search id / survey / village / crop" value={q} onChange={(e) => setQ(e.target.value)} />
-            <input placeholder="Village" value={village} onChange={(e) => setVillage(e.target.value)} />
-            <input placeholder="Crop" value={crop} onChange={(e) => setCrop(e.target.value)} />
-            <select value={parcel} onChange={(e) => setParcel(e.target.value)}>
-              <option value="">Any parcel</option>
-              <option value="inside">inside</option>
-              <option value="ambiguous">ambiguous</option>
-              <option value="outside">outside</option>
-              <option value="no_map">no_map</option>
-            </select>
-            <label>
-              <input type="checkbox" checked={onlyOverdue} onChange={(e) => setOnlyOverdue(e.target.checked)} /> Overdue only
-            </label>
-          </div>
-          {rows.length === 0 && <p>No claims awaiting review.</p>}
-          <div className="maoRows">
-            {rows.map((r) => (
-              <button key={r.id} className={"maoRow" + (r.overdue ? " overdue" : "")} onClick={() => open(r.id)}>
-                <b>{r.id}</b>
-                <span>{r.crop} · {r.damage_type} · {r.village}</span>
-                <span>
-                  Due: {r.deadline_at ? new Date(r.deadline_at).toLocaleString() : "—"} {r.overdue ? "· OVERDUE" : ""}
-                </span>
-                <span>
-                  Flags: {r.flag_count} · Parcel: {r.parcel_result || "—"}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="maoDetail">
-          {detailError && <p role="alert">{detailError}</p>}
-          {!selected && <p>Select a claim from the queue to review.</p>}
-          {selected && (
-            <article>
-              <h2>
-                {selected.id} <span className={"badge " + selected.status}>{selected.status}</span>
-              </h2>
-              <dl className="maoMeta">
-                <dt>Farmer</dt><dd>{selected.farmer.username || selected.farmer.id} ({selected.farmer.phone})</dd>
-                <dt>Crop</dt><dd>{selected.crop} · {selected.damage_type} · {selected.area_acres} acres</dd>
-                <dt>Loss date</dt><dd>{selected.loss_date}</dd>
-                <dt>Village / Survey</dt><dd>{selected.village} · {selected.survey_no}</dd>
-                <dt>Mandal LGD</dt><dd>{selected.mandal_lgd || "—"}</dd>
-                <dt>Deadline</dt><dd>{selected.deadline_at ? new Date(selected.deadline_at).toLocaleString() : "—"} {selected.overdue && <b> OVERDUE</b>}</dd>
-              </dl>
 
-              <h3>Parcel check</h3>
-              <p>
-                Result: <b>{selected.parcel.result}</b>
-                {selected.parcel.parcel_id ? ` · parcel ${selected.parcel.parcel_id}` : ""}
-                {selected.parcel.accuracy_m != null ? ` · ±${Math.round(selected.parcel.accuracy_m)} m` : ""}
-                {" · source: "}{selected.parcel.source}
-              </p>
+      {tab === "queue" && (
+        <div className="maoLayout">
+          <section className="maoQueue">
+            <div className="maoFilters">
+              <input placeholder={t("maoSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
+              <input placeholder={t("maoVillage")} value={village} onChange={(e) => setVillage(e.target.value)} />
+              <input placeholder={t("maoCrop")} value={crop} onChange={(e) => setCrop(e.target.value)} />
+              <select value={parcel} onChange={(e) => setParcel(e.target.value)}>
+                <option value="">{t("maoAnyParcel")}</option>
+                <option value="inside">inside</option>
+                <option value="ambiguous">ambiguous</option>
+                <option value="outside">outside</option>
+                <option value="no_map">no_map</option>
+              </select>
+              <label>
+                <input type="checkbox" checked={onlyOverdue} onChange={(e) => setOnlyOverdue(e.target.checked)} /> {t("maoOverdueOnly")}
+              </label>
+            </div>
+            {message && <p role="status" className="maoMessage">{message}</p>}
+            {error && <p role="alert">{error}</p>}
+            {lowRiskRows.length > 0 && (
+              <div className="maoBulkBar">
+                <button
+                  disabled={busy}
+                  onClick={() => setSelectedIds(selectedIds.size === lowRiskRows.length ? new Set() : new Set(lowRiskRows.map((r) => r.id)))}
+                >
+                  {selectedIds.size === lowRiskRows.length ? t("maoSelectNone") : t("maoSelectLowRisk")}
+                </button>
+                <button disabled={busy || selectedIds.size === 0} onClick={bulkVerify}>
+                  {t("maoBulkVerify", { count: selectedIds.size })}
+                </button>
+              </div>
+            )}
+            {rows.length === 0 && <p>{t("maoNoClaims")}</p>}
+            <div className="maoRows">
+              {rows.map((r) => (
+                <div className={"maoRowWrap" + (r.overdue ? " overdue" : "")} key={r.id}>
+                  {r.low_risk && (
+                    <input
+                      type="checkbox"
+                      className="maoRowCheck"
+                      aria-label={t("maoSelectClaim", { id: r.id })}
+                      checked={selectedIds.has(r.id)}
+                      onChange={() => toggleSelect(r.id)}
+                    />
+                  )}
+                  <button className={"maoRow" + (r.overdue ? " overdue" : "")} onClick={() => open(r.id)}>
+                    <b>{r.id}</b>
+                    <span>
+                      {r.crop} · {r.damage_type} · {r.village}
+                      {r.low_risk && <em className="maoLowRisk">{t("maoLowRisk")}</em>}
+                    </span>
+                    <span>
+                      {t("maoDue")}: {r.deadline_at ? new Date(r.deadline_at).toLocaleString() : "—"} {r.overdue ? "· " + t("maoOverdue") : ""}
+                    </span>
+                    <span>
+                      {t("maoFlags")}: {r.flag_count} · {t("maoParcel")}: {r.parcel_result || "—"}
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="maoDetail">
+            {detailError && <p role="alert">{detailError}</p>}
+            {!selected && <p>{t("maoSelectPrompt")}</p>}
+            {selected && (
+              <article>
+                <h2>
+                  {selected.id} <span className={"badge " + selected.status}>{selected.status}</span>
+                </h2>
+                <dl className="maoMeta">
+                  <dt>{t("maoFarmer")}</dt><dd>{selected.farmer.username || selected.farmer.id} ({selected.farmer.phone})</dd>
+                  <dt>{t("maoCrop")}</dt><dd>{selected.crop} · {selected.damage_type} · {selected.area_acres} {t("acres")}</dd>
+                  <dt>{t("lossDate")}</dt><dd>{selected.loss_date}</dd>
+                  <dt>{t("maoVillageSurvey")}</dt><dd>{selected.village} · {selected.survey_no}</dd>
+                  <dt>{t("maoMandalLgd")}</dt><dd>{selected.mandal_lgd || "—"}</dd>
+                  <dt>{t("maoDeadline")}</dt><dd>{selected.deadline_at ? new Date(selected.deadline_at).toLocaleString() : "—"} {selected.overdue && <b> {t("maoOverdue")}</b>}</dd>
+                </dl>
 
-              <h3>Automated flags</h3>
-              {selected.flags.length === 0 ? <p>No flags.</p> : (
-                <ul className="maoFlags">
-                  {selected.flags.map((f, i) => (
-                    <li key={i}><b>{f.type}</b>: {f.value}</li>
+                <h3>{t("maoParcelCheck")}</h3>
+                <p>
+                  {t("maoResult")}: <b>{selected.parcel.result}</b>
+                  {selected.parcel.parcel_id ? ` · ${t("maoParcel")} ${selected.parcel.parcel_id}` : ""}
+                  {selected.parcel.accuracy_m != null ? ` · ±${Math.round(selected.parcel.accuracy_m)} m` : ""}
+                  {" · "}{t("maoSource")}: {selected.parcel.source}
+                </p>
+
+                <h3>{t("maoAutoFlags")}</h3>
+                {selected.flags.length === 0 ? <p>{t("maoNoFlags")}</p> : (
+                  <ul className="maoFlags">
+                    {selected.flags.map((f, i) => (
+                      <li key={i}><b>{f.type}</b>: {f.value}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <h3>{t("maoVaaNotes")}</h3>
+                <p className="maoNotes">{selected.transcript || "—"}</p>
+
+                <h3>{t("maoPhotosMap")}</h3>
+                <Photos claim={selected} api={props.api} token={props.token} />
+
+                <h3>{t("maoTimeline")}</h3>
+                <ul className="maoTimeline">
+                  {selected.timeline.map((e) => (
+                    <li key={e.id}>
+                      {e.created_at ? new Date(e.created_at).toLocaleString() : "—"} · user {e.user_id}:{" "}
+                      {e.from_status || "—"} → <b>{e.to_status}</b>
+                      {e.reason && <> · {t("maoReason")}: {e.reason}</>}
+                      {e.note && <> · {t("maoNote")}: {e.note}</>}
+                    </li>
+                  ))}
+                </ul>
+
+                {selected.can_decide ? (
+                  <div className="maoDecision">
+                    <h3>{t("maoDecision")}</h3>
+                    <label>
+                      {t("maoReasonLabel")}
+                      <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
+                    </label>
+                    <label>
+                      {t("maoNoteLabel")}
+                      <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+                    </label>
+                    {message && <p role="status">{message}</p>}
+                    <div className="maoActions">
+                      <button disabled={busy} onClick={() => decide("verify")}>{t("maoVerify")}</button>
+                      <button disabled={busy} onClick={() => decide("return")}>{t("maoReturn")}</button>
+                      <button disabled={busy} className="danger" onClick={() => decide("reject")}>{t("maoReject")}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <p>{t("maoCannotDecide")}</p>
+                )}
+              </article>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === "workload" && (
+        <section className="maoPage">
+          {workloadError && <p role="alert">{workloadError}</p>}
+          {!workload && !workloadError && <p>{t("loading")}</p>}
+          {workload && (
+            <>
+              <h2>{t("maoWorkloadTitle")}</h2>
+              <div className="maoTotals">
+                {Object.entries(workload.totals).map(([status, count]) => (
+                  <div key={status} className="maoTotalCard">
+                    <b>{count}</b>
+                    <span>{t(status, { defaultValue: status.replace(/_/g, " ") })}</span>
+                  </div>
+                ))}
+              </div>
+              <h3>{t("maoByVaa")}</h3>
+              {workload.by_vaa.length === 0 ? <p>{t("maoNoVaa")}</p> : (
+                <div className="maoTableWrap">
+                  <table className="maoTable">
+                    <thead>
+                      <tr>
+                        <th>{t("maoVaa")}</th>
+                        <th>{t("maoPending")}</th>
+                        <th>{t("maoReturned")}</th>
+                        <th>{t("maoForwarded")}</th>
+                        <th>{t("maoTurnaround")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {workload.by_vaa.map((v) => (
+                        <tr key={String(v.vaa_id ?? "unassigned")}>
+                          <td>{v.vaa_name}</td>
+                          <td>{v.pending}</td>
+                          <td>{v.returned}</td>
+                          <td>{v.total_forwarded}</td>
+                          <td>{v.avg_turnaround_hours != null ? `${v.avg_turnaround_hours} h` : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <h3>{t("maoDeadlineRisk")}</h3>
+              {workload.nearing_deadline.length === 0 ? <p>{t("maoNoDeadlineRisk")}</p> : (
+                <ul className="maoDeadlineList">
+                  {workload.nearing_deadline.map((item) => (
+                    <li key={item.id} className={item.overdue ? "overdue" : ""}>
+                      <button className="maoLinkButton" onClick={() => open(item.id)}>{item.id}</button>
+                      <span>
+                        {item.status.replace(/_/g, " ")} · {new Date(item.deadline_at).toLocaleString()} ·{" "}
+                        {item.overdue ? t("maoOverdue") : `${Math.max(1, Math.round(item.hours_remaining))} h`}
+                      </span>
+                    </li>
                   ))}
                 </ul>
               )}
-
-              <h3>VAA notes / transcript</h3>
-              <p className="maoNotes">{selected.transcript || "—"}</p>
-
-              <h3>Geo-tagged photos & map</h3>
-              <Photos claim={selected} api={props.api} token={props.token} />
-
-              <h3>Timeline</h3>
-              <ul className="maoTimeline">
-                {selected.timeline.map((e) => (
-                  <li key={e.id}>
-                    {e.created_at ? new Date(e.created_at).toLocaleString() : "—"} · user {e.user_id}:{" "}
-                    {e.from_status || "—"} → <b>{e.to_status}</b>
-                    {e.reason && <> · reason: {e.reason}</>}
-                    {e.note && <> · note: {e.note}</>}
-                  </li>
-                ))}
-              </ul>
-
-              {selected.can_decide ? (
-                <div className="maoDecision">
-                  <h3>Decision</h3>
-                  <label>
-                    Reason (required for return/reject)
-                    <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
-                  </label>
-                  <label>
-                    Note (required to verify when flagged or parcel != inside)
-                    <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-                  </label>
-                  {message && <p role="status">{message}</p>}
-                  <div className="maoActions">
-                    <button disabled={busy} onClick={() => decide("verify")}>Verify</button>
-                    <button disabled={busy} onClick={() => decide("return")}>Return to VAA</button>
-                    <button disabled={busy} className="danger" onClick={() => decide("reject")}>Reject</button>
-                  </div>
-                </div>
-              ) : (
-                <p>This claim is not in mao_review; decisions are disabled.</p>
-              )}
-            </article>
+            </>
           )}
         </section>
-      </div>
+      )}
+
+      {tab === "notifications" && (
+        <section className="maoPage">
+          {notesError && <p role="alert">{notesError}</p>}
+          <div className="maoNotesHead">
+            <h2>{t("maoNotifications")}</h2>
+            <button className="maoLinkButton" disabled={unread === 0} onClick={markAllRead}>{t("maoMarkAllRead")}</button>
+          </div>
+          {notes.length === 0 ? <p>{t("maoNoNotifications")}</p> : (
+            <ul className="maoNotificationList">
+              {notes.map((n) => (
+                <li key={n.id} className={n.read ? "read" : "unread"}>
+                  <div>
+                    <b>{t("maoNotif_" + n.kind, { defaultValue: n.kind.replace(/_/g, " ") })}</b>
+                    <p>{n.message}</p>
+                    <small>{n.created_at ? new Date(n.created_at).toLocaleString() : ""}</small>
+                  </div>
+                  <div className="maoNotifActions">
+                    {n.claim_id && <button className="maoLinkButton" onClick={() => open(n.claim_id!)}>{t("maoOpenClaim")}</button>}
+                    {!n.read && <button className="maoLinkButton" onClick={() => markRead(n.id)}>{t("maoMarkRead")}</button>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }

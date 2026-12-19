@@ -160,6 +160,17 @@ class ParcelCheck(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
+    kind: Mapped[str]
+    message: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]
+
+
 class Receipt(Base):
     __tablename__ = "receipts"
     sid: Mapped[str] = mapped_column(primary_key=True)

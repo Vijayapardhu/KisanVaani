@@ -62,7 +62,7 @@ def main() -> None:
             transcript="Synthetic demo claim: flood damaged rice in Rampur survey 42.",
         )
         specs = [
-            ("KV-2026-900001", Status.mao_review, {**base, "deadline_at": now + timedelta(hours=10)}, None),
+            ("KV-2026-900001", Status.mao_review, {**base, "deadline_at": now + timedelta(hours=10)}, None, False),
             (
                 "KV-2026-900002",
                 Status.mao_review,
@@ -79,9 +79,26 @@ def main() -> None:
                     "transcript": "Synthetic demo claim: pest damage to cotton in Sitapur survey 118.",
                 },
                 '{"reasons":["duplicateClaim","gpsMismatch"],"photos":[{"label":"pest","confidence":0.55}],"weather":{"total_rain_mm":0.0}}',
+                True,
+            ),
+            (
+                "KV-2026-900003",
+                Status.mao_review,
+                {
+                    **base,
+                    "crop": "Maize",
+                    "damage_type": "hail_lodging",
+                    "survey_no": "77",
+                    "village": "Kothapally",
+                    "area_acres": 3.0,
+                    "deadline_at": now + timedelta(hours=30),
+                    "transcript": "Synthetic demo claim: hail lodging in maize at Kothapally survey 77.",
+                },
+                None,
+                True,
             ),
         ]
-        for cid, status, fields, verification in specs:
+        for cid, status, fields, verification, with_photos in specs:
             if db.get(Claim, cid):
                 continue
             claim = Claim(id=cid, status=status, **fields)
@@ -91,6 +108,7 @@ def main() -> None:
             db.add(Transition(claim_id=cid, actor_id=vaa.id, status=status))
             if verification:
                 db.add(Verification(claim_id=cid, fingerprint="demo" + cid, result_json=verification))
+            if with_photos:
                 for i in range(2):
                     ev = Evidence(
                         claim_id=cid,
@@ -98,9 +116,9 @@ def main() -> None:
                         latitude=17.385 + i * 0.01,
                         longitude=78.486 + i * 0.01,
                         taken_at=now - timedelta(hours=3),
-                        phash="0" * 16,
-                        label="pest",
-                        confidence=0.55,
+                        phash=("0" if verification else "2") * 16,
+                        label=f"pest" if verification else "hail_lodging",
+                        confidence=0.55 if verification else 0.92,
                         source="exif",
                         accuracy_m=None,
                     )

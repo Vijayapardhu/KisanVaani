@@ -14,6 +14,7 @@ from .db import (
     ClaimEvent,
     ClaimFlag,
     Evidence,
+    Notification,
     ParcelCheck,
     Role,
     Status,
@@ -21,12 +22,14 @@ from .db import (
     User,
     Verification,
 )
+from .notify import notify, notify_maos, scan_deadlines
 
 router = APIRouter()
 MAO = Annotated[User, Depends(require(Role.mao, Role.admin))]
 MAOOnly = Annotated[User, Depends(require(Role.mao))]
 VAA = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.admin))]
 AnyOfficer = Annotated[User, Depends(require(Role.vaa, Role.officer, Role.mao, Role.admin))]
+CurrentUser = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao, Role.admin))]
 
 IST = UTC  # keep simple; UI shows IST label already in existing code paths
 
@@ -158,6 +161,7 @@ class QueueRow(BaseModel):
     forwarded_by_id: int | None
     flag_count: int
     parcel_result: str | None
+    low_risk: bool = False
 
 
 class DecisionBody(BaseModel):
@@ -197,6 +201,7 @@ def mao_queue(
     overdue: bool | None = None,
     flag: str | None = None,
     parcel: str | None = None,
+    low_risk: bool | None = None,
 ) -> list[QueueRow]:
     codes = _scope_codes(user)
     stmt = select(Claim).where(Claim.status == Status.mao_review)
@@ -218,6 +223,11 @@ def mao_queue(
             continue
         if parcel and parcel_row.result != parcel:
             continue
+        is_low_risk = not flags and parcel_row.result == "inside"
+        if low_risk is True and not is_low_risk:
+            continue
+        if low_risk is False and is_low_risk:
+            continue
         od = _is_overdue(c)
         if overdue is True and not od:
             continue
@@ -227,7 +237,7 @@ def mao_queue(
             id=c.id, status=c.status.value, crop=c.crop, village=c.village, mandal_lgd=c.mandal_lgd,
             damage_type=c.damage_type, loss_date=str(c.loss_date), deadline_at=deadline_for(c), overdue=od,
             assigned_vaa_id=c.assigned_vaa_id, forwarded_by_id=c.forwarded_by_id,
-            flag_count=len(flags), parcel_result=parcel_row.result,
+            flag_count=len(flags), parcel_result=parcel_row.result, low_risk=is_low_risk,
         ))
     db.commit()  # persist synthetic flags/parcel
     out.sort(key=lambda r: (r.deadline_at or datetime.max.replace(tzinfo=UTC), r.id))
@@ -313,6 +323,13 @@ def _apply_decision(db: Session, claim: Claim, user: User, to_status: Status, re
     log_event(db, claim, user, to_status, reason=reason, note=note, from_status=from_status)
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=to_status))
     audit(db, user, request, f"decide_{to_status.value}", claim.id)
+    # PRD FR-N3: notify VAA on return and farmer on rejection.
+    if to_status == Status.returned_to_vaa:
+        vaa_id = claim.assigned_vaa_id or claim.forwarded_by_id
+        if vaa_id:
+            notify(db, vaa_id, claim.id, "claim_returned", f"Claim {claim.id} was returned to VAA: {reason}")
+    elif to_status == Status.rejected:
+        notify(db, claim.farmer_id, claim.id, "claim_rejected", f"Claim {claim.id} was rejected: {reason}")
     db.commit()
     db.refresh(claim)
     return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
@@ -364,6 +381,8 @@ def forward_to_mao(claim_id: str, body: ForwardBody, request: Request, db: DB, u
     log_event(db, claim, user, Status.mao_review, reason=None, note=body.note, from_status=from_status)
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=Status.mao_review))
     audit(db, user, request, "forward_to_mao", claim.id)
+    # PRD FR-N1: notify MAO(s) in the claim's mandal that a claim entered mao_review.
+    notify_maos(db, claim, "claim_in_review", f"New claim {claim.id} from {claim.village} is awaiting your review.", dedupe=True)
     db.commit()
     return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
 
@@ -382,6 +401,89 @@ def reopen_claim(claim_id: str, body: DecisionBody, request: Request, db: DB, us
     audit(db, user, request, "admin_reopen", claim.id)
     db.commit()
     return {"id": claim.id, "status": claim.status.value, "from_status": from_status.value}
+
+
+class BulkBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    claim_ids: list[str] = Field(min_length=1, max_length=100)
+
+
+@router.post("/mao/claims/bulk-verify")
+def bulk_verify(body: BulkBody, request: Request, db: DB, user: MAOOnly) -> dict:
+    """Bulk verify low-risk claims only (no flags and parcel inside), per PRD P1."""
+    results: list[dict] = []
+    verified: list[str] = []
+    for claim_id in body.claim_ids:
+        claim = db.get(Claim, claim_id)
+        if not claim:
+            results.append({"id": claim_id, "ok": False, "error": "unknownClaim"})
+            continue
+        try:
+            ensure_scope(db, user, claim, request)
+            _require_mao_review(claim)
+            if claim.forwarded_by_id and claim.forwarded_by_id == user.id:
+                raise HTTPException(409, "sameUserForwarded")
+            flags = ensure_flags(db, claim)
+            parcel = ensure_parcel(db, claim)
+            if flags or parcel.result != "inside":
+                raise HTTPException(422, "notLowRisk")
+            from_status = claim.status
+            claim.status = Status.verified
+            log_event(db, claim, user, Status.verified, note="Bulk verified (no flags, parcel inside)", from_status=from_status)
+            db.add(Transition(claim_id=claim.id, actor_id=user.id, status=Status.verified))
+            audit(db, user, request, "bulk_verify", claim.id)
+            db.commit()
+            verified.append(claim.id)
+            results.append({"id": claim.id, "ok": True, "status": "verified"})
+        except HTTPException as err:
+            db.rollback()
+            results.append({"id": claim_id, "ok": False, "error": str(err.detail)})
+    return {"verified": verified, "results": results}
+
+
+@router.get("/notifications")
+def notifications(db: DB, user: CurrentUser, unread_only: bool = False, limit: int = Query(default=50, le=200)) -> list[dict]:
+    stmt = select(Notification).where(Notification.user_id == user.id).order_by(Notification.id.desc()).limit(limit)
+    if unread_only:
+        stmt = stmt.where(Notification.read_at.is_(None))
+    rows = db.scalars(stmt).all()
+    return [
+        {
+            "id": n.id,
+            "claim_id": n.claim_id,
+            "kind": n.kind,
+            "message": n.message,
+            "created_at": n.created_at.isoformat() if n.created_at else None,
+            "read": n.read_at is not None,
+        }
+        for n in rows
+    ]
+
+
+@router.post("/notifications/{notification_id}/read")
+def read_notification(notification_id: int, db: DB, user: CurrentUser) -> dict:
+    row = db.get(Notification, notification_id)
+    if not row or row.user_id != user.id:
+        raise HTTPException(404, "unknownNotification")
+    if row.read_at is None:
+        row.read_at = datetime.now(UTC).replace(tzinfo=None)
+        db.commit()
+    return {"id": row.id, "read": True}
+
+
+@router.post("/notifications/read-all")
+def read_all_notifications(db: DB, user: CurrentUser) -> dict:
+    rows = db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.read_at.is_(None))).all()
+    now = datetime.now(UTC).replace(tzinfo=None)
+    for row in rows:
+        row.read_at = now
+    db.commit()
+    return {"read": len(rows)}
+
+
+@router.post("/mao/scan-deadlines")
+def scan_deadlines_now(db: DB, user: MAOOnly) -> dict:
+    return {"created": scan_deadlines(db)}
 
 
 @router.get("/mao/workload")
@@ -417,6 +519,8 @@ def mao_workload(db: DB, user: MAOOnly) -> dict:
     for v in by_vaa.values():
         vals = v.pop("_turnaround")
         v["avg_turnaround_hours"] = round(sum(vals) / len(vals), 2) if vals else None
+        vaa_user = db.get(User, v["vaa_id"]) if v["vaa_id"] else None
+        v["vaa_name"] = (vaa_user.name or vaa_user.username) if vaa_user else "Unassigned"
     nearing = []
     now = datetime.now(UTC)
     for c in claims:
