@@ -5,10 +5,16 @@ accounts. An admin sees every claim across all mandals. Evidence access is
 read-only and phone numbers are masked by default.
 """
 
+import csv
+import io
+import json
 from datetime import UTC, datetime, timedelta
+from statistics import median
+from math import ceil
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
 
@@ -32,9 +38,10 @@ from .db import (
     VaaState,
     VillageArea,
     VaaVillage,
+    village_key,
 )
 from .mandal import IST, OPEN, resolve_point
-from .mao import audit as mao_audit
+from .mao import audit as mao_audit, export_audit
 from .notify import deadline_at, scope_codes
 from .parcels import locate, polygons
 
@@ -628,4 +635,449 @@ def admin_map(
         "points": points,
         "total": len(rows),
     }
+
+
+# ---------------------------------------------------------------------------
+# Audit search (admin only, global)
+# ---------------------------------------------------------------------------
+
+class AuditRow(BaseModel):
+    id: int
+    at: str
+    actor: str | None
+    role: str | None
+    action: str
+    target: str | None
+    claim_id: str | None
+    ip: str | None
+
+
+class AuditPage(BaseModel):
+    items: list[AuditRow]
+    total: int
+    pages: int
+
+
+@router.get("/admin/audit")
+def admin_audit(
+    db: DB,
+    user: Admin,
+    response: Response,
+    actor: str | None = Query(None),
+    action: str | None = Query(None),
+    target: str | None = Query(None),
+    claim_id: str | None = Query(None),
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+) -> AuditPage:
+    """Search the admin audit log by actor, action, target, date range."""
+    response.headers["Cache-Control"] = "no-store"
+    stmt = select(Audit, User.username).join(
+        User, User.id == Audit.user_id, isouter=True
+    )
+    if actor:
+        stmt = stmt.where(func.lower(User.username).contains(actor.lower(), autoescape=True))
+    if action:
+        stmt = stmt.where(Audit.action == action)
+    if target:
+        stmt = stmt.where(func.lower(Audit.target).contains(target.lower(), autoescape=True))
+    if claim_id:
+        stmt = stmt.where(Audit.claim_id == claim_id)
+    if from_date:
+        stmt = stmt.where(Audit.timestamp >= from_date)
+    if to_date:
+        stmt = stmt.where(Audit.timestamp <= to_date)
+    stmt = stmt.order_by(Audit.timestamp.desc())
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.execute(stmt.offset((page - 1) * limit).limit(limit)).all()
+    items = [
+        AuditRow(
+            id=r.Audit.id,
+            at=r.Audit.timestamp.isoformat() if r.Audit.timestamp else None,
+            actor=r.username,
+            role=r.Audit.role.value if r.Audit.role else None,
+            action=r.Audit.action,
+            target=r.Audit.target,
+            claim_id=r.Audit.claim_id,
+            ip=r.Audit.ip,
+        )
+        for r in rows
+    ]
+    return AuditPage(items=items, total=total, pages=max(1, (total + limit - 1) // limit))
+
+
+@router.get("/admin/audit.csv")
+def admin_audit_csv(
+    db: DB,
+    user: Admin,
+    request: Request,
+    actor: str | None = Query(None),
+    action: str | None = Query(None),
+    target: str | None = Query(None),
+    claim_id: str | None = Query(None),
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+) -> StreamingResponse:
+    """Export the admin audit log as CSV."""
+    stmt = select(Audit, User.username).join(
+        User, User.id == Audit.user_id, isouter=True
+    )
+    if actor:
+        stmt = stmt.where(func.lower(User.username).contains(actor.lower(), autoescape=True))
+    if action:
+        stmt = stmt.where(Audit.action == action)
+    if target:
+        stmt = stmt.where(func.lower(Audit.target).contains(target.lower(), autoescape=True))
+    if claim_id:
+        stmt = stmt.where(Audit.claim_id == claim_id)
+    if from_date:
+        stmt = stmt.where(Audit.timestamp >= from_date)
+    if to_date:
+        stmt = stmt.where(Audit.timestamp <= to_date)
+    stmt = stmt.order_by(Audit.timestamp.desc())
+    rows = db.execute(stmt).all()
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        ["id", "at", "actor", "role", "action", "target", "claim_id", "ip"]
+    )
+    for r in rows:
+        writer.writerow(
+            [
+                r.Audit.id,
+                r.Audit.timestamp.isoformat() if r.Audit.timestamp else "",
+                r.username or "",
+                r.Audit.role.value if r.Audit.role else "",
+                r.Audit.action,
+                r.Audit.target or "",
+                r.Audit.claim_id or "",
+                r.Audit.ip or "",
+            ]
+        )
+    export_audit(db, user, request, len(rows), "csv")
+    content = output.getvalue()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="admin-audit.csv"'},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Admin reports (comparative periods + processing times)
+# ---------------------------------------------------------------------------
+
+class ReportSummary(BaseModel):
+    generated_at: str
+    total: int
+    by_status: dict[str, int]
+    by_crop: dict[str, int]
+    by_damage: dict[str, int]
+    by_village: dict[str, int]
+    total_area_acres: float
+    pending_mao_review: int
+    waiting_48h: int
+    escalations: int
+    median_decision_hours: float | None
+    p90_decision_hours: float | None
+    decided: int
+    undecided: int
+    repeat_returns: int
+    mandals: list[str]
+
+
+@router.get("/admin/reports/summary")
+def admin_report_summary(
+    db: DB,
+    user: Admin,
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+    mandal: str = Query(""),
+) -> ReportSummary:
+    """Comparative admin report across all mandals."""
+    stmt = select(Claim)
+    if from_date:
+        stmt = stmt.where(Claim.loss_date >= from_date)
+    if to_date:
+        stmt = stmt.where(Claim.loss_date <= to_date)
+    if mandal:
+        stmt = stmt.where(Claim.mandal_lgd == mandal)
+    claims = db.execute(stmt).all()
+
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(hours=48)
+
+    total = len(claims)
+    by_status: dict[str, int] = {}
+    by_crop: dict[str, int] = {}
+    by_damage: dict[str, int] = {}
+    by_village: dict[str, int] = {}
+    total_area = 0.0
+    pending_mao = 0
+    waiting_48h = 0
+    for c in claims:
+        by_status[c.status.value] = by_status.get(c.status.value, 0) + 1
+        by_crop[c.crop] = by_crop.get(c.crop, 0) + 1
+        by_damage[c.damage_type] = by_damage.get(c.damage_type, 0) + 1
+        by_village[c.village] = by_village.get(c.village, 0) + 1
+        total_area += c.area_acres or 0
+        if c.status == Status.mao_review:
+            pending_mao += 1
+
+    # Waiting 48h: claims in mao_review entered before cutoff
+    entered = dict(
+        db.execute(
+            select(Transition.claim_id, func.max(Transition.timestamp))
+            .where(Transition.claim_id.in_([c.id for c in claims]))
+            .where(Transition.status == Status.mao_review)
+            .group_by(Transition.claim_id)
+        ).all()
+    )
+    for cid, stamp in entered.items():
+        if stamp and (now - stamp.replace(tzinfo=UTC)).total_seconds() >= 48 * 3600:
+            waiting_48h += 1
+
+    # Decision timing
+    times = []
+    returns_count = 0
+    entered_map = {}
+    decided = set()
+    for cid, status, stamp in db.execute(
+        select(Transition.claim_id, Transition.status, Transition.timestamp)
+        .where(Transition.claim_id.in_([c.id for c in claims]))
+        .order_by(Transition.id)
+    ):
+        if status == Status.mao_review:
+            entered_map[cid] = stamp
+        if status == Status.returned_to_vaa:
+            returns_count += 1
+        if cid in entered_map and cid not in decided and status in {
+            Status.returned_to_vaa,
+            Status.verified,
+            Status.rejected,
+        }:
+            decided.add(cid)
+            times.append(max(0, (stamp - entered_map[cid].replace(tzinfo=UTC)).total_seconds() / 3600))
+
+    times.sort()
+    median_hours = None
+    p90_hours = None
+    if times:
+        from statistics import median
+        from math import ceil
+        median_hours = round(median(times), 2)
+        p90_hours = round(times[ceil(0.9 * len(times)) - 1], 2)
+
+    escalation_count = db.execute(
+        select(func.count()).select_from(
+            select(Claim.id)
+            .join(Transition, Transition.claim_id == Claim.id)
+            .where(
+                Claim.status == Status.mao_review,
+                Transition.status == Status.mao_review,
+                Transition.timestamp <= now - timedelta(hours=72),
+            )
+            .group_by(Claim.id)
+        ).subquery()
+    ).scalar() or 0
+
+    return ReportSummary(
+        generated_at=now.isoformat(),
+        total=total,
+        by_status=by_status,
+        by_crop=by_crop,
+        by_damage=by_damage,
+        by_village=by_village,
+        total_area_acres=round(total_area, 2),
+        pending_mao_review=pending_mao,
+        waiting_48h=waiting_48h,
+        escalations=escalation_count,
+        median_decision_hours=median_hours,
+        p90_decision_hours=p90_hours,
+        decided=len(decided),
+        undecided=total - len(decided),
+        repeat_returns=returns_count,
+        mandals=sorted({c.mandal_lgd for c in claims if c.mandal_lgd}),
+    )
+
+
+@router.get("/admin/reports/summary.csv")
+def admin_report_csv(
+    db: DB,
+    user: Admin,
+    request: Request,
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+    mandal: str = Query(""),
+) -> StreamingResponse:
+    """Export admin report as CSV."""
+    stmt = select(Claim)
+    if from_date:
+        stmt = stmt.where(Claim.loss_date >= from_date)
+    if to_date:
+        stmt = stmt.where(Claim.loss_date <= to_date)
+    if mandal:
+        stmt = stmt.where(Claim.mandal_lgd == mandal)
+    claims = db.execute(stmt).all()
+    export_audit(db, user, request, len(claims), "csv")
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "claim_id", "status", "crop", "damage_type", "village", "survey_no",
+            "loss_date", "area_acres", "mandal_lgd", "assigned_vaa_id",
+        ]
+    )
+    for c in sorted(claims, key=lambda x: x.id):
+        writer.writerow(
+            [
+                c.id, c.status.value, c.crop, c.damage_type, c.village, c.survey_no,
+                c.loss_date.isoformat(), c.area_acres, c.mandal_lgd or "",
+                c.assigned_vaa_id or "",
+            ]
+        )
+    content = output.getvalue()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="admin-report.csv"'},
+    )
+
+
+@router.get("/admin/reports/summary.pdf")
+def admin_report_pdf(
+    db: DB,
+    user: Admin,
+    request: Request,
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+    mandal: str = Query(""),
+) -> StreamingResponse:
+    """Export admin report as PDF."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    stmt = select(Claim)
+    if from_date:
+        stmt = stmt.where(Claim.loss_date >= from_date)
+    if to_date:
+        stmt = stmt.where(Claim.loss_date <= to_date)
+    if mandal:
+        stmt = stmt.where(Claim.mandal_lgd == mandal)
+    claims = db.execute(stmt).all()
+    export_audit(db, user, request, len(claims), "pdf")
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, title="Admin Summary Report")
+    styles = getSampleStyleSheet()
+    story = [Paragraph("KisanVaani Admin Summary Report", styles["Title"])]
+    period = f"{from_date or 'all'} to {to_date or 'all'}"
+    story.append(Paragraph(f"Period (loss date): {period}", styles["Normal"]))
+    story.append(Paragraph(f"Total claims: {len(claims)}", styles["Normal"]))
+    story.append(Spacer(1, 12))
+
+    by_status: dict[str, int] = {}
+    by_crop: dict[str, int] = {}
+    by_damage: dict[str, int] = {}
+    by_village: dict[str, int] = {}
+    for c in claims:
+        by_status[c.status.value] = by_status.get(c.status.value, 0) + 1
+        by_crop[c.crop] = by_crop.get(c.crop, 0) + 1
+        by_damage[c.damage_type] = by_damage.get(c.damage_type, 0) + 1
+        by_village[c.village] = by_village.get(c.village, 0) + 1
+
+    def add_table(title: str, mapping: dict[str, int]) -> None:
+        story.append(Paragraph(title, styles["Heading2"]))
+        rows = [["Value", "Count"]] + [[str(k), str(v)] for k, v in sorted(mapping.items())]
+        if len(rows) == 1:
+            rows.append(["—", "0"])
+        table = Table(rows, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6efe9")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#b9c9bf")),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ]))
+        story.append(table)
+        story.append(Spacer(1, 10))
+
+    add_table("Claims by status", by_status)
+    add_table("Claims by crop", by_crop)
+    add_table("Claims by damage type", by_damage)
+    add_table("Claims by village", by_village)
+    doc.build(story)
+    content = buf.getvalue()
+    return StreamingResponse(
+        iter([content]),
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="admin-report.pdf"'},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Manual routing correction (admin only)
+# ---------------------------------------------------------------------------
+
+class RouteCorrection(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    village: str | None = Field(default=None, max_length=120)
+    village_key: str | None = Field(default=None, max_length=120)
+    mandal_lgd: str | None = Field(default=None, max_length=32)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/admin/claims/{cid}/route")
+def admin_route_correction(
+    cid: str,
+    data: RouteCorrection,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    """Manually correct a claim's routing (village/mandal). Admin override."""
+    claim = db.get(Claim, cid)
+    if claim is None:
+        raise HTTPException(404, "unknownClaim")
+    old_village = claim.village
+    old_village_key = claim.village_key
+    old_mandal = claim.mandal_lgd
+    new_village = data.village or old_village
+    new_village_key = (data.village_key or village_key(new_village or "")).lower()
+    new_mandal = data.mandal_lgd or old_mandal
+
+    claim.village = new_village
+    claim.village_key = new_village_key
+    claim.mandal_lgd = new_mandal
+    mao_audit(
+        db,
+        user,
+        request,
+        "admin_route_correction",
+        cid,
+        json.dumps(
+            {
+                "old_village": old_village,
+                "new_village": new_village,
+                "old_village_key": old_village_key,
+                "new_village_key": new_village_key,
+                "old_mandal": old_mandal,
+                "new_mandal": new_mandal,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    db.commit()
+    return {
+        "id": claim.id,
+        "village": claim.village,
+        "village_key": claim.village_key,
+        "mandal_lgd": claim.mandal_lgd,
+    }
+
 

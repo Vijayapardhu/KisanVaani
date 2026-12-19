@@ -587,3 +587,102 @@
   outline: 2px solid #116347;
   outline-offset: 2px;
 }
+/* Phase 3 — Reports */
+.adminReportsBar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.adminExport {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.adminBtnOutline {
+  background: transparent;
+  border: 1px solid #116347;
+  color: #116347;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adminBtnOutline:hover {
+  background: #116347;
+  color: #fff;
+}
+
+.adminGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.adminSmallTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adminSmallTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.adminSmallTable tr:last-child td {
+  border-bottom: none;
+}
+
+.adminEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 0;
+  color: #64748b;
+}
+
+.adminMapNote {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 16px;
+}
+
+/* Audit enhancements */
+.adminAuditBar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.adminAuditBar input {
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.adminAuditBar input:focus {
+  outline: 2px solid #116347;
+}
+
+.adminStats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #475569;
+}

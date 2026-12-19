@@ -7,6 +7,7 @@ import { AdminClaims } from "./AdminClaims"
 import { AdminClaimDetail } from "./AdminClaimDetail"
 import { AdminMap } from "./AdminMap"
 import { AdminAudit } from "./AdminAudit"
+import { AdminReports } from "./AdminReports"
 import { AdminMandals } from "./AdminMandals"
 import { AdminMaos } from "./AdminMaos"
 import { AdminVaas } from "./AdminVaas"
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
   { key: "claims", label: "adminClaims", icon: FileText },
   { key: "map", label: "adminMap", icon: Map },
   { key: "audit", label: "adminAudit", icon: ShieldAlert },
+  { key: "reports", label: "adminReports", icon: BarChart3 },
   { key: "mandals", label: "adminMandals", icon: Building2 },
   { key: "maos", label: "adminMaos", icon: UserPlus },
   { key: "vaas", label: "adminVaas", icon: Users },
@@ -41,6 +43,7 @@ export function Admin({ api, token }: Session) {
     | "claims"
     | "map"
     | "audit"
+    | "reports"
     | "mandals"
     | "maos"
     | "vaas"
@@ -69,6 +72,7 @@ export function Admin({ api, token }: Session) {
     else if (key === "claims") setPage("claims")
     else if (key === "map") setPage("map")
     else if (key === "audit") setPage("audit")
+    else if (key === "reports") setPage("reports")
     else if (key === "mandals") setPage("mandals")
     else if (key === "maos") setPage("maos")
     else if (key === "vaas") setPage("vaas")
@@ -157,6 +161,8 @@ export function Admin({ api, token }: Session) {
           <AdminMap api={api} token={token} onOpenClaim={openDetail} />
         ) : active === "audit" ? (
           <AdminAudit api={api} token={token} />
+        ) : active === "reports" ? (
+          <AdminReports api={api} token={token} />
         ) : active === "mandals" ? (
           <AdminMandals api={api} token={token} />
         ) : active === "maos" ? (
