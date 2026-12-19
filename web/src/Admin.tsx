@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3 } from "lucide-react"
+import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell } from "lucide-react"
 import "./admin.css"
 import { AdminOverview } from "./AdminOverview"
 import { AdminClaims } from "./AdminClaims"
 import { AdminClaimDetail } from "./AdminClaimDetail"
 import { AdminMap } from "./AdminMap"
 import { AdminAudit } from "./AdminAudit"
+import { AdminMandals } from "./AdminMandals"
+import { AdminMaos } from "./AdminMaos"
+import { AdminVaas } from "./AdminVaas"
+import { AdminCoverage } from "./AdminCoverage"
+import { AdminRequests } from "./AdminRequests"
 import { request } from "./Tracking"
 
 type Session = { api: string; token: string }
@@ -22,11 +27,26 @@ const NAV: NavItem[] = [
   { key: "claims", label: "adminClaims", icon: FileText },
   { key: "map", label: "adminMap", icon: Map },
   { key: "audit", label: "adminAudit", icon: ShieldAlert },
+  { key: "mandals", label: "adminMandals", icon: Building2 },
+  { key: "maos", label: "adminMaos", icon: UserPlus },
+  { key: "vaas", label: "adminVaas", icon: Users },
+  { key: "coverage", label: "adminCoverage", icon: Map },
+  { key: "requests", label: "adminRequests", icon: Bell },
 ]
 
 export function Admin({ api, token }: Session) {
   const { t, i18n } = useTranslation()
-  const [page, setPage] = useState<"overview" | "claims" | "map" | "audit">("overview")
+  const [page, setPage] = useState<
+    | "overview"
+    | "claims"
+    | "map"
+    | "audit"
+    | "mandals"
+    | "maos"
+    | "vaas"
+    | "coverage"
+    | "requests"
+  >("overview")
   const [detailId, setDetailId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [mobile, setMobile] = useState(false)
@@ -49,6 +69,11 @@ export function Admin({ api, token }: Session) {
     else if (key === "claims") setPage("claims")
     else if (key === "map") setPage("map")
     else if (key === "audit") setPage("audit")
+    else if (key === "mandals") setPage("mandals")
+    else if (key === "maos") setPage("maos")
+    else if (key === "vaas") setPage("vaas")
+    else if (key === "coverage") setPage("coverage")
+    else if (key === "requests") setPage("requests")
     if (mobile) setOpen(false)
   }
 
@@ -130,15 +155,24 @@ export function Admin({ api, token }: Session) {
           <AdminClaims api={api} token={token} onOpenClaim={openDetail} />
         ) : active === "map" ? (
           <AdminMap api={api} token={token} onOpenClaim={openDetail} />
-        ) : (
+        ) : active === "audit" ? (
           <AdminAudit api={api} token={token} />
+        ) : active === "mandals" ? (
+          <AdminMandals api={api} token={token} />
+        ) : active === "maos" ? (
+          <AdminMaos api={api} token={token} />
+        ) : active === "vaas" ? (
+          <AdminVaas api={api} token={token} />
+        ) : active === "coverage" ? (
+          <AdminCoverage api={api} token={token} />
+        ) : (
+          <AdminRequests api={api} token={token} />
         )}
       </main>
     </div>
   )
 
   function exit() {
-    // Reuse the parent logout flow via a custom event
     window.dispatchEvent(new CustomEvent("admin-logout"))
   }
 }

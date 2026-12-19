@@ -24,6 +24,7 @@ from .mandal import router as mandal_router
 from .operations import router as operations_router
 from .mao import router as mao_router
 from .admin import router as admin_router
+from .registry import router as registry_router
 from .meta import router as meta_router
 from .photos import MAX_BYTES
 from .reminders import lifespan
@@ -178,6 +179,7 @@ app.include_router(mao_router)
 app.include_router(mandal_router)
 app.include_router(operations_router)
 app.include_router(admin_router)
+app.include_router(registry_router)
 app.mount(
     "/portal",
     StaticFiles(

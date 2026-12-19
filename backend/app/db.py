@@ -507,6 +507,74 @@ class VaaNotification(Base):
     read_at: Mapped[datetime | None]
 
 
+class MandalRegistry(Base):
+    """Verified mandal registry keyed by official LGD code."""
+    __tablename__ = "mandal_registry"
+    mandal_code: Mapped[str] = mapped_column(primary_key=True)
+    mandal_name: Mapped[str]
+    district: Mapped[str | None]
+    state: Mapped[str | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class VillageRegistry(Base):
+    """Verified village registry keyed by official village key."""
+    __tablename__ = "village_registry"
+    village_key: Mapped[str] = mapped_column(primary_key=True)
+    village_name: Mapped[str]
+    mandal_code: Mapped[str | None] = mapped_column(index=True)
+    official_code: Mapped[str | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class OfficerAppointment(Base):
+    """Effective-dated MAO appointments (lead / additional)."""
+    __tablename__ = "officer_appointments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    mandal_code: Mapped[str] = mapped_column(index=True)
+    role_type: Mapped[str]  # "lead" or "additional"
+    start_date: Mapped[date]
+    end_date: Mapped[date | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    reason: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class VaaAssignment(Base):
+    """Effective-dated VAA -> village assignments."""
+    __tablename__ = "vaa_assignments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    village_key: Mapped[str] = mapped_column(index=True)
+    mandal_code: Mapped[str | None]
+    start_date: Mapped[date]
+    end_date: Mapped[date | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    reason: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class CoverageRequest(Base):
+    """Tracked coverage requests: pending -> needs_info -> approved/declined/cancelled."""
+    __tablename__ = "coverage_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requester_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    target_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    village_keys: Mapped[str]  # JSON array
+    mandal_code: Mapped[str | None]
+    proposed_vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    start_date: Mapped[date]
+    end_date: Mapped[date | None]
+    reason: Mapped[str]
+    state: Mapped[str]  # pending | needs_info | approved | declined | cancelled
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    decided_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 def migrate() -> None:
     """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
