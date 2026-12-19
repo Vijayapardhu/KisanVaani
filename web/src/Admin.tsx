@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell } from "lucide-react"
+import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell, Calendar, Cloud, AlertTriangle, CreditCard, TrendingUp, Edit3 } from "lucide-react"
 import "./admin.css"
 import { AdminOverview } from "./AdminOverview"
 import { AdminClaims } from "./AdminClaims"
@@ -13,6 +13,12 @@ import { AdminMaos } from "./AdminMaos"
 import { AdminVaas } from "./AdminVaas"
 import { AdminCoverage } from "./AdminCoverage"
 import { AdminRequests } from "./AdminRequests"
+import { AdminCalendar } from "./AdminCalendar"
+import { AdminWeatherAlerts } from "./AdminWeatherAlerts"
+import { AdminPayments } from "./AdminPayments"
+import { AdminEscalation } from "./AdminEscalation"
+import { AdminPerformance } from "./AdminPerformance"
+import { AdminBulk } from "./AdminBulk"
 import { request } from "./Tracking"
 
 type Session = { api: string; token: string }
@@ -34,6 +40,12 @@ const NAV: NavItem[] = [
   { key: "vaas", label: "adminVaas", icon: Users },
   { key: "coverage", label: "adminCoverage", icon: Map },
   { key: "requests", label: "adminRequests", icon: Bell },
+  { key: "calendar", label: "adminCalendar", icon: Calendar },
+  { key: "weather", label: "adminWeatherAlerts", icon: Cloud },
+  { key: "payments", label: "adminPayments", icon: CreditCard },
+  { key: "escalation", label: "adminEscalation", icon: AlertTriangle },
+  { key: "performance", label: "adminPerformance", icon: TrendingUp },
+  { key: "bulk", label: "adminBulk", icon: Edit3 },
 ]
 
 export function Admin({ api, token }: Session) {
@@ -49,6 +61,12 @@ export function Admin({ api, token }: Session) {
     | "vaas"
     | "coverage"
     | "requests"
+    | "calendar"
+    | "weather"
+    | "payments"
+    | "escalation"
+    | "performance"
+    | "bulk"
   >("overview")
   const [detailId, setDetailId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -78,6 +96,12 @@ export function Admin({ api, token }: Session) {
     else if (key === "vaas") setPage("vaas")
     else if (key === "coverage") setPage("coverage")
     else if (key === "requests") setPage("requests")
+    else if (key === "calendar") setPage("calendar")
+    else if (key === "weather") setPage("weather")
+    else if (key === "payments") setPage("payments")
+    else if (key === "escalation") setPage("escalation")
+    else if (key === "performance") setPage("performance")
+    else if (key === "bulk") setPage("bulk")
     if (mobile) setOpen(false)
   }
 
@@ -171,6 +195,20 @@ export function Admin({ api, token }: Session) {
           <AdminVaas api={api} token={token} />
         ) : active === "coverage" ? (
           <AdminCoverage api={api} token={token} />
+        ) : active === "requests" ? (
+          <AdminRequests api={api} token={token} />
+        ) : active === "calendar" ? (
+          <AdminCalendar api={api} token={token} />
+        ) : active === "weather" ? (
+          <AdminWeatherAlerts api={api} token={token} />
+        ) : active === "payments" ? (
+          <AdminPayments api={api} token={token} />
+        ) : active === "escalation" ? (
+          <AdminEscalation api={api} token={token} />
+        ) : active === "performance" ? (
+          <AdminPerformance api={api} token={token} />
+        ) : active === "bulk" ? (
+          <AdminBulk api={api} token={token} />
         ) : (
           <AdminRequests api={api} token={token} />
         )}
