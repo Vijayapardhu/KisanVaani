@@ -1,0 +1,25 @@
+{
+  "dataset": "DEMO generated transition times",
+  "funnel": {
+    "submitted": 60,
+    "vaa_review": 46,
+    "under_review": 1,
+    "mao_review": 44,
+    "returned_to_vaa": 1,
+    "insurer_assessment": 21,
+    "verified": 31,
+    "returned": 1,
+    "approved": 20,
+    "rejected": 10,
+    "withdrawn": 10,
+    "settled": 10
+  },
+  "median_hours": {
+    "submitted": 2.0,
+    "vaa_review": 2.0,
+    "mao_review": 2.0,
+    "verified": 2.0,
+    "insurer_assessment": 2.0,
+    "approved": 2.0
+  }
+}

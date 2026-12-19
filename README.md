@@ -1,3 +1,9 @@
+# KisanVaani Trust Layer
+
+[Setup and evaluations](docs/RUN.md) · [Five-minute demo](docs/DEMO_SCRIPT.md) · [Evidence](docs/PITCH_NUMBERS.md) · [Limits](docs/LIMITS.md)
+
+After installing dependencies, run `./scripts/demo.ps1` in PowerShell. All seeded data are DEMO. The [installed model](docs/MODEL_CORRECTION.md) has a tiny 12-image test set and lacks field validation. Use the linked guides for the current workflow. Earlier notes follow.
+
 # KisanVaani · Farmer access and claim tracking
 
 Use synthetic data only. This checkpoint includes sign-in, SQLite, WhatsApp voice intake, PDF packets, evidence verification, claim tracking and reports.

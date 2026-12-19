@@ -1,0 +1,31 @@
+utterance,language,crop,damage_type,village,loss_date,area_acres
+"I grow rice on 1 acres in Rampur. Survey number 21. On June 1, 2025, flooding damaged my crop.",en,rice,flood,Rampur,2025-06-01,1
+"Survey number 22. On June 2, 2025, drought damaged my crop. I grow cotton on 2 acres in Rampur.",en,cotton,drought,Rampur,2025-06-02,2
+"On June 3, 2025, pests damaged my crop. I grow maize on 3 acres in Rampur. Survey number 23.",en,maize,pest,Rampur,2025-06-03,3
+"I grow rice on 4 acres in Rampur. Survey number 24. On June 4, 2025, hail damaged my crop.",en,rice,hail/lodging,Rampur,2025-06-04,4
+"Survey number 25. On June 5, 2025, flooding damaged my crop. I grow cotton on 5 acres in Rampur.",en,cotton,flood,Rampur,2025-06-05,5
+"On June 6, 2025, drought damaged my crop. I grow maize on 6 acres in Rampur. Survey number 26.",en,maize,drought,Rampur,2025-06-06,6
+"I grow rice on 7 acres in Rampur. Survey number 27. On June 7, 2025, pests damaged my crop.",en,rice,pest,Rampur,2025-06-07,7
+"Survey number 28. On June 8, 2025, hail damaged my crop. I grow cotton on 8 acres in Rampur.",en,cotton,hail/lodging,Rampur,2025-06-08,8
+"On June 9, 2025, flooding damaged my crop. I grow maize on 9 acres in Rampur. Survey number 29.",en,maize,flood,Rampur,2025-06-09,9
+"I grow rice on 10 acres in Rampur. Survey number 30. On June 10, 2025, drought damaged my crop.",en,rice,drought,Rampur,2025-06-10,10
+रामपुर में मेरी 1 एकड़ धान की फसल है. सर्वे नंबर 21. 1 जून 2025 को बाढ़ से फसल खराब हुई.,hi,rice,flood,Rampur,2025-06-01,1
+सर्वे नंबर 22. 2 जून 2025 को सूखे से फसल खराब हुई. रामपुर में मेरी 2 एकड़ कपास की फसल है.,hi,cotton,drought,Rampur,2025-06-02,2
+3 जून 2025 को कीटों से फसल खराब हुई. रामपुर में मेरी 3 एकड़ मक्का की फसल है. सर्वे नंबर 23.,hi,maize,pest,Rampur,2025-06-03,3
+रामपुर में मेरी 4 एकड़ धान की फसल है. सर्वे नंबर 24. 4 जून 2025 को ओलों से फसल खराब हुई.,hi,rice,hail/lodging,Rampur,2025-06-04,4
+सर्वे नंबर 25. 5 जून 2025 को बाढ़ से फसल खराब हुई. रामपुर में मेरी 5 एकड़ कपास की फसल है.,hi,cotton,flood,Rampur,2025-06-05,5
+6 जून 2025 को सूखे से फसल खराब हुई. रामपुर में मेरी 6 एकड़ मक्का की फसल है. सर्वे नंबर 26.,hi,maize,drought,Rampur,2025-06-06,6
+रामपुर में मेरी 7 एकड़ धान की फसल है. सर्वे नंबर 27. 7 जून 2025 को कीटों से फसल खराब हुई.,hi,rice,pest,Rampur,2025-06-07,7
+सर्वे नंबर 28. 8 जून 2025 को ओलों से फसल खराब हुई. रामपुर में मेरी 8 एकड़ कपास की फसल है.,hi,cotton,hail/lodging,Rampur,2025-06-08,8
+9 जून 2025 को बाढ़ से फसल खराब हुई. रामपुर में मेरी 9 एकड़ मक्का की फसल है. सर्वे नंबर 29.,hi,maize,flood,Rampur,2025-06-09,9
+रामपुर में मेरी 10 एकड़ धान की फसल है. सर्वे नंबर 30. 10 जून 2025 को सूखे से फसल खराब हुई.,hi,rice,drought,Rampur,2025-06-10,10
+రాంపూర్ గ్రామంలో నాకు 1 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 21. 2025 జూన్ 1న వరద వల్ల పంట నష్టం జరిగింది.,te,rice,flood,Rampur,2025-06-01,1
+సర్వే నంబర్ 22. 2025 జూన్ 2న కరువు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 2 ఎకరాల పత్తి పంట ఉంది.,te,cotton,drought,Rampur,2025-06-02,2
+2025 జూన్ 3న పురుగులు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 3 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 23.,te,maize,pest,Rampur,2025-06-03,3
+రాంపూర్ గ్రామంలో నాకు 4 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 24. 2025 జూన్ 4న వడగళ్ళు వల్ల పంట నష్టం జరిగింది.,te,rice,hail/lodging,Rampur,2025-06-04,4
+సర్వే నంబర్ 25. 2025 జూన్ 5న వరద వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 5 ఎకరాల పత్తి పంట ఉంది.,te,cotton,flood,Rampur,2025-06-05,5
+2025 జూన్ 6న కరువు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 6 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 26.,te,maize,drought,Rampur,2025-06-06,6
+రాంపూర్ గ్రామంలో నాకు 7 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 27. 2025 జూన్ 7న పురుగులు వల్ల పంట నష్టం జరిగింది.,te,rice,pest,Rampur,2025-06-07,7
+సర్వే నంబర్ 28. 2025 జూన్ 8న వడగళ్ళు వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 8 ఎకరాల పత్తి పంట ఉంది.,te,cotton,hail/lodging,Rampur,2025-06-08,8
+2025 జూన్ 9న వరద వల్ల పంట నష్టం జరిగింది. రాంపూర్ గ్రామంలో నాకు 9 ఎకరాల మొక్కజొన్న పంట ఉంది. సర్వే నంబర్ 29.,te,maize,flood,Rampur,2025-06-09,9
+రాంపూర్ గ్రామంలో నాకు 10 ఎకరాల వరి పంట ఉంది. సర్వే నంబర్ 30. 2025 జూన్ 10న కరువు వల్ల పంట నష్టం జరిగింది.,te,rice,drought,Rampur,2025-06-10,10

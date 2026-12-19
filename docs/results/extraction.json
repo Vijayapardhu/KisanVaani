@@ -1,0 +1,14 @@
+{
+  "dataset": "DEMO typed text only, no speech",
+  "attempts": 30,
+  "responses": 30,
+  "errors": {},
+  "accuracy_percent": {
+    "crop": 53.33,
+    "damage_type": 100.0,
+    "village": 33.33,
+    "loss_date": 100.0,
+    "area_acres": 100.0
+  },
+  "overall_percent": 77.33
+}

@@ -1,0 +1,15 @@
+{
+  "dataset": "DEMO synthetic metadata and predictions, village at 16 N 81 E",
+  "bad": 20,
+  "good": 20,
+  "detected": 16,
+  "false_positives": 0,
+  "by_kind": {
+    "duplicate": 4,
+    "far": 0,
+    "late": 4,
+    "repeat": 4,
+    "dry": 4,
+    "good": 0
+  }
+}
