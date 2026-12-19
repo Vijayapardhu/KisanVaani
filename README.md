@@ -31,7 +31,9 @@ Open http://localhost:5173. Local mode uses a separate local.db and no public tu
 |---|---|---|
 | farmer | FARMER_PASSWORD | 0 own claims |
 | officer | OFFICER_PASSWORD | 0 total claims |
-| admin | ADMIN_PASSWORD | 3 users |
+| admin | ADMIN_PASSWORD | 5 users |
+| vaa | VAA_PASSWORD | VAA panel, no villages until admin assigns one |
+| mao | MAO_PASSWORD | MAO notification feed |
 
 Sign out between accounts. Try the language selector and an incorrect password. The web client keeps the bearer token in memory until sign-out or reload. Tokens expire after 30 minutes.
 
@@ -197,3 +199,31 @@ The last signed inbound message from a linked sender opens a 24-hour window. The
 - GET /officer/claims lists the review queue. POST /claims/{claim_id}/status accepts a JSON body such as {"status":"under_review"}.
 - GET /reports/monthly?month=2026-12 and GET /reports/monthly.csv?month=2026-12 require an officer token.
 - Run .venv\Scripts\python -m pytest backend -q for the isolated backend tests. Reminder tests mock Twilio without sending any messages.
+
+## VAA panel
+
+The Village Agriculture Assistant (VAA) panel is a mobile-first, village-scoped review console for claims. Full reference: [docs/vaa-panel.md](docs/vaa-panel.md). Implementation plan: [docs/vaa-panel-plan.md](docs/vaa-panel-plan.md).
+
+- **Roles.** `vaa` and `mao` join the existing `farmer`, `officer` and `admin` roles. The seed creates one account per role using `*_PASSWORD` values from `.env` (`VAA_PASSWORD`, `MAO_PASSWORD` included). The legacy officer console is unchanged.
+- **Scope.** A VAA only sees claims from villages assigned by an admin (`vaa_villages`). The JWT carries the village scope, and the server re-checks assignments on every `/vaa/*` request. Out-of-scope claims return 404.
+- **Queue.** `GET /vaa/claims` returns claims sorted by loss date / 72-hour deadline with `new`, `pending`, `returned`, `forwarded` buckets, overdue flags, counters and filters for village, crop, state, date and free-text search (claim ID, farmer name, survey number).
+- **Claim detail.** Farmer info with call/SMS links, geo-tagged photos (protected endpoint), SVG map of village boundary, parcel polygon, walked boundary and photo points, parcel check (`inside`/`ambiguous`/`outside`/`no_map`), automated flags, weather, masked transcript and merged history. Flags are advisory and never change a claim status.
+- **Actions.** Confirm evidence and survey number, forward to MAO (requires confirm first), return to farmer with a mandatory reason and missing-items list, request re-photo (clears existing photos and returns the claim) or site visit, flag suspected misuse for MAO attention, and walk-the-boundary GPS capture. Every action is stored with officer, time and reason in the append-only `vaa_actions` table plus the `Audit` log; `client_id` makes offline retries idempotent.
+- **Land tools.** `POST /vaa/claims/{id}/boundary` turns 3+ GPS corners into a polygon, stores a capture and upserts the local parcel for `(village, survey_no)`, then compares recorded area with declared area (tolerance `max(0.1, 10%)` acres). Parcels and village boundaries are demo data, not a land-registry feed; admins upload them via `POST /admin/parcels` and `POST /admin/villages/{key}/boundary`.
+- **Offline and notifications.** Actions queue in `localStorage` (`kv-vaa-queue`) and replay in order when online. In-app notifications cover new claims, deadlines within 12 hours (`vaa`) and forwarded/flagged/site-visit events (`mao`). Browser notifications are opt-in. The shell must be loaded once; there is no service-worker cache.
+- **Languages.** English, Hindi and Telugu strings are included for the panel.
+
+### Try it locally
+
+1. Sign in as `admin` (`ADMIN_PASSWORD`) and assign a village to the `vaa` user, for example with the API:
+
+   ```powershell
+   $admin = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/login -ContentType application/json -Body '{"username":"admin","password":"<ADMIN_PASSWORD>"}'
+   $h = @{ Authorization = "Bearer $($admin.access_token)" }
+   $vaa = (Invoke-RestMethod -Uri http://127.0.0.1:8000/admin/vaa -Headers $h) | Where-Object username -eq "vaa"
+   Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/admin/vaa/$($vaa.id)/villages" -Headers $h -ContentType application/json -Body '{"village":"Rampur"}'
+   ```
+
+2. Sign in as `vaa` (`VAA_PASSWORD`). Its claims from assigned villages appear ordered by deadline. Confirm a claim, then forward it to the MAO or return it with a reason and missing items; use Walk boundary to record a plot polygon from the field.
+3. Sign in as `mao` (`MAO_PASSWORD`) to see forwarded, flagged and site-visit notifications. A full MAO claim-review console is not part of this pass.
+4. Run `.venv\Scripts\python -m pytest backend/test_vaa.py -q` for the VAA tests and `npm.cmd --prefix web run build` for the web build.

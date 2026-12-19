@@ -120,7 +120,9 @@ def tick(at: datetime | None = None) -> None:
             .outerjoin(Verification)
             .where(
                 Verification.claim_id.is_(None),
-                Claim.status.in_([Status.submitted, Status.under_review]),
+                Claim.status.in_(
+                    [Status.submitted, Status.under_review, Status.returned]
+                ),
             )
         )
         for claim in db.scalars(pending).all():

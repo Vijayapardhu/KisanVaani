@@ -35,16 +35,18 @@ class Login(BaseModel):
 class Token(BaseModel):
     access_token: str
     role: Role
+    scope: list[str] = []
 
 
-def issue(user: User) -> Token:
+def issue(user: User, scope: list[str] | None = None) -> Token:
     expiry = datetime.now(timezone.utc) + timedelta(minutes=30)
+    villages = scope or []
     encoded = jwt.encode(
-        {"sub": str(user.id), "exp": expiry},
+        {"sub": str(user.id), "exp": expiry, "scope": villages},
         settings.jwt_secret.get_secret_value(),
         algorithm="HS256",
     )
-    return Token(access_token=encoded, role=user.role)
+    return Token(access_token=encoded, role=user.role, scope=villages)
 
 
 def current(

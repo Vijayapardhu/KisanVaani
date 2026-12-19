@@ -28,6 +28,10 @@ from .db import (
     StatusNotice,
     Transition,
     User,
+    VaaNotification,
+    VaaReview,
+    VaaState,
+    VaaVillage,
     Verification,
 )
 from .evidence import ClaimID, Farmer, Reader, Result, authorized
@@ -38,8 +42,9 @@ router = APIRouter()
 Officer = Annotated[User, Depends(require(Role.officer))]
 Month = Annotated[str, Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")]
 NEXT = {
-    Status.submitted: [Status.under_review],
-    Status.under_review: [Status.verified],
+    Status.submitted: [Status.under_review, Status.returned],
+    Status.under_review: [Status.verified, Status.returned],
+    Status.returned: [Status.submitted],
     Status.verified: [Status.approved, Status.rejected],
     Status.approved: [Status.settled],
     Status.rejected: [Status.settled],
@@ -158,21 +163,92 @@ def audit(db: Session, user: User, request: Request, action: str, target: str) -
     )
 
 
+def resubmitted(db, claim: Claim) -> None:
+    """Hand a returned claim back to the VAA's new queue."""
+    review = db.get(VaaReview, claim.id)
+    if review is not None:
+        review.state = VaaState.new
+        review.reason = None
+        review.missing_json = None
+    vaas = db.scalars(
+        select(VaaVillage.user_id).where(
+            VaaVillage.village_key == claim.village_key,
+            VaaVillage.active.is_(True),
+        )
+    )
+    for vaa_id in vaas:
+        db.add(
+            VaaNotification(
+                user_id=vaa_id,
+                claim_id=claim.id,
+                kind="resubmitted",
+                body=claim.id,
+            )
+        )
+
+
 @router.post("/claims/{claim_id}/status")
 def change(
     claim_id: ClaimID,
     data: Change,
     request: Request,
     db: DB,
-    user: Officer,
+    user: Annotated[User, Depends(require(Role.officer, Role.farmer))],
     tasks: BackgroundTasks,
 ) -> Detail:
     claim = authorized(db, claim_id, user)
+    resubmit = user.role == Role.farmer
+    if resubmit and not (
+        claim.status == Status.returned and data.status == Status.submitted
+    ):
+        raise HTTPException(403, "Access denied")
     if data.status not in NEXT[claim.status]:
         raise HTTPException(409, "invalidTransition")
     if data.status == Status.verified and not db.get(Verification, claim.id):
         raise HTTPException(409, "needsEvidence")
-    return transition(db, claim, user, data.status, tasks, request)
+    result = transition(db, claim, user, data.status, tasks, request, resubmit)
+    return result
+
+
+def transition(
+    db, claim, user, status, tasks, request, resubmit: bool = False
+) -> Detail:
+    claim_id = claim.id
+    changed = db.execute(
+        update(Claim)
+        .where(Claim.id == claim.id, Claim.status == claim.status)
+        .values(status=status)
+    )
+    if changed.rowcount != 1:
+        raise HTTPException(409, "invalidTransition")
+    claim.status = status
+    if status == Status.withdrawn:
+        db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
+    event = Transition(
+        claim_id=claim.id,
+        actor_id=user.id,
+        status=status,
+        timestamp=datetime.now(UTC).replace(tzinfo=None),
+    )
+    db.add(event)
+    db.flush()
+    db.add(StatusNotice(event_id=event.id, delivery="pending"))
+    tasks.add_task(deliver, event.id)
+    if resubmit:
+        resubmitted(db, claim)
+    audit(
+        db,
+        user,
+        request,
+        "resubmit_claim"
+        if resubmit
+        else "withdraw_claim"
+        if status == Status.withdrawn
+        else "status_change",
+        claim.id,
+    )
+    db.commit()
+    return detail(claim_id, db, user)
 
 
 class Withdrawal(BaseModel):
@@ -193,33 +269,6 @@ def withdraw(
     if not data.confirm or claim.status not in (Status.submitted, Status.under_review):
         raise HTTPException(409, "invalidTransition")
     return transition(db, claim, user, Status.withdrawn, tasks, request)
-
-
-def transition(db, claim, user, status, tasks, request):
-    claim_id = claim.id
-    changed = db.execute(
-        update(Claim)
-        .where(Claim.id == claim.id, Claim.status == claim.status)
-        .values(status=status)
-    )
-    if changed.rowcount != 1:
-        raise HTTPException(409, "invalidTransition")
-    if status == Status.withdrawn:
-        db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
-    event = Transition(claim_id=claim.id, actor_id=user.id, status=status)
-    db.add(event)
-    db.flush()
-    db.add(StatusNotice(event_id=event.id, delivery="pending"))
-    tasks.add_task(deliver, event.id)
-    audit(
-        db,
-        user,
-        request,
-        "withdraw_claim" if status == Status.withdrawn else "status_change",
-        claim.id,
-    )
-    db.commit()
-    return detail(claim_id, db, user)
 
 
 class Monthly(BaseModel):

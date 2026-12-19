@@ -1,0 +1,1146 @@
+/* VAA field verification panel: mobile-first, full-height workspace. */
+.portal.vaaPortal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  padding: 12px clamp(10px, 2vw, 24px) 0;
+  overflow: clip;
+}
+.portal.vaaPortal > section.vaa {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.vaaApp {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #f1f4ec;
+  border: 1px solid #d5dfd3;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  color: #17382d;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Header */
+.vaaApp .vaaTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  background: #0f4a37;
+  color: #f7fbf6;
+}
+.vaaTitle {
+  min-width: 0;
+}
+.vaaApp .vaaTitle h1 {
+  margin: 0;
+  color: #fff;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.vaaTitle p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.22rem;
+  margin: 0.25rem 0 0;
+  color: #cfe6da;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.vaaTools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+}
+.vaaOfflinePill,
+.vaaSyncPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vaaOfflinePill {
+  background: #f4b946;
+  color: #4a2c00;
+}
+.vaaSyncPill {
+  background: #ffffff24;
+  color: #eaf7ef;
+  border: 1px solid #ffffff40;
+}
+.vaaApp .vaaBell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #ffffff3d;
+  border-radius: 50%;
+  background: #ffffff1a;
+  color: #fff;
+}
+.vaaApp .vaaBell:hover:not(:disabled) {
+  background: #ffffff2e;
+}
+.vaaBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #d95734;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* General controls inside the panel */
+.vaaApp button {
+  width: auto;
+  margin: 0;
+  min-height: 44px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.vaaApp button:disabled {
+  cursor: not-allowed;
+}
+.vaaApp input,
+.vaaApp select,
+.vaaApp textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 0.3rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #b8c9bd;
+  border-radius: 10px;
+  background: #fff;
+  color: #17382d;
+  font: inherit;
+  font-weight: 500;
+}
+.vaaApp textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.vaaApp input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #106248;
+  flex: none;
+}
+.vaaApp label {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.vaaApp .plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.35rem 0.45rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #126044;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.vaaApp .plain:hover:not(:disabled) {
+  background: #e6f0e8;
+}
+.vaaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.25rem 0.95rem;
+  border: 1px solid #0d523c;
+  border-radius: 10px;
+  background: #106248;
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vaaApp .vaaBtn:hover:not(:disabled) {
+  background: #0b4e39;
+}
+.vaaApp .vaaBtn.secondary {
+  background: #e7f1e9;
+  color: #124735;
+  border-color: #b9cfc0;
+}
+.vaaApp .vaaBtn.secondary:hover:not(:disabled) {
+  background: #dcebe0;
+}
+.vaaApp .vaaBtn:disabled {
+  opacity: 0.55;
+}
+
+/* Messages and notifications */
+.vaaMessages {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.9rem 0;
+}
+.vaaApp [role="alert"],
+.vaaError {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #f0c3b7;
+  border-radius: 10px;
+  background: #fdeee7;
+  color: #8f2c18;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.vaaApp .vaaNotice {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #bfdcc9;
+  border-radius: 10px;
+  background: #e9f5ec;
+  color: #11583d;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.vaaApp [role="status"].vaaOfflinePill,
+.vaaApp [role="status"].vaaSyncPill {
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+}
+.vaaNotesPanel {
+  position: absolute;
+  z-index: 30;
+  top: 68px;
+  right: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(360px, calc(100% - 1.5rem));
+  max-height: min(70%, 520px);
+  padding: 0.85rem;
+  border: 1px solid #d0ddd2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 16px 48px #102f2633;
+  overflow: hidden;
+}
+.vaaNotesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.vaaNotesHead h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.vaaNotesList {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.vaaApp .vaaNotesList button {
+  display: grid;
+  gap: 0.12rem;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #17382d;
+  font-weight: 500;
+  text-align: left;
+}
+.vaaApp .vaaNotesList button:hover:not(:disabled) {
+  background: #eef5ef;
+}
+.vaaNotesList li.unread button {
+  background: #e9f4ec;
+}
+.vaaNotesList b {
+  font-size: 0.84rem;
+}
+.vaaNotesList span {
+  color: #5c7265;
+  font-size: 0.73rem;
+}
+
+/* Main scrolling body */
+.vaaBody {
+  min-height: 0;
+  padding: 0.75rem clamp(0.65rem, 2.5vw, 1.4rem) 4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.vaaQueue,
+.vaaDetail {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.vaaEmpty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px dashed #c6d5ca;
+  border-radius: 14px;
+  background: #fff;
+  color: #586f62;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* Queue */
+.vaaCounters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(58px, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+}
+.vaaApp .vaaCounter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 100%;
+  min-height: 62px;
+  margin: 0;
+  padding: 0.45rem 0.2rem;
+  border: 1px solid #d3ded5;
+  border-radius: 12px;
+  background: #fff;
+  color: #234437;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.vaaApp .vaaCounter:hover:not(:disabled) {
+  background: #f5f9f5;
+}
+.vaaCounter span {
+  color: #4f6659;
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-align: center;
+}
+.vaaCounter b {
+  color: #143c2d;
+  font-size: 1.22rem;
+}
+.vaaApp .vaaCounter[aria-pressed="true"],
+.vaaApp .vaaCounter[aria-pressed="true"]:hover {
+  border-color: #0d4533;
+  background: #105b43;
+  color: #fff;
+}
+.vaaCounter[aria-pressed="true"] span,
+.vaaCounter[aria-pressed="true"] b {
+  color: #fff;
+}
+.vaaFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid #d8e2d9;
+  border-radius: 14px;
+  background: #fff;
+}
+.vaaFilters label {
+  display: block;
+  min-width: 0;
+}
+.vaaFilters label > span {
+  display: block;
+  margin-bottom: 0.05rem;
+  color: #50675b;
+  font-size: 0.73rem;
+  font-weight: 650;
+}
+.vaaFilters input,
+.vaaFilters select {
+  min-height: 44px;
+  margin-top: 0.05rem;
+  padding: 0.42rem 0.55rem;
+  font-size: 0.86rem;
+}
+.vaaSearch {
+  grid-column: 1 / -1;
+}
+.vaaSearch > div {
+  position: relative;
+  color: #647b6e;
+}
+.vaaSearch svg {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.vaaSearch input {
+  padding-left: 2.15rem;
+}
+.vaaApp .vaaRefresh {
+  grid-column: 1 / -1;
+  justify-self: end;
+  align-self: center;
+  min-height: 40px;
+  font-size: 0.8rem;
+}
+.spin {
+  animation: vaaSpin 1s linear infinite;
+}
+@keyframes vaaSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.vaaShown {
+  margin: 0.55rem 0.15rem;
+  color: #5a7264;
+  font-size: 0.76rem;
+}
+.vaaList {
+  display: grid;
+  gap: 0.6rem;
+}
+.vaaApp .vaaCase {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.78rem 0.85rem;
+  border: 1px solid #d4dfd6;
+  border-left: 5px solid #2e7d5c;
+  border-radius: 14px;
+  background: #fff;
+  color: #153b2c;
+  font-weight: 500;
+  text-align: left;
+  box-shadow: 0 1px 2px #102f260d;
+}
+.vaaApp .vaaCase:hover:not(:disabled) {
+  border-color: #a9c3b2;
+  background: #f8fbf7;
+}
+.vaaApp .vaaCase.isOverdue {
+  border-left-color: #b63c22;
+  background: #fff8f5;
+}
+.vaaApp .vaaCase.bucket-forwarded {
+  border-left-color: #2b6aa3;
+}
+.vaaApp .vaaCase.bucket-returned {
+  border-left-color: #a56a12;
+}
+.vaaCaseTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.vaaCaseTop strong {
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.vaaCaseMid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.vaaCaseMid > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vaaCaseMid small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  color: #566e61;
+  font-size: 0.73rem;
+  font-weight: 500;
+}
+.vaaCaseBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.vaaCaseBottom > svg {
+  margin-left: auto;
+  color: #688074;
+  flex: none;
+}
+.vaaTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 20px;
+  background: #e8f3eb;
+  color: #1d5f45;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+.vaaTime.urgent {
+  background: #fff0d4;
+  color: #81530a;
+}
+.vaaTime.overdue {
+  background: #fbe3dc;
+  color: #962c18;
+}
+.vaaFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+.vaaFlag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.14rem 0.45rem;
+  border: 1px solid #f1d8ae;
+  border-radius: 20px;
+  background: #fdf1df;
+  color: #8a4810;
+  font-size: 0.69rem;
+  font-weight: 650;
+}
+
+/* Chips */
+.vaaChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+}
+.vaaApp .vaaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #e7efe9;
+  color: #2c5645;
+  font-size: 0.69rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.vaaApp .vaaChip.new {
+  background: #e2effa;
+  color: #1c5584;
+}
+.vaaApp .vaaChip.pending {
+  background: #fbf1d9;
+  color: #80570c;
+}
+.vaaApp .vaaChip.returned,
+.vaaApp .vaaChip.rejected {
+  background: #fde8dd;
+  color: #953715;
+}
+.vaaApp .vaaChip.forwarded {
+  background: #e5ecfa;
+  color: #2b4f98;
+}
+.vaaApp .vaaChip.verified,
+.vaaApp .vaaChip.approved,
+.vaaApp .vaaChip.settled {
+  background: #dff3e6;
+  color: #0e603c;
+}
+.vaaApp .vaaChip.status {
+  background: #eef2ee;
+  color: #3e5549;
+}
+
+/* Detail */
+.vaaDetailBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.vaaDetailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+.vaaDetailHead h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  overflow-wrap: anywhere;
+}
+.vaaDetailHead p {
+  margin: 0.18rem 0 0;
+  color: #4f6659;
+  font-size: 0.82rem;
+}
+.vaaCard,
+.vaaActions,
+.vaaBoundary {
+  margin-bottom: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid #d6e1d8;
+  border-radius: 15px;
+  background: #fff;
+}
+.vaaCard h3,
+.vaaActions h3,
+.vaaBoundary h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  color: #133b2c;
+  font-size: 0.93rem;
+  font-weight: 750;
+}
+.vaaCard h4,
+.vaaBoundary h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.82rem;
+}
+.vaaFarmer {
+  border-left: 5px solid #246c4e;
+}
+.vaaBig {
+  margin: 0.05rem 0 0.25rem;
+  font-size: 1.12rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.vaaFarmer p {
+  margin: 0.2rem 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.vaaContact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.vaaHint {
+  margin: 0.25rem 0 0;
+  color: #5b7264;
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+.vaaGrid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vaaParcelResult {
+  display: inline-block;
+  margin: 0.05rem 0 0.35rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+.result-inside {
+  background: #dff3e5;
+  color: #0d5c38;
+}
+.result-ambiguous {
+  background: #fdf0cf;
+  color: #7e5208;
+}
+.result-outside {
+  background: #fbe4df;
+  color: #9b2f1d;
+}
+.result-no_map {
+  background: #e8edf0;
+  color: #3f5867;
+}
+.vaaFlagList {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vaaFlagList li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #f3dcc0;
+  border-radius: 10px;
+  background: #fdf4e7;
+  font-size: 0.8rem;
+}
+.vaaFlagList b {
+  color: #7d3e0d;
+}
+.vaaOk {
+  margin: 0;
+  color: #0d6a43;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.vaaWarn {
+  color: #9b4315;
+  font-weight: 700;
+}
+.vaaQueued {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #efd39c;
+  border-radius: 10px;
+  background: #fff4dd;
+  color: #754a0d;
+  font-size: 0.8rem;
+}
+.vaaDeadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #c5ddcf;
+  border-radius: 11px;
+  background: #e8f3ec;
+  color: #15553d;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.vaaDeadline.urgent {
+  border-color: #efcf95;
+  background: #fff2da;
+  color: #7d4b06;
+}
+.vaaDeadline.overdue {
+  border-color: #efbbb0;
+  background: #fde7e1;
+  color: #922b18;
+}
+
+/* Map, photos, weather, transcript */
+.vaaMap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #dce7dd;
+  border-radius: 12px;
+  background: #eef4ec;
+}
+.vaaMapLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.45rem;
+  color: #4f6659;
+  font-size: 0.72rem;
+}
+.vaaMapLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.vaaMapLegend i {
+  display: inline-block;
+  width: 15px;
+  height: 9px;
+  border-radius: 2px;
+}
+.lgVillage {
+  background: #cfe3d580;
+  border: 1.5px dashed #2e6f54;
+}
+.lgParcel {
+  background: #f3cf7a66;
+  border: 1.5px solid #a86a0c;
+}
+.lgRecorded {
+  background: transparent;
+  border: 1.5px dashed #0c4f8a;
+}
+.lgPhoto {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50% !important;
+  background: #b8452e;
+}
+.vaaGallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.vaaApp .vaaGallery a {
+  display: block;
+  line-height: 0;
+}
+.vaaPhoto {
+  margin: 0;
+  border: 1px solid #dce5dd;
+  border-radius: 12px;
+  background: #f5f8f3;
+  overflow: hidden;
+}
+.vaaPhoto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  background: #0f1f18;
+  object-fit: contain;
+}
+.vaaPhotoLoading {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  aspect-ratio: 4 / 3;
+  color: #5b7264;
+  font-size: 0.78rem;
+}
+.vaaPhoto figcaption {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.5rem 0.65rem;
+  color: #4f6659;
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+.vaaPhoto figcaption b {
+  color: #17382d;
+  font-size: 0.8rem;
+}
+.vaaWeather {
+  margin: 0.65rem 0 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  background: #eef5ee;
+  color: #315445;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.vaaCard blockquote {
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border-left: 3px solid #8bb39c;
+  border-radius: 0 10px 10px 0;
+  background: #f4f7f1;
+  color: #26483a;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Actions */
+.vaaActionTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.vaaApp .vaaActionTabs .vaaBtn {
+  min-height: 42px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+}
+.vaaActionForm {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #e3ebe4;
+}
+.vaaActionForm h4 {
+  margin: 0;
+  color: #315f4a;
+  font-size: 0.85rem;
+}
+.vaaActionForm label {
+  display: block;
+}
+.vaaActionForm fieldset {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #dce6de;
+  border-radius: 10px;
+}
+.vaaActionForm legend {
+  padding: 0 0.25rem;
+  color: #50675b;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.vaaCheck {
+  display: flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0;
+  font-size: 0.84rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.vaaFormActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Walk-the-boundary */
+.vaaBoundary > label {
+  display: block;
+  margin-top: 0.55rem;
+}
+.vaaGeo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+.vaaGeoFix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  background: #eef5ee;
+  color: #2a5341;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.vaaBoundaryPoints {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+  padding-left: 1.35rem;
+  font-size: 0.79rem;
+}
+.vaaBoundaryPoints li button,
+.vaaApp .vaaBoundaryPoints .plain {
+  min-height: 36px;
+  padding: 0.1rem 0.25rem;
+  color: #9b3a20;
+  text-decoration: none;
+}
+.vaaCompare {
+  margin: 0.45rem 0 0.6rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #dce5dd;
+  border-radius: 10px;
+  background: #f5f8f3;
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+.vaaCompare p {
+  margin: 0.15rem 0;
+}
+
+/* History timeline */
+.vaaTimeline {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vaaTimeline li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+.vaaTimelineDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.3rem;
+  border-radius: 50%;
+  background: #2d7a59;
+  box-shadow: 0 0 0 3px #e1efe6;
+}
+.vaaTimeline b {
+  display: block;
+  font-size: 0.83rem;
+}
+.vaaTimeline div > span {
+  display: block;
+  color: #5c7265;
+  font-size: 0.73rem;
+}
+.vaaTimeline p {
+  margin: 0.22rem 0 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: #f3f7f2;
+  color: #3d5848;
+  font-size: 0.79rem;
+}
+
+/* Tablets and desktop */
+@media (min-width: 760px) {
+  .vaaApp .vaaTop {
+    padding: 0.9rem 1.35rem;
+  }
+  .vaaNotesPanel {
+    top: 74px;
+    right: 1.35rem;
+  }
+  .vaaBody {
+    padding-top: 1rem;
+  }
+  .vaaCounters {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .vaaApp .vaaCounter {
+    flex-direction: row;
+    gap: 0.4rem;
+    min-height: 52px;
+    padding: 0.45rem 0.6rem;
+  }
+  .vaaCounter span {
+    font-size: 0.78rem;
+  }
+  .vaaFilters {
+    grid-template-columns: minmax(170px, 1.6fr) repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 0.65rem;
+    padding: 0.8rem;
+  }
+  .vaaSearch {
+    grid-column: auto;
+  }
+  .vaaApp .vaaRefresh {
+    grid-column: auto;
+    align-self: end;
+    padding-inline: 0.5rem;
+  }
+  .vaaDetailHead h2 {
+    font-size: 1.35rem;
+  }
+  .vaaGrid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 0.7rem;
+  }
+  .vaaGrid2 .vaaCard {
+    margin-bottom: 0;
+  }
+  .vaaGallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vaaApp .vaaCase {
+    padding: 0.85rem 1rem;
+  }
+  .vaaCaseBottom {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 739px) {
+  .portal.vaaPortal {
+    gap: 6px;
+    padding: 6px 6px 0;
+  }
+  .vaaApp {
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .vaaCounters {
+    gap: 0.28rem;
+  }
+  .vaaApp .vaaCounter {
+    min-height: 60px;
+    padding: 0.4rem 0.12rem;
+  }
+  .vaaCounter span {
+    font-size: 0.63rem;
+  }
+  .vaaTitle p {
+    font-size: 0.72rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

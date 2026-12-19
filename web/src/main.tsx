@@ -11,6 +11,8 @@ import "./portal.css"
 import "./officer.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
+import { Vaa } from "./Vaa"
+import { Mao } from "./Mao"
 
 import { Access } from "./Access"
 import { api } from "./Support"
@@ -27,8 +29,9 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+type Role = "farmer" | "officer" | "admin" | "vaa" | "mao"
 type Session = {
-  role: "farmer" | "officer" | "admin"
+  role: Role
   token: string
   browser?: string
   count: number
@@ -231,12 +234,17 @@ function App() {
         </div>
       </main>
     )
+  const portalRole = session.role === "mao" ? "vaa" : session.role
   return (
-    <main className={`portal ${session.role}Portal`}>
+    <main className={`portal ${portalRole}Portal`}>
       <Header exit={exit} />
-      <section className={session.role}>
+      <section className={portalRole}>
         {session.role === "officer" ? (
           <Officer api={api} token={session.token} />
+        ) : session.role === "vaa" ? (
+          <Vaa api={api} token={session.token} />
+        ) : session.role === "mao" ? (
+          <Mao api={api} token={session.token} />
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
         ) : (

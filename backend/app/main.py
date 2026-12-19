@@ -22,8 +22,10 @@ from .meta import router as meta_router
 from .photos import MAX_BYTES
 from .reminders import lifespan
 from .scheme_api import router as scheme_router
+from .scope import scopes_for
 from .telegram import router as telegram_router
 from .tracking import router as tracking_router
+from .vaa import router as vaa_router
 from .whatsapp import router
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -52,7 +54,7 @@ async def bound_uploads(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.web_origin],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -87,7 +89,7 @@ def login(data: Login, request: Request, db: DB) -> Token:
         )
     )
     db.commit()
-    return issue(user)
+    return issue(user, scopes_for(db, user))
 
 
 @app.get("/claims")
@@ -119,6 +121,7 @@ def accounts(
 
 
 app.include_router(tracking_router)
+app.include_router(vaa_router)
 app.include_router(router)
 app.include_router(meta_router)
 app.include_router(telegram_router)

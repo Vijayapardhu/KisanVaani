@@ -14,6 +14,9 @@ from .db import (
     Status,
     Transition,
     User,
+    VaaNotification,
+    VaaVillage,
+    village_key,
 )
 from .groq import IST, CropTurn, Fields, Transcript
 
@@ -130,6 +133,21 @@ def record(
             )
         )
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=claim.status))
+    vaas = db.scalars(
+        select(VaaVillage.user_id).where(
+            VaaVillage.village_key == village_key(claim.village),
+            VaaVillage.active.is_(True),
+        )
+    )
+    for vaa_id in vaas:
+        db.add(
+            VaaNotification(
+                user_id=vaa_id,
+                claim_id=claim.id,
+                kind="new",
+                body=claim.id,
+            )
+        )
     db.add(
         Audit(
             user_id=user.id,
