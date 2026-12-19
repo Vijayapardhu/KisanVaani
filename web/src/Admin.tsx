@@ -1,0 +1,144 @@
+import React, { useCallback, useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3 } from "lucide-react"
+import "./admin.css"
+import { AdminOverview } from "./AdminOverview"
+import { AdminClaims } from "./AdminClaims"
+import { AdminClaimDetail } from "./AdminClaimDetail"
+import { AdminMap } from "./AdminMap"
+import { AdminAudit } from "./AdminAudit"
+import { request } from "./Tracking"
+
+type Session = { api: string; token: string }
+
+type NavItem = {
+  key: string
+  label: string
+  icon: React.ElementType
+}
+
+const NAV: NavItem[] = [
+  { key: "overview", label: "adminOverview", icon: LayoutDashboard },
+  { key: "claims", label: "adminClaims", icon: FileText },
+  { key: "map", label: "adminMap", icon: Map },
+  { key: "audit", label: "adminAudit", icon: ShieldAlert },
+]
+
+export function Admin({ api, token }: Session) {
+  const { t, i18n } = useTranslation()
+  const [page, setPage] = useState<"overview" | "claims" | "map" | "audit">("overview")
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [mobile, setMobile] = useState(false)
+
+  useEffect(() => {
+    setMobile(window.innerWidth < 768)
+    const onResize = () => setMobile(window.innerWidth < 768)
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
+
+  const navLabel = (key: string) => {
+    const found = NAV.find((n) => n.key === key)
+    return found ? t(found.label) : key
+  }
+
+  const goto = (key: string) => {
+    setDetailId(null)
+    if (key === "overview") setPage("overview")
+    else if (key === "claims") setPage("claims")
+    else if (key === "map") setPage("map")
+    else if (key === "audit") setPage("audit")
+    if (mobile) setOpen(false)
+  }
+
+  const openDetail = (id: string) => {
+    setDetailId(id)
+    setPage("claims")
+  }
+
+  const active = page
+
+  return (
+    <div className="adminShell">
+      <header className="adminHeader">
+        <button className="adminMenu" onClick={() => setOpen(!mobile)} aria-label={t("menu")}>
+          <Menu size={20} />
+        </button>
+        <div className="adminBrand">
+          <Globe2 size={16} /> {t("brand")}
+        </div>
+        <div className="adminTools">
+          <div className="adminLocale">
+            <Globe2 size={16} />
+            <select
+              aria-label={t("language")}
+              value={i18n.language}
+              onChange={(e) => {
+                localStorage.setItem("kv-language", e.target.value)
+                document.documentElement.lang = e.target.value
+                void i18n.changeLanguage(e.target.value)
+              }}
+            >
+              {Object.entries({ en: t("native"), hi: "\u0939\u093f\u0928\u094d\u0926\u0940", te: "\u0c24\u0c46\u0c32\u0c47\u0c32\u0c3f" }).map(
+                ([k, native]) => (
+                  <option key={k} value={k}>{native}</option>
+                )
+              )}
+            </select>
+            <ChevronDown size={14} />
+          </div>
+          <button className="adminExit" onClick={exit} aria-label={t("out")}>
+            <LogOut size={18} />
+            <span>{t("out")}</span>
+          </button>
+        </div>
+      </header>
+
+      <aside
+        className={`adminSidebar ${open ? "open" : ""} ${mobile ? "mobile" : ""}`}
+      >
+        <nav className="adminNav">
+          {NAV.map((n) => {
+            const activeItem = active === n.key
+            return (
+              <button
+                key={n.key}
+                className={`adminNavItem ${activeItem ? "active" : ""}`}
+                onClick={() => goto(n.key)}
+                aria-pressed={activeItem}
+              >
+                <n.icon size={18} />
+                <span>{navLabel(n.key)}</span>
+              </button>
+            )
+          })}
+        </nav>
+        {mobile && (
+          <button className="adminClose" onClick={() => setOpen(false)} aria-label={t("close")}>
+            <X size={20} />
+          </button>
+        )}
+      </aside>
+
+      <main className={`adminMain ${mobile && open ? "pushed" : ""}`}>
+        {detailId ? (
+          <AdminClaimDetail api={api} token={token} id={detailId} onBack={() => setDetailId(null)} />
+        ) : active === "overview" ? (
+          <AdminOverview api={api} token={token} onOpenClaim={openDetail} />
+        ) : active === "claims" ? (
+          <AdminClaims api={api} token={token} onOpenClaim={openDetail} />
+        ) : active === "map" ? (
+          <AdminMap api={api} token={token} onOpenClaim={openDetail} />
+        ) : (
+          <AdminAudit api={api} token={token} />
+        )}
+      </main>
+    </div>
+  )
+
+  function exit() {
+    // Reuse the parent logout flow via a custom event
+    window.dispatchEvent(new CustomEvent("admin-logout"))
+  }
+}

@@ -1,0 +1,589 @@
+/* KisanVaani Admin Panel — desktop sidebar + mobile drawer */
+
+.adminShell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.adminHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 56px;
+  background: #116347;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.adminMenu {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  padding: 8px;
+  display: none;
+}
+
+.adminBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+.adminTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adminLocale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adminLocale select {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.5);
+  color: #fff;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  appearance: none;
+  background-image: none;
+}
+
+.adminLocale option {
+  background: #116347;
+  color: #fff;
+}
+
+.adminExit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.adminExit:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+.adminSidebar {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  bottom: 0;
+  width: 260px;
+  background: #f4f7f6;
+  border-right: 1px solid #d9e3e0;
+  overflow-y: auto;
+  flex-shrink: 0;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  z-index: 40;
+}
+
+.adminSidebar.open {
+  transform: translateX(0);
+}
+
+.adminSidebar.mobile {
+  box-shadow: 4px 0 12px rgba(0,0,0,0.12);
+}
+
+.adminNav {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.adminNavItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: #374151;
+  font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.adminNavItem:hover {
+  background: #e7f0ee;
+}
+
+.adminNavItem.active {
+  background: #dcf3ec;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.adminClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 6px;
+  display: none;
+}
+
+.adminSidebar.mobile .adminClose {
+  display: block;
+}
+
+.adminMain {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  background: #ffffff;
+}
+
+.mobile .adminMain {
+  padding-top: 0;
+}
+
+/* Desktop: sidebar visible by default */
+@media (min-width: 768px) {
+  .adminMenu {
+    display: none !important;
+  }
+  .adminSidebar {
+    position: static;
+    transform: none;
+    box-shadow: none;
+    width: 260px;
+    flex-shrink: 0;
+  }
+  .adminSidebar.mobile {
+    box-shadow: none;
+  }
+  .adminClose {
+    display: none !important;
+  }
+  .adminShell {
+    flex-direction: row;
+  }
+  .adminMain {
+    flex: 1;
+    padding: 32px 40px;
+  }
+}
+
+/* Page headings */
+.adminPageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.adminPageHead h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #111827;
+}
+
+.adminPageHead button {
+  background: #116347;
+  border: none;
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.adminPageHead button:hover {
+  background: #0d4f3b;
+}
+
+.adminBack {
+  background: none;
+  border: none;
+  color: #116347;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.adminBack:hover {
+  text-decoration: underline;
+}
+
+/* KPI cards */
+.adminKpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.adminKpi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.adminKpiValue {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.adminKpiLabel {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* Tables */
+.adminTableWrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.adminTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adminTable th,
+.adminTable td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.adminTable th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #475569;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.adminTable tr:hover {
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.adminTable tr:last-child td {
+  border-bottom: none;
+}
+
+/* Status chips */
+.adminStatus {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.adminStatus_submitted { background: #dbeafe; color: #1e3a8a; }
+.adminStatus_under_review { background: #fef3c7; color: #92400e; }
+.adminStatus_vaa_review { background: #fef3c7; color: #92400e; }
+.adminStatus_maa_review { background: #fce7f3; color: #9d174d; }
+.adminStatus_returned_to_vaa { background: #fce7f3; color: #9d174d; }
+.adminStatus_verified { background: #dcfce7; color: #166534; }
+.adminStatus_approved { background: #dcfce7; color: #166534; }
+.adminStatus_rejected { background: #fee2e2; color: #991b1b; }
+.adminStatus_settled { background: #e0e7ff; color: #3730a3; }
+.adminStatus_withdrawn { background: #f3f4f6; color: #4b5563; }
+
+.adminOverdue {
+  color: #991b1b;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.adminOpen {
+  background: #116347;
+  border: none;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.adminOpen:hover {
+  background: #0d4f3b;
+}
+
+/* Stats row */
+.adminStats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #475569;
+}
+
+/* Pagination */
+.adminPagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.adminPagination button {
+  background: #f1f5f9;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #1e293b;
+}
+
+.adminPagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Search / filter bars */
+.adminClaimsBar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.adminSearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 220px;
+}
+
+.adminSearch input {
+  border: none;
+  background: transparent;
+  outline: none;
+  flex: 1;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.adminFilters select {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.adminFilters select:focus {
+  outline: 2px solid #116347;
+}
+
+.adminRefresh {
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px;
+  cursor: pointer;
+  color: #475569;
+}
+
+.adminRefresh:hover {
+  border-color: #116347;
+}
+
+/* Map */
+.adminMapLegend {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #475569;
+  flex-wrap: wrap;
+}
+
+.adminMapCluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.adminMapWrap {
+  position: relative;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  height: 320px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.adminMapSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.adminMapNote {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Cards */
+.adminCard {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.adminCard h3 {
+  margin: 0 0 12px 0;
+  font-size: 15px;
+  color: #111827;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 8px;
+}
+
+.adminTimelineItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.adminTimelineItem:last-child {
+  border-bottom: none;
+}
+
+.adminTimelineAt {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.adminTimelineActor {
+  font-weight: 600;
+  color: #111827;
+}
+
+.adminTimelineStatus {
+  color: #116347;
+}
+
+.adminTimelineReason {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.adminEvidenceItem {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.adminEvidenceItem:last-child {
+  border-bottom: none;
+}
+
+.adminEvidenceLabel {
+  font-weight: 600;
+  color: #116347;
+}
+
+.adminFlagItem {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.adminFlagItem:last-child {
+  border-bottom: none;
+}
+
+.adminAuditBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.adminAuditBar input {
+  flex: 1;
+  min-width: 200px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.adminAuditBar input:focus {
+  outline: 2px solid #116347;
+}
+
+/* Placeholder text */
+.adminShell p[role="status"],
+.adminShell p {
+  color: #64748b;
+  font-size: 14px;
+  padding: 20px 0;
+}
+
+/* Focus styles */
+.adminNavItem:focus-visible,
+.adminPageHead button:focus-visible,
+.adminOpen:focus-visible,
+.adminRefresh:focus-visible,
+.adminBack:focus-visible {
+  outline: 2px solid #116347;
+  outline-offset: 2px;
+}

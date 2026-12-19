@@ -10,9 +10,11 @@ import "./style.css"
 import "./portal.css"
 import "./officer.css"
 import "./mao.css"
+import "./admin.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
 import { Vaa } from "./Vaa"
+import { Admin } from "./Admin"
 
 import { Mandals } from "./Mandals"
 
@@ -250,15 +252,9 @@ function App() {
           <React.Suspense fallback={<p>{t("loading")}</p>}><Mao api={api} token={session.token} /></React.Suspense>
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
-        ) : (
-          <>
-            <h1>{t("admin")}</h1>
-            <b>
-              {t("adminCount")} · {session.count}
-            </b>
-            <Mandals api={api} token={session.token} />
-          </>
-        )}
+        ) : session.role === "admin" ? (
+          <Admin api={api} token={session.token} />
+        ) : null}
       </section>
     </main>
   )
