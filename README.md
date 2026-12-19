@@ -78,7 +78,9 @@ Open http://localhost:5173. Local mode uses a separate local.db and no public tu
 |---|---|---|
 | farmer | FARMER_PASSWORD | 0 own claims |
 | officer | OFFICER_PASSWORD | 0 total claims |
-| admin | ADMIN_PASSWORD | 3 users |
+| admin | ADMIN_PASSWORD | 5 users |
+| vaa | VAA_PASSWORD | VAA panel, no villages until admin assigns one |
+| mao | MAO_PASSWORD | Mandal overview, map, claim register and review queue |
 
 Sign out between accounts. Try the language selector and an incorrect password. The web client keeps the bearer token in memory until sign-out or reload. Tokens expire after 30 minutes.
 
@@ -244,3 +246,74 @@ The last signed inbound message from a linked sender opens a 24-hour window. The
 - GET /officer/claims lists the review queue. POST /claims/{claim_id}/status accepts a JSON body such as {"status":"under_review"}.
 - GET /reports/monthly?month=2026-12 and GET /reports/monthly.csv?month=2026-12 require an officer token.
 - Run .venv\Scripts\python -m pytest backend -q for the isolated backend tests. Reminder tests mock Twilio without sending any messages.
+
+## MAO dashboard
+
+The [dashboard plan](docs/mao-dashboard-plan.md) describes the phased rollout. The dashboard includes a mandal overview, claim map, register, review queue, VAA management, farmer history, field work, workload, action alerts, notifications and reports. The overview initially covers the last 30 loss dates in IST. Clear filters to include older claims. The dedicated review queue always starts with outstanding reviews across dates.
+
+[Desktop overview](docs/mao-overview.png) · [Mobile claim map](docs/mao-mobile.png)
+
+### Isolated demonstration
+
+Build the portal from the project root and launch a disposable preview.
+
+```powershell
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+.venv\Scripts\python.exe backend/mao_preview.py
+```
+
+Open the loopback address printed by the preview and sign in as `mao` with the temporary password printed beside it. Stop with Ctrl+C. Use separate browser sessions for the temporary `vaa`, `vaa2` and `admin` logins printed by the preview. The preview uses a temporary database, disables scheduled jobs, and has fictional data only. It does not seed the regular database.
+
+The 120-claim example has 96 claimants, 108 mapped locations and 12 missing locations. Select a circle for matching claims. Choose **By village** for totals that include records without GPS. Use **All claims** for search, filters and pagination. The 48-hour reminder is an example review target measured from the latest recorded entry to MAO review. Missing entry times display a dash.
+
+For the automated desktop and phone checks, run the preview with `--test` or `--test --size 10000` after building. They use Playwright Core with installed Chrome. The large fixture repeats locations and is a functional test, not a production benchmark.
+
+### Field work and reporting walkthrough
+
+1. Open **VAA management** as the MAO. Inspect coverage and workload. Follow an officer to their register or open the unassigned list. A coverage request goes to the in-app admin inbox. Admin acknowledgement does not alter permanent jurisdiction.
+2. In **Farmers**, search by farmer reference, name or village. Select a farmer and open a claim. Only records in the signed-in MAO’s mandals contribute to the list. Names require readable farmer profiles. No contact number is returned in this directory.
+3. Open the review queue and choose the fictional claim ending in 000001. Use **Assign field work** for a visit or information request. The current VAA owns the task. If needed, reassign the claim with a reason. Outstanding assigned work transfers with it. Submitted observations retain the original author.
+4. Sign in as `vaa` for the original Rampur assignment. Open **Field work**, submit observations and optionally attach an image under 3 MB. This form requires connectivity. The MAO reviews the submission and records a separate review note. A field task never authorizes a claim or payout.
+5. Filter **Claim map** or **All claims** by follow-up type. **Reports** carries the same register filters into the summary, CSV and PDF. First decision time runs from the first recorded entry into MAO review to the first verification, return to VAA or rejection. Weekly figures use the last two seven-day windows ending on the selected end date, limited to the filtered records. Short selections can yield partial weeks.
+6. Open **Action alerts** to acknowledge work. The admin escalation view is computed when opened or refreshed. Acknowledgement belongs to the individual officer and does not close the underlying issue.
+
+Pilot defaults bring pending reviews to the MAO’s attention at 48 hours and to the admin at 72 hours. The admin also sees claims unassigned for 72 hours, location conflicts on claims at least 72 hours old, a third return, requests or submitted findings waiting 72 hours, and field work two calendar days past due in IST. Confirm these operating thresholds with the department before live use. All alerts and coverage requests are internal to the application.
+
+[Officer coverage](docs/mao-staff.png) · [Farmer history](docs/mao-farmers.png) · [Visit review](docs/mao-visits.png) · [Reporting](docs/mao-report.png)
+
+### Pilot configuration
+
+- Set `MAO_SCOPE_CODES` and `VAA_SCOPE_CODES` to JSON arrays of assigned mandal codes in the local environment. Use explicit identifiers such as `["M1"]` for fictional records. The new views exclude wildcard and missing codes. Restart through the regular seed/startup workflow to create the boundary table and indexes.
+- Admins can upload GeoJSON to `POST /admin/villages/{key}/boundary` with `mandal_lgd`, `village` and `geojson` fields. The overview uses only boundaries tied to a mandal. Legacy name-only polygons require review and a scoped re-upload. Village keys still use normalized village names within a mandal.
+- The map uses OpenStreetMap basemap tiles by default (`VITE_MAO_TILE_URL`, `VITE_MAO_TILE_CREDIT` in `web/.env`). A tile provider receives viewport tile requests. Review any configured tile provider before displaying real field locations, including the detailed evidence view. To disable the basemap, remove `VITE_MAO_TILE_URL`.
+- The overview rounds locations to three decimal places and uses one point per claim, preferring a field pin and then the most accurate photo. Points separated by more than 500 metres or their combined uncertainty, whichever is greater, require review. Points outside a scoped boundary beyond their recorded accuracy or 15 metres also require review. These are pilot heuristics. Red intensity represents report counts. It does not establish loss severity or eligibility.
+- The browser clusters approximate points by zoom. The API computes the filtered data on demand. Before larger rollouts, measure with representative evidence volumes and consider server-side spatial aggregation.
+
+## VAA panel
+
+The Village Agriculture Assistant (VAA) panel is a mobile-first, village-scoped review console for claims. Full reference: [docs/vaa-panel.md](docs/vaa-panel.md). Implementation plan: [docs/vaa-panel-plan.md](docs/vaa-panel-plan.md).
+
+- **Roles.** `vaa` and `mao` join the existing `farmer`, `officer` and `admin` roles. The seed creates one account per role using `*_PASSWORD` values from `.env` (`VAA_PASSWORD`, `MAO_PASSWORD` included). The legacy officer console is unchanged.
+- **Scope.** A VAA only sees claims from villages assigned by an admin (`vaa_villages`). The JWT carries the village scope, and the server re-checks assignments on every `/vaa/*` request. Out-of-scope claims return 404.
+- **Queue.** `GET /vaa/claims` returns claims sorted by loss date / 72-hour deadline with `new`, `pending`, `returned`, `forwarded` buckets, overdue flags, counters and filters for village, crop, state, date and free-text search (claim ID, farmer name, survey number).
+- **Claim detail.** Farmer info with call/SMS links, geo-tagged photos (protected endpoint), SVG map of village boundary, parcel polygon, walked boundary and photo points, parcel check (`inside`/`ambiguous`/`outside`/`no_map`), automated flags, weather, masked transcript and merged history. Flags are advisory and never change a claim status.
+- **Actions.** Confirm evidence and survey number, forward to MAO (requires confirm first), return to farmer with a mandatory reason and missing-items list, request re-photo (clears existing photos and returns the claim) or site visit, flag suspected misuse for MAO attention, and walk-the-boundary GPS capture. Every action is stored with officer, time and reason in the append-only `vaa_actions` table plus the `Audit` log; `client_id` makes offline retries idempotent.
+- **Land tools.** `POST /vaa/claims/{id}/boundary` turns 3+ GPS corners into a polygon, stores a capture and upserts the local parcel for `(village, survey_no)`, then compares recorded area with declared area (tolerance `max(0.1, 10%)` acres). Parcels and village boundaries are demo data, not a land-registry feed; admins upload them via `POST /admin/parcels` and `POST /admin/villages/{key}/boundary`.
+- **Offline and notifications.** Actions queue in `localStorage` (`kv-vaa-queue`) and replay in order when online. In-app notifications cover new claims, deadlines within 12 hours (`vaa`) and forwarded/flagged/site-visit events (`mao`). Browser notifications are opt-in. The shell must be loaded once; there is no service-worker cache.
+- **Languages.** English, Hindi and Telugu strings are included for the panel.
+
+### Try it locally
+
+1. Sign in as `admin` (`ADMIN_PASSWORD`) and assign a village to the `vaa` user, for example with the API:
+
+   ```powershell
+   $admin = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/login -ContentType application/json -Body '{"username":"admin","password":"<ADMIN_PASSWORD>"}'
+   $h = @{ Authorization = "Bearer $($admin.access_token)" }
+   $vaa = (Invoke-RestMethod -Uri http://127.0.0.1:8000/admin/vaa -Headers $h) | Where-Object username -eq "vaa"
+   Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/admin/vaa/$($vaa.id)/villages" -Headers $h -ContentType application/json -Body '{"village":"Rampur"}'
+   ```
+
+2. Sign in as `vaa` (`VAA_PASSWORD`). Its claims from assigned villages appear ordered by deadline. Confirm a claim, then forward it to the MAO or return it with a reason and missing items; use Walk boundary to record a plot polygon from the field.
+3. Sign in as `mao` (`MAO_PASSWORD`) to open the dashboard. Use Queue to review forwarded claims and Notifications to follow up on alerts.
+4. Run `.venv\Scripts\python -m pytest backend/test_vaa.py -q` for the VAA tests and `npm.cmd --prefix web run build` for the web build.

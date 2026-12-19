@@ -1,0 +1,100 @@
+.portal.maoPortal {max-width:1660px;padding:18px clamp(12px,2vw,32px)}
+.portal.maoPortal > section.mao {margin:18px 0;padding:0;border:0;background:transparent;box-shadow:none}
+.maShell {display:grid;grid-template-columns:215px minmax(0,1fr);align-items:start;gap:clamp(14px,2vw,32px);font-size:14px;color:#173e32}
+.maRail {position:sticky;top:12px;background:#113f35;color:#f9faf4;padding:16px 10px;border-radius:19px;min-height:calc(100dvh - 136px)}
+.maRail>div {display:flex;align-items:center;gap:10px;margin:4px 5px 20px;padding:0 0 18px;border-bottom:1px solid #ffffff2b;font-size:13px;line-height:1.25}
+.maRail>div b {border-radius:12px;background:#c8e5b6;color:#163e2e;padding:12px 8px;letter-spacing:.03em}
+.maRail button,.maDash button,.maHead button,.maoHead .maBack {display:inline-flex;width:auto;align-items:center;gap:7px;font:inherit;font-weight:600;color:#165c46;background:white;border:1px solid #d6e2d9;padding:8px 12px;min-height:38px;margin:0;line-height:1.3;text-align:left}
+.maRail nav {grid-template-columns:minmax(0,1fr);gap:4px}
+.maRail nav button {width:100%;padding:14px 12px;color:#deefe9;gap:10px;border:0;background:transparent;margin:2px 0}
+.maRail button>svg {flex-shrink:0}
+.maRail button[aria-current],.maRail nav button:hover:not(:disabled) {color:#143f30;background:#cfedbe}
+.maRail button em {margin-left:auto;color:#184536;background:#fff;border-radius:30px;padding:2px 7px}
+.maRail>div button {display:none}
+.maMain,.maDash,.maCard,.maSide {min-width:0}
+.maDash {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.maDash button:hover:not(:disabled),.maoHead .maBack:hover:not(:disabled) {background:#edf6eb;color:#143f30;border-color:#85ac95}
+.maDash button:disabled {opacity:1}
+.maDash button:focus-visible,.maRail button:focus-visible {outline:3px solid #dc9024;outline-offset:2px}
+.maLine,.maCounts,.maMapTools,.maLegend,.maLine form {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.maLine {justify-content:space-between}
+.maDash h1,.maDash h2,.maShell .maoHead h1 {margin:0;letter-spacing:-.025em}
+.maDash h1 {font-size:clamp(28px,2.8vw,40px);margin-bottom:5px}
+.maShell .maoHead h1 {font-size:26px}
+.maDash h2 {font:650 17px/1.35 DM,system-ui,sans-serif}
+.maDash small,.maCounts {color:#526c62;font-size:12px}
+.maDash .maFilterToggle {display:none}
+.maFilters {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;align-items:end}
+.maDash label {display:grid;margin:0;gap:4px;font-size:12px;font-weight:600;color:#49685c;min-width:0}
+.maDash input,.maDash select {display:block;border:1px solid #ccdacf;border-radius:9px;width:100%;min-width:0;min-height:39px;font:500 13px DM,system-ui,sans-serif;margin:0;color:#183f31;padding:8px}
+.maLine form input {width:185px}
+.maKpis {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.maKpis button {display:flex;align-items:flex-start;flex-direction:column;justify-content:space-between;position:relative;border-radius:15px;padding:15px;color:#456555;line-height:1.25}
+.maKpis button:first-child {background:#16634d;color:white}
+.maKpis button:first-child:hover:not(:disabled) {background:#104e3c;color:white}
+.maKpis button span {padding-right:17px;font-size:13px}
+.maKpis button strong {font-size:30px;letter-spacing:-.04em}
+.maKpis button svg {position:absolute;right:12px;top:14px}
+.maCard {background:white;border:1px solid #dbe5db;border-radius:17px;padding:18px;box-shadow:0 4px 15px #17392404}
+.maOverview {display:grid;grid-template-columns:minmax(0,2.1fr) minmax(242px,1fr);gap:15px}
+.maSide {display:grid;align-content:start;gap:14px}
+.maSide h2 {margin-bottom:10px}
+.maAction,.maDash .maAction {width:100%;padding:12px 0;border:0;border-radius:0;border-top:1px solid #e5ece6;display:flex;justify-content:space-between}
+.maSide .maAction b {background:#fff1e2;color:#954622;border-radius:8px;padding:3px 9px}
+.maTrend {display:flex;gap:5px;height:120px;align-items:flex-end;justify-content:space-between;margin:10px 0}
+.maTrend div {display:grid;flex:1;text-align:center;font-size:12px;gap:4px}
+.maTrend i {background:#65a47c;border-radius:5px 5px 1px 1px}
+.maTrend div:last-child i {background:#14583f}
+.maGeo,.maEmpty {height:340px;border-radius:12px;isolation:isolate;position:relative;z-index:0;background-color:#edf3e9;background-image:linear-gradient(#79978120 1px,transparent 1px),linear-gradient(90deg,#79978120 1px,transparent 1px);background-size:38px 38px}
+.maGeo.maLarge {height:clamp(360px,55vh,650px)}
+.maCase {height:235px}
+.maEmpty {display:grid;place-items:center;padding:35px;text-align:center}
+.maGeo .leaflet-tooltip {font:600 12px DM,system-ui;color:#264c38;border:none;box-shadow:0 1px 6px #19322020}
+.maDot b {display:grid;place-items:center;border:2px solid white;border-radius:100%;width:100%;height:100%;font:700 14px DM,system-ui;box-shadow:0 2px 8px #59131129}
+.maLegend,.maMapTools {margin:12px 0;font-size:12px}
+.maMapTools button[aria-pressed=true] {color:white;background:#165d47}
+.maMapTools button:last-child {margin-left:auto}
+.maLegend span {display:flex;align-items:center;gap:4px}
+.maLegend i {width:12px;height:12px;border-radius:50%}
+.maCounts button,.maTable button {border:none;text-decoration:underline;text-underline-offset:3px;padding:3px;min-height:28px}
+.maMatches {margin-top:10px;max-height:290px;overflow:auto;border-top:1px solid #deded9;padding:10px 0}
+.maTable {overflow:auto;margin:12px 0 0}
+.maTable table {border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;text-align:left}
+.maTable th,.maTable td {padding:11px;border-bottom:1px solid #e3eae2}
+.maTable th {background:#f4f7f1;font-weight:600;color:#51695c}
+.maTable tr:hover td {background:#f9faf6}
+.maMain .maoPanel section {margin:0;border-radius:0;border:0;box-shadow:none;min-width:0}
+.maDetailOnly .maoDetail {max-width:960px;margin:auto}
+@media(max-width:1100px){
+ .maFilters {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .maShell {grid-template-columns:180px minmax(0,1fr);gap:12px}
+ .maOverview {grid-template-columns:1fr}
+ .maSide {grid-template-columns:1fr 1fr}
+ .maKpis {gap:6px}
+ .maKpis button {padding:10px}
+}
+@media(max-width:850px){
+ .maShell {display:block}
+ .maRail {position:static;min-height:0;margin-bottom:16px;padding:10px;border-radius:12px}
+ .maRail>div {margin:0;padding:0;border:0}
+ .maRail>div button {display:flex;margin-left:auto}
+ .maRail nav {display:none}
+ .maRail.expanded nav {display:block;margin-top:8px}
+ .maKpis {grid-template-columns:repeat(3,1fr)}
+ .maOverview>.maSide {grid-row:1}
+}
+@media(max-width:570px){
+ .maDash .maFilterToggle {display:flex;justify-content:space-between}
+ .maFilters:not(.expanded) {display:none}
+ .maFilters,.maKpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .maKpis button:first-child {grid-column:1/-1;flex-direction:row;align-items:center;padding-right:35px}
+ .maSide {grid-template-columns:minmax(0,1fr)}
+ .maOverview {grid-template-columns:minmax(0,1fr)}
+ .maCard {padding:12px}
+ .maLine form {width:100%}
+ .maLine form input {flex:1;width:0}
+ .maDash {gap:11px}
+ .maMain .maoDetail {padding:12px}
+ .maMapTools {gap:5px}
+ .maMapTools button {padding:7px}
+}

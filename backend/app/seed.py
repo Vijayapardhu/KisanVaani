@@ -10,16 +10,32 @@ def seed() -> None:
     Base.metadata.create_all(engine)
     migrate()
     with Session(engine) as db:
+        required = {Role.farmer, Role.officer, Role.admin}
         for role in Role:
-            password = os.environ[f"{role.name.upper()}_PASSWORD"].encode()
+            env_name = f"{role.name.upper()}_PASSWORD"
+            raw = os.environ.get(env_name)
+            if raw is None:
+                if role in required:
+                    raise KeyError(env_name)
+                continue
+            password = raw.encode()
             if not 12 <= len(password) <= 72:
-                raise ValueError(f"{role} password must be 12–72 bytes")
+                raise ValueError(f"{role} password must be 12-72 bytes")
             user = db.scalar(select(User).where(User.username == role.value))
             if user is None:
                 digest = bcrypt.hashpw(password, bcrypt.gensalt())
-                db.add(User(username=role.value, role=role, password_hash=digest))
+                user = User(username=role.value, role=role, password_hash=digest)
+                db.add(user)
             elif not bcrypt.checkpw(password, user.password_hash):
                 raise ValueError(f"{role} password differs from the seeded database")
+            scope_codes = os.environ.get(f"{role.name.upper()}_SCOPE_CODES")
+            scope_type = os.environ.get(f"{role.name.upper()}_SCOPE_TYPE")
+            if scope_codes:
+                user.scope_codes = scope_codes
+            if scope_type:
+                user.scope_type = scope_type
+            if not user.name:
+                user.name = role.name.upper()
         db.commit()
 
 

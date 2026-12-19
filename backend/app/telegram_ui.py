@@ -350,6 +350,11 @@ COPY = {
     ),
     "submitted": ("Submitted", "दर्ज हुआ", "నమోదైంది"),
     "under_review": ("Under review", "जाँच जारी है", "పరిశీలనలో ఉంది"),
+    "returned": (
+        "Returned for more information",
+        "अधिक जानकारी के लिए लौटाया गया",
+        "మరింత సమాచారం కోసం తిరిగి పంపబడింది",
+    ),
     "verified": ("Verified", "जाँच पूरी हुई", "ధృవీకరించారు"),
     "approved": ("Approved", "मंज़ूर हुआ", "ఆమోదించారు"),
     "rejected": ("Rejected", "अस्वीकृत", "తిరస్కరించారు"),

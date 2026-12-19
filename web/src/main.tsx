@@ -9,13 +9,18 @@ import te from "./te.json"
 import "./style.css"
 import "./portal.css"
 import "./officer.css"
+import "./mao.css"
 import { FarmerHome } from "./FarmerHome"
 import { Officer } from "./Officer"
+import { Vaa } from "./Vaa"
+
+import { Mandals } from "./Mandals"
 
 import { Access } from "./Access"
 import { api } from "./Support"
 import { Valley } from "./Valley"
 
+const Mao = React.lazy(() => import("./Mao").then(m => ({default:m.Mao})))
 const locales = { en, hi, te }
 const language = localStorage.getItem("kv-language")
 const lng = language && Object.hasOwn(locales, language) ? language : "en"
@@ -27,8 +32,9 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+type Role = "farmer" | "officer" | "admin" | "vaa" | "mao"
 type Session = {
-  role: "farmer" | "officer" | "admin"
+  role: Role
   token: string
   browser?: string
   count: number
@@ -231,12 +237,17 @@ function App() {
         </div>
       </main>
     )
+  const portalRole = session.role
   return (
-    <main className={`portal ${session.role}Portal`}>
+    <main className={`portal ${portalRole}Portal`}>
       <Header exit={exit} />
       <section className={session.role}>
         {session.role === "officer" ? (
           <Officer api={api} token={session.token} />
+        ) : session.role === "vaa" ? (
+          <Vaa api={api} token={session.token} />
+        ) : session.role === "mao" ? (
+          <React.Suspense fallback={<p>{t("loading")}</p>}><Mao api={api} token={session.token} /></React.Suspense>
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
         ) : (
@@ -245,6 +256,7 @@ function App() {
             <b>
               {t("adminCount")} · {session.count}
             </b>
+            <Mandals api={api} token={session.token} />
           </>
         )}
       </section>

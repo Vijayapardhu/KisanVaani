@@ -1,0 +1,42 @@
+.fw {color:#153f33;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.maoDetail .fw,.mandals .fw,.maoPage .fw {margin:18px 0}
+.fw h1,.fw h2,.fw p {margin:0}
+.fw h2 {font:650 18px DM,system-ui}
+.fw .fwItem,.fw .maTable,.fw details,.fwEmpty {border:1px solid #d3dfd6;background:#fff;border-radius:15px;padding:18px;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:0}
+.fw .maTable {display:block;overflow:auto}
+.fw .maTable table {width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}
+.fw th,.fw td {border-bottom:1px solid #d4e1d8;padding:10px}
+.fw .fwGrid {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.fwLine,.fwCounters {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fwCounters {justify-content:flex-start}
+.fw .fwCounters>span,.fw .fwCounters>button {display:flex;align-items:center;justify-content:space-between;flex:1 1 155px;padding:15px;border-radius:14px;color:#205442;background:white;border:1px solid #cfdfd5}
+.fwCounters b {font-size:22px}
+.fw button,.vaaTools .fwVisitButton,.fw .maTable button {display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;margin:0;padding:9px 13px;font:600 14px DM,system-ui;line-height:1.35;border:1px solid #c8dbcf;background:#fff;color:#15583f;border-radius:10px;min-height:39px;cursor:pointer}
+.fw button:hover:not(:disabled),.fw .fwCounters>button[aria-pressed=true],.fw button.fwPrimary,.vaaTools .fwVisitButton:hover:not(:disabled){background:#125f48;color:white}
+.fw button.fwLink,.fw .maTable button.fwLink {padding:3px 6px;border:0;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.fw .fwCase {text-align:left;justify-content:flex-start;flex-wrap:wrap}
+.fw .fwTag {font-size:12px;font-weight:700;padding:5px 10px;border-radius:16px;background:#e3f2e6;color:#145639}
+.fw .fwTag.late,.fw [role=alert] {color:#982c1e;background:#fff0e8}
+.fw form,.fw label {display:grid;gap:8px;margin:0;min-width:0}
+.fw form {margin-top:10px;gap:14px}
+.fw input,.fw select,.fw textarea {width:100%;max-width:100%;min-width:0;display:block;margin:0;color:#153f33;background:#fff;font:500 14px DM,system-ui;padding:10px 12px;border-radius:9px;border:1px solid #bacfc2;min-height:42px}
+.fw input[type=search],.fw .fwLine>select {width:min(100%,320px)}
+.fw textarea {min-height:80px;resize:vertical}
+.fw summary {font-weight:650;cursor:pointer}
+.fw .fwResult {padding:13px;background:#f3f7ef;border-radius:12px;display:grid;gap:10px}
+.fw .fwImage {max-height:350px;max-width:100%;object-fit:contain}
+.fw p {white-space:pre-line}
+.vaaBody>.fw {padding:12px}
+@media(max-width:650px){
+ .fw .fwCounters>span,.fw .fwCounters>button {flex-basis:125px;padding:10px;font-size:12px}
+ .vaaApp .vaaTop {flex-wrap:wrap}
+ .vaaTools .fwVisitButton {font-size:12px;padding:6px;max-width:160px}
+ .fw .fwItem,.fw details {padding:12px}
+ .fw .fwLine>label {width:100%}
+}
+
+.fwCounters b {white-space:nowrap;flex-shrink:0}
+.fw .fwCounters>button,.maRail nav button {transition:none}
+.fw .fwCounters>span {gap:10px}
+.maRail {max-height:calc(100dvh - 24px);overflow-y:auto}
+.maoReportControls label {margin:0}

@@ -3,12 +3,31 @@ from datetime import date, datetime
 from enum import StrEnum
 from sqlite3 import Connection
 
-from sqlalchemy import URL, ForeignKey, create_engine, event, func, inspect, text
+from sqlalchemy import (
+    URL,
+    ForeignKey,
+    UniqueConstraint,
+    create_engine,
+    event,
+    func,
+    inspect,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .config import settings
 
 engine = create_engine(URL.create("sqlite", database=str(settings.database_path)))
+
+
+def village_key(value: str) -> str:
+    """Normalize a village name for scope and parcel matching."""
+    return " ".join(value.split()).casefold()
+
+
+def survey_key(value: str) -> str:
+    """Normalize a survey number for parcel matching."""
+    return "".join(value.split()).casefold()
 
 
 @event.listens_for(engine, "connect")
@@ -23,18 +42,33 @@ def session() -> Iterator[Session]:
 
 class Role(StrEnum):
     farmer = "farmer"
-    officer = "officer"
+    officer = "officer"  # legacy alias for VAA
+    vaa = "vaa"
+    mao = "mao"
     admin = "admin"
 
 
 class Status(StrEnum):
     submitted = "submitted"
     under_review = "under_review"
+    returned = "returned"
+    vaa_review = "vaa_review"
+    mao_review = "mao_review"
+    returned_to_vaa = "returned_to_vaa"
     verified = "verified"
     approved = "approved"
     rejected = "rejected"
     settled = "settled"
     withdrawn = "withdrawn"
+    insurer_assessment = "insurer_assessment"
+
+
+class VaaState(StrEnum):
+    new = "new"
+    in_review = "in_review"
+    returned = "returned"
+    forwarded = "forwarded"
+    flagged = "flagged"
 
 
 class Base(DeclarativeBase):
@@ -48,6 +82,11 @@ class User(Base):
     password_hash: Mapped[bytes]
     role: Mapped[Role]
     phone: Mapped[str | None] = mapped_column(unique=True)
+    name: Mapped[str | None]
+    org_id: Mapped[str | None]
+    scope_type: Mapped[str | None]  # e.g. "mandal"
+    scope_codes: Mapped[str | None]  # JSON array of LGD codes
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
 
 
 class Claim(Base):
@@ -59,10 +98,29 @@ class Claim(Base):
     loss_date: Mapped[date]
     area_acres: Mapped[float]
     village: Mapped[str]
+    village_key: Mapped[str] = mapped_column(default="", index=True)
     survey_no: Mapped[str]
     transcript: Mapped[str | None]
     status: Mapped[Status]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    village_lgd: Mapped[str | None]
+    mandal_lgd: Mapped[str | None]
+    district_lgd: Mapped[str | None]
+    reported_at: Mapped[datetime | None]
+    deadline_at: Mapped[datetime | None]
+    assigned_vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    forwarded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+@event.listens_for(Claim, "before_insert")
+def _claim_village_key_insert(mapper: object, connection: object, target: Claim) -> None:
+    target.village_key = village_key(target.village or "")
+
+
+@event.listens_for(Claim, "before_update")
+def _claim_village_key_update(mapper: object, connection: object, target: Claim) -> None:
+    if target.village is not None:
+        target.village_key = village_key(target.village)
 
 
 class Conversation(Base):
@@ -104,8 +162,82 @@ class Audit(Base):
     role: Mapped[Role]
     action: Mapped[str]
     target: Mapped[str]
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
     ip: Mapped[str]
+
+
+class ClaimEvent(Base):
+    """Append-only decision/status history for a claim (PRD FR-H1)."""
+    __tablename__ = "claim_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    from_status: Mapped[str | None]
+    to_status: Mapped[str]
+    reason: Mapped[str | None]
+    note: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class FieldTask(Base):
+    __tablename__ = "field_tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    # NULL after review permits a subsequent independent request.
+    active_key: Mapped[str | None] = mapped_column(unique=True)
+    kind: Mapped[str]
+    state: Mapped[str]
+    requested_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    due: Mapped[date | None]
+    reason: Mapped[str]
+    observations: Mapped[str | None]
+    evidence_ids: Mapped[str | None]
+    photo: Mapped[bytes | None] = mapped_column(deferred=True)
+    completed_at: Mapped[datetime | None]
+    reviewed_at: Mapped[datetime | None]
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    review_note: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AlertReceipt(Base):
+    __tablename__ = "alert_receipts"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    alert_key: Mapped[str] = mapped_column(primary_key=True)
+    acknowledged_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ClaimFlag(Base):
+    __tablename__ = "claim_flags"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    flag_type: Mapped[str]
+    value: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ParcelCheck(Base):
+    __tablename__ = "parcel_checks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True, unique=True)
+    result: Mapped[str]  # inside|ambiguous|outside|no_map
+    parcel_id: Mapped[str | None]
+    accuracy_m: Mapped[float | None]
+    source: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
+    kind: Mapped[str]
+    message: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]
 
 
 class Receipt(Base):
@@ -272,8 +404,111 @@ class ChatLocation(Base):
     expires: Mapped[datetime]
 
 
+class VaaVillage(Base):
+    __tablename__ = "vaa_villages"
+    __table_args__ = (
+        UniqueConstraint("user_id", "village_key", name="uq_vaa_village"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    village: Mapped[str]
+    village_key: Mapped[str] = mapped_column(index=True)
+    district: Mapped[str | None]
+    state: Mapped[str | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Parcel(Base):
+    __tablename__ = "parcels"
+    __table_args__ = (
+        UniqueConstraint("village_key", "survey_key", name="uq_parcel"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    village: Mapped[str]
+    village_key: Mapped[str] = mapped_column(index=True)
+    survey_no: Mapped[str]
+    survey_key: Mapped[str] = mapped_column(index=True)
+    geojson: Mapped[str]
+    area_acres: Mapped[float]
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now()
+    )
+
+
+class MandalBoundary(Base):
+    __tablename__ = "mandal_boundaries"
+    mandal_lgd: Mapped[str] = mapped_column(primary_key=True)
+    village_key: Mapped[str] = mapped_column(primary_key=True)
+    village: Mapped[str]
+    geojson: Mapped[str]
+    updated_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class VillageArea(Base):
+    __tablename__ = "village_areas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    village: Mapped[str]
+    village_key: Mapped[str] = mapped_column(unique=True, index=True)
+    geojson: Mapped[str]
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now()
+    )
+
+
+class VaaReview(Base):
+    __tablename__ = "vaa_reviews"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    state: Mapped[VaaState] = mapped_column(default=VaaState.new)
+    vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str | None]
+    missing_json: Mapped[str | None]
+    note: Mapped[str | None]
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now()
+    )
+
+
+class VaaAction(Base):
+    __tablename__ = "vaa_actions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    vaa_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    client_id: Mapped[str] = mapped_column(unique=True)
+    action: Mapped[str]
+    reason: Mapped[str | None]
+    note: Mapped[str | None]
+    payload_json: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class BoundaryCapture(Base):
+    __tablename__ = "boundary_captures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    survey_no: Mapped[str]
+    geojson: Mapped[str]
+    area_acres: Mapped[float]
+    captured_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    captured_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class VaaNotification(Base):
+    __tablename__ = "vaa_notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"))
+    kind: Mapped[str]
+    body: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]
+
+
 def migrate() -> None:
-    """Add nullable/defaulted provenance columns to databases created before v2."""
+    """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
         "scheme_topics": {"last_topic": "VARCHAR"},
         "evidence": {
@@ -286,6 +521,25 @@ def migrate() -> None:
             "longitude": "FLOAT",
             "taken_at": "DATETIME",
             "accuracy_m": "FLOAT",
+        },
+        "users": {
+            "name": "VARCHAR",
+            "org_id": "VARCHAR",
+            "scope_type": "VARCHAR",
+            "scope_codes": "VARCHAR",
+            "active": "BOOLEAN NOT NULL DEFAULT 1",
+        },
+        "claims": {
+            "village_lgd": "VARCHAR",
+            "mandal_lgd": "VARCHAR",
+            "district_lgd": "VARCHAR",
+            "reported_at": "DATETIME",
+            "deadline_at": "DATETIME",
+            "assigned_vaa_id": "INTEGER",
+            "forwarded_by_id": "INTEGER",
+        },
+        "audit_log": {
+            "claim_id": "VARCHAR",
         },
     }
     with engine.begin() as connection:
@@ -300,3 +554,24 @@ def migrate() -> None:
                     connection.execute(
                         text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
                     )
+        if "claims" in tables:
+            connection.execute(text("CREATE INDEX IF NOT EXISTS ix_claim_scope_date ON claims (mandal_lgd, loss_date, status)"))
+            connection.execute(text("CREATE INDEX IF NOT EXISTS ix_claim_owner ON claims (mandal_lgd, assigned_vaa_id)"))
+            existing = {column["name"] for column in inspector.get_columns("claims")}
+            if "village_key" not in existing:
+                connection.execute(
+                    text(
+                        "ALTER TABLE claims ADD COLUMN village_key VARCHAR NOT NULL DEFAULT ''"
+                    )
+                )
+            rows = connection.execute(text("SELECT id, village FROM claims")).all()
+            for row in rows:
+                connection.execute(
+                    text("UPDATE claims SET village_key = :key WHERE id = :id"),
+                    {"key": village_key(row.village or ""), "id": row.id},
+                )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_claims_village_key ON claims (village_key)"
+                )
+            )

@@ -35,16 +35,18 @@ class Login(BaseModel):
 class Token(BaseModel):
     access_token: str
     role: Role
+    scope: list[str] = []
 
 
-def issue(user: User) -> Token:
+def issue(user: User, scope: list[str] | None = None) -> Token:
     expiry = datetime.now(timezone.utc) + timedelta(minutes=30)
+    villages = scope or []
     encoded = jwt.encode(
-        {"sub": str(user.id), "exp": expiry},
+        {"sub": str(user.id), "exp": expiry, "scope": villages},
         settings.jwt_secret.get_secret_value(),
         algorithm="HS256",
     )
-    return Token(access_token=encoded, role=user.role)
+    return Token(access_token=encoded, role=user.role, scope=villages)
 
 
 def current(
@@ -61,7 +63,7 @@ def current(
     except (jwt.InvalidTokenError, ValueError) as error:
         raise HTTPException(401, "Invalid or expired token") from error
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or not user.active:
         raise HTTPException(401, "Unknown account")
     return user
 

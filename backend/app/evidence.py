@@ -1,11 +1,13 @@
 from datetime import UTC, datetime
 from hashlib import sha256
+import json
 from statistics import median
 from threading import Lock
 from typing import Annotated, Literal
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -28,9 +30,16 @@ from .db import (
     PhotoTarget,
     Role,
     Status,
+    StatusNotice,
+    Transition,
     User,
+    VaaNotification,
+    VaaReview,
+    VaaState,
+    VaaVillage,
     Verification,
 )
+from .status_alerts import deliver
 from .model import predict
 from .photos import (
     LIVE_MAX_ACCURACY_M,
@@ -45,7 +54,7 @@ from .weather import Weather, lookup, mismatch
 
 router = APIRouter()
 ClaimID = Annotated[str, Path(pattern=r"^KV-[0-9]{4}-[0-9]{6}$")]
-Reader = Annotated[User, Depends(require(Role.farmer, Role.officer))]
+Reader = Annotated[User, Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao))]
 Farmer = Annotated[User, Depends(require(Role.farmer))]
 write_lock = Lock()
 
@@ -66,10 +75,24 @@ class Result(BaseModel):
     weather: Weather
 
 
+def _scope_codes(user: User) -> set[str]:
+    if not user.scope_codes:
+        return set()
+    try:
+        data = json.loads(user.scope_codes)
+    except Exception:
+        return {s.strip() for s in user.scope_codes.split(",") if s.strip()}
+    return {str(x) for x in data} if isinstance(data, list) else set()
+
+
 def authorized(db: Session, claim_id: str, user: User) -> Claim:
     claim = db.get(Claim, claim_id)
     if not claim or (user.role == Role.farmer and claim.farmer_id != user.id):
         raise HTTPException(404, "unknownClaim")
+    if user.role == Role.mao:
+        codes = _scope_codes(user)
+        if not codes or (claim.mandal_lgd not in codes and "*" not in codes):
+            raise HTTPException(403, "Access denied")
     return claim
 
 
@@ -141,6 +164,7 @@ def save_batch(
     photos: list[Photo],
     scores: list[tuple[str, float]],
     weather: Weather,
+    tasks: BackgroundTasks | None = None,
 ) -> Result:
     if db.get(Verification, claim.id):
         raise HTTPException(409, "alreadyUploaded")
@@ -191,23 +215,62 @@ def save_batch(
     db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
     db.execute(delete(ChatPhoto).where(ChatPhoto.claim_id == claim.id))
     db.execute(delete(ChatLocation).where(ChatLocation.farmer_id == claim.farmer_id))
+    if claim.status == Status.returned:
+        claim.status = Status.under_review
+        event = Transition(
+            claim_id=claim.id,
+            actor_id=claim.farmer_id,
+            status=Status.under_review,
+            timestamp=datetime.now(UTC).replace(tzinfo=None),
+        )
+        db.add(event)
+        db.flush()
+        db.add(StatusNotice(event_id=event.id, delivery="pending"))
+        if tasks is not None:
+            tasks.add_task(deliver, event.id)
+        review = db.get(VaaReview, claim.id)
+        if review is not None:
+            review.state = VaaState.new
+            review.reason = None
+            review.missing_json = None
+            review.note = None
+        for vaa_id in db.scalars(
+            select(VaaVillage.user_id).where(
+                VaaVillage.village_key == claim.village_key,
+                VaaVillage.active.is_(True),
+            )
+        ):
+            db.add(
+                VaaNotification(
+                    user_id=vaa_id,
+                    claim_id=claim.id,
+                    kind="resubmitted",
+                    body=claim.id,
+                )
+            )
     db.commit()
     return result
 
 
 @router.post("/claims/{claim_id}/evidence", status_code=201)
 def upload(
-    claim_id: ClaimID, db: DB, user: Farmer, photos: Annotated[list[UploadFile], File()]
+    claim_id: ClaimID,
+    db: DB,
+    user: Farmer,
+    photos: Annotated[list[UploadFile], File()],
+    tasks: BackgroundTasks,
 ) -> Result:
     claim = authorized(db, claim_id, user)
-    if claim.status not in (Status.submitted, Status.under_review) or db.get(
-        Verification, claim_id
-    ):
+    if claim.status not in (
+        Status.submitted,
+        Status.under_review,
+        Status.returned,
+    ) or db.get(Verification, claim_id):
         raise HTTPException(409, "alreadyUploaded")
     if not 3 <= len(photos) <= 6:
         raise HTTPException(422, "photoCount")
     batch = [read_photo(upload) for upload in photos]
-    return verify_batch(db, claim, batch)
+    return verify_batch(db, claim, batch, tasks)
 
 
 @router.post("/claims/{claim_id}/evidence/live", status_code=201)
@@ -220,11 +283,14 @@ def upload_live(
     accuracy: Annotated[float, Form()],
     captured_at: Annotated[int, Form()],
     photos: Annotated[list[UploadFile], File()],
+    tasks: BackgroundTasks,
 ) -> Result:
     claim = authorized(db, claim_id, user)
-    if claim.status not in (Status.submitted, Status.under_review) or db.get(
-        Verification, claim_id
-    ):
+    if claim.status not in (
+        Status.submitted,
+        Status.under_review,
+        Status.returned,
+    ) or db.get(Verification, claim_id):
         raise HTTPException(409, "alreadyUploaded")
     if not 3 <= len(photos) <= 6:
         raise HTTPException(422, "photoCount")
@@ -239,10 +305,15 @@ def upload_live(
         read_live_photo(upload, latitude, longitude, taken_at, accuracy, "live")
         for upload in photos
     ]
-    return verify_batch(db, claim, batch)
+    return verify_batch(db, claim, batch, tasks)
 
 
-def verify_batch(db: Session, claim: Claim, batch: list[Photo]) -> Result:
+def verify_batch(
+    db: Session,
+    claim: Claim,
+    batch: list[Photo],
+    tasks: BackgroundTasks | None = None,
+) -> Result:
     if len({sha256(p.original).digest() for p in batch}) != len(batch):
         raise HTTPException(422, "sameFile")
     weather = lookup(
@@ -253,9 +324,13 @@ def verify_batch(db: Session, claim: Claim, batch: list[Photo]) -> Result:
     scores = predict([p.image for p in batch])
     with write_lock:
         db.refresh(claim, ["status"])
-        if claim.status not in (Status.submitted, Status.under_review):
+        if claim.status not in (
+            Status.submitted,
+            Status.under_review,
+            Status.returned,
+        ):
             raise HTTPException(409, "invalidTransition")
-        return save_batch(db, claim, batch, scores, weather)
+        return save_batch(db, claim, batch, scores, weather, tasks)
 
 
 @router.get("/claims/{claim_id}/verification")

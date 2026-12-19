@@ -14,7 +14,9 @@ from .db import (
     Status,
     Transition,
     User,
+    VaaNotification,
 )
+from .scope import village_routes
 from .groq import IST, CropTurn, Fields, Transcript
 
 
@@ -130,6 +132,21 @@ def record(
             )
         )
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=claim.status))
+    route = village_routes(db, {claim.village_key}).get(claim.village_key)
+    vaas = []
+    if route:
+        claim.mandal_lgd, vaas = route
+        if len(vaas) == 1:
+            claim.assigned_vaa_id = vaas[0]
+    for vaa_id in vaas:
+        db.add(
+            VaaNotification(
+                user_id=vaa_id,
+                claim_id=claim.id,
+                kind="new",
+                body=claim.id,
+            )
+        )
     db.add(
         Audit(
             user_id=user.id,
