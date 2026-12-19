@@ -312,8 +312,8 @@ def test_queue_scope_sorting_filters_and_counters(panel: dict[str, object]) -> N
         "KV-2026-100001",
         "KV-2026-100002",
     ]
-    assert client.get("/vaa/claims/KV-2026-100003", headers=headers["vaa2"]).status_code == 404
-    assert client.get("/vaa/claims/KV-2026-100004", headers=vaa).status_code == 404
+    assert client.get("/vaa/claims/KV-2026-100003", headers=headers["vaa2"]).status_code == 403
+    assert client.get("/vaa/claims/KV-2026-100004", headers=vaa).status_code == 403
 
     def ids(query: str) -> list[str]:
         response = client.get("/vaa/claims?" + query, headers=vaa)
@@ -453,7 +453,7 @@ def test_confirm_forward_and_idempotency(panel: dict[str, object]) -> None:
         == 409
     )
 
-    forward_body = {"client_id": "forward-0001", "note": "Reach field"}
+    forward_body = {"client_id": "forward-0001", "note": "Reach field","evidence_confirmed":True,"survey_confirmed":True}
     forwarded = action(panel, claim, "forward", forward_body)
     assert forwarded.status_code == 200, forwarded.text
     data = forwarded.json()
@@ -492,7 +492,7 @@ def test_confirm_forward_and_idempotency(panel: dict[str, object]) -> None:
     assert any(n["kind"] == "forwarded" and n["claim_id"] == claim for n in notes)
     queue = client.get("/mao/claims", headers=headers["mao"]).json()
     assert [item["id"] for item in queue] == [claim]
-    assert client.get(f"/vaa/claims/{claim}", headers=headers["vaa2"]).status_code == 404
+    assert client.get(f"/vaa/claims/{claim}", headers=headers["vaa2"]).status_code == 403
     returned = client.post(f"/claims/{claim}/return", headers=headers["mao"],
                            json={"reason": "Check survey number"})
     assert returned.status_code == 200
@@ -500,7 +500,7 @@ def test_confirm_forward_and_idempotency(panel: dict[str, object]) -> None:
     assert detail["vaa_state"] == "pending"
     assert detail["history"][-1]["reason"] == "Check survey number"
     assert action(panel, claim, "forward", {"client_id": "forward-0003"}).status_code == 422
-    again = action(panel, claim, "forward", {"client_id": "forward-0003", "note":"Survey checked"})
+    again = action(panel, claim, "forward", {"client_id": "forward-0003", "note":"Survey checked","evidence_confirmed":True,"survey_confirmed":True})
     assert again.json()["status"] == "mao_review"
 
 
@@ -831,7 +831,7 @@ def test_boundary_capture_history_area_and_parcel_update(
         "boundary",
         {"client_id": "boundary-0001", "survey_no": "1", "points": square_points(16.5, 81.1, 50)},
     )
-    assert out_of_scope.status_code == 404
+    assert out_of_scope.status_code == 403
     assert (
         action(
             panel,
@@ -905,11 +905,17 @@ def test_boundary_capture_history_area_and_parcel_update(
         {"client_id": "confirm-0001"},
     )
     assert confirm.status_code == 200
+    import json
+    from app.db import Verification
+    from app.db import engine as test_engine
+    with Session(test_engine) as db:
+        db.add(Verification(claim_id="KV-2026-100002",fingerprint="saved",result_json=json.dumps(dict(claim_id="KV-2026-100002",outcome="pass",photos=[],reasons=[],weather=dict(days=7,rain_mm=0,max_c=30,max_kmh=5)))))
+        db.commit()
     forward = action(
         panel,
         "KV-2026-100002",
         "forward",
-        {"client_id": "forward-0001"},
+        {"client_id": "forward-0001","survey_confirmed":True,"evidence_confirmed":True},
     )
     assert forward.status_code == 200
     blocked = action(
@@ -952,7 +958,7 @@ def test_photo_endpoint_scope_and_headers(panel: dict[str, object]) -> None:
     other = client.get(
         f"/vaa/claims/KV-2026-100001/photos/{photo_id}", headers=headers["vaa2"]
     )
-    assert other.status_code == 404
+    assert other.status_code == 403
     restored = client.post(
         f"/admin/vaa/{panel['ids']['vaa2']}/villages",  # type: ignore[index]
         headers=headers["admin"],
@@ -1119,7 +1125,7 @@ def test_ambiguous_village_and_empty_mandal_are_isolated(panel):
         db.commit()
         assert village_routes(db, {"rampur"}) == {}
     for who in ("vaa", "vaa2"):
-        assert client.get("/vaa/claims/KV-2026-100001", headers=headers[who]).status_code == 404
+        assert client.get("/vaa/claims/KV-2026-100001", headers=headers[who]).status_code == 403
     assert client.get("/claims", headers=headers["mao"]).json() == []
     assert client.get("/mao/workload", headers=headers["mao"]).json()["totals"] == {}
 

@@ -245,11 +245,17 @@ class RowBase(BaseModel):
 
 
 class QueueRow(RowBase):
+    parcel_source:str
+    parcel_result:str
+    hours_remaining:float
+    deadline_at:datetime
+    flag_count:int
     photo_count: int
     flags: list[str]
 
 
 class Detail(RowBase):
+    can_act:bool
     area_acres: float
     transcript: str | None
     farmer: FarmerOut
@@ -437,6 +443,7 @@ StateFilter = Literal["all", "new", "pending", "returned", "forwarded"]
 def queue(
     db: DB,
     user: VaaUser,
+    status:Status|None=None, overdue:bool|None=None,flag:str|None=None,parcel:str|None=None,
     state: Annotated[StateFilter, Query()] = "all",
     village: Annotated[str | None, Query(max_length=120)] = None,
     crop: Annotated[str | None, Query(max_length=80)] = None,
@@ -462,9 +469,16 @@ def queue(
     total = 0
     needle = q.strip().casefold() if q else ""
     crop_filter = crop.strip().casefold() if crop else ""
-    for claim, review, result_json in rows:
+    from .notify import VAA_STAGES
+    from .mao import ensure_flags
+    for claim, review, result_json in sorted(rows,key=lambda r:deadline(r[0])):
         bucket = queue_state(claim.status, review.state if review else None)
         _count_into(counts, bucket)
+        if status and status!=claim.status:continue
+        if state=="all" and claim.status not in VAA_STAGES:continue
+        if overdue is not None and overdue!=overdue_for(claim,bucket,now):continue
+        if parcel and parcel_check(db,claim).result!=parcel:continue
+        if flag and not any(x.flag_type==flag for x in ensure_flags(db,claim)):continue
         if bucket is None:
             continue
         if state != "all" and bucket != state:
@@ -481,7 +495,7 @@ def queue(
             name = names[claim.farmer_id]
             if needle and not any(
                 needle in value.casefold()
-                for value in (claim.id, claim.survey_no, name or "", claim.village)
+                for value in (claim.id, claim.survey_no, name or "", claim.village,claim.crop)
             ):
                 continue
         total += 1
@@ -492,6 +506,8 @@ def queue(
         items.append(
             QueueRow(
                 **row_base(claim, bucket, name, now).model_dump(),
+                parcel_source=check.source,parcel_result=check.result,flag_count=len(ensure_flags(db,claim)),
+                hours_remaining=round((deadline(claim)-now).total_seconds()/3600,2),deadline_at=deadline(claim),
                 photo_count=len(result.photos) if result else 0,
                 flags=[
                     flag.code
@@ -565,7 +581,13 @@ def detail(claim_id: ClaimID, db: DB, user: VaaUser) -> Detail:
         select(Evidence).where(Evidence.claim_id == claim.id).order_by(Evidence.id)
     ).all()
     check = parcel_check(db, claim)
+    from .mao import ensure_flags
+    from .db import Audit
+    ensure_flags(db,claim)
+    db.add(Audit(user_id=user.id,role=user.role,action="view_claim",target=claim.id,claim_id=claim.id,ip="vaa"))
+    db.commit()
     return Detail(
+        can_act=claim.status in (Status.submitted,Status.vaa_review,Status.returned_to_vaa),
         **row_base(
             claim, bucket, farmer_name(db, claim.farmer_id), now
         ).model_dump(),
@@ -657,6 +679,8 @@ class Confirm(ClientAction):
 
 
 class NoteAction(ClientAction):
+    evidence_confirmed: bool=False
+    survey_confirmed: bool=False
     note: str | None = Field(default=None, max_length=500)
 
     @field_validator("note")
@@ -699,6 +723,7 @@ class RequestAction(ClientAction):
 
 
 class FlagAction(ClientAction):
+    client_id:str=Field(default_factory=lambda:__import__("uuid").uuid4().hex,min_length=8,max_length=64,pattern=r"^[A-Za-z0-9_-]+$")
     reason: str = Field(min_length=1, max_length=500)
 
     @field_validator("reason")
@@ -882,7 +907,7 @@ def forward(
         raise HTTPException(409, "invalidTransition")
     from .mao import handoff
 
-    handoff(db, claim, user, request, data.note)
+    handoff(db, claim, user, request, data.note,data)
     record_action(
         db, claim, user, data.client_id, "forward", note=data.note
     )
@@ -1121,6 +1146,13 @@ def flag(
     if bucket not in ("new", "pending", "returned"):
         raise HTTPException(409, "invalidTransition")
     row = review_row(db, claim)
+    from .mao import ensure_flags,log_event
+    from .db import ClaimFlag
+    from .notify import notify_maos
+    ensure_flags(db,claim)
+    db.add(ClaimFlag(claim_id=claim.id,flag_type="vaa_concern",value=data.reason))
+    log_event(db,claim,user,claim.status,data.reason,"vaa_concern")
+    notify_maos(db,claim,"vaa_concern",claim.id)
     row.state = VaaState.flagged
     row.vaa_id = user.id
     row.reason = data.reason
@@ -1305,7 +1337,7 @@ def remove_village(
     )
     if row is None:
         raise HTTPException(404, "unknownVillage")
-    db.delete(row)
+    row.active=False
     audit_event(db, user, request, "vaa_village_remove", f"{user_id}:{row.village_key}")
     db.commit()
     return {"removed": True}
@@ -1449,3 +1481,42 @@ def upload_parcel(
         "geojson": geojson,
         "area_acres": round(acres, 3),
     }
+
+@router.get("/vaa/counters")
+def counts(db:DB,user:VaaUser):
+    from collections import Counter
+    from .notify import VAA_STAGES
+    claims=db.scalars(select(Claim).where(vaa_scope(db,user,village_keys(db,user.id)),Claim.status.in_(VAA_STAGES))).all()
+    return dict(by_status=Counter(c.status for c in claims),overdue=sum(deadline(c)<=datetime.now(UTC) for c in claims))
+
+@router.get("/vaa/activity")
+def activity(db:DB,user:VaaUser,days:int=Query(7,ge=1,le=30)):
+    return db.scalars(select(ClaimEvent).join(Claim).where(ClaimEvent.user_id==user.id,
+        ClaimEvent.created_at>=datetime.now(UTC)-timedelta(days=days),vaa_scope(db,user,village_keys(db,user.id))).order_by(ClaimEvent.id.desc())).all()
+
+@router.post("/vaa/claims/{cid}/start")
+def start_review(cid:ClaimID,request:Request,db:DB,user:VaaUser):
+    from .mao import log_event
+    c=vaa_claim(db,cid,user)
+    old=c.status
+    if old not in (Status.submitted,Status.returned_to_vaa) or not db.execute(update(Claim).where(Claim.id==cid,Claim.status==old).values(status=Status.vaa_review)).rowcount:
+        raise HTTPException(409,"invalidTransition")
+    review_row(db,c).state=VaaState.in_review
+    log_event(db,c,user,c.status,from_status=old)
+    db.add(Transition(claim_id=cid,actor_id=user.id,status=c.status))
+    return finish(db,cid,user,request,"vaa_start")
+
+class Info(BaseModel):
+    model_config=ConfigDict(str_strip_whitespace=True)
+    message:str=Field(min_length=1,max_length=1000)
+    reupload:bool=False
+
+@router.post("/vaa/claims/{cid}/request-info")
+def request_info(cid:ClaimID,data:Info,request:Request,db:DB,user:VaaUser):
+    from .mao import log_event
+    from .notify import notify,VAA_STAGES
+    c=vaa_claim(db,cid,user)
+    if c.status not in VAA_STAGES:raise HTTPException(409,"invalidTransition")
+    log_event(db,c,user,c.status,data.message,"info_requested")
+    notify(db,c.farmer_id,c.id,"info_requested",("Re-upload: " if data.reupload else "")+data.message)
+    return finish(db,cid,user,request,"info_requested")

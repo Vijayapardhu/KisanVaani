@@ -39,6 +39,7 @@ export function Vaa({ api, token }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const [late,L]=useState(false), [status,ST]=useState(""),[activity,A]=useState<any[]|null>(null)
   const [filters, changeFilters] = useState(emptyFilters)
   const [offset, setOffset] = useState(0)
   function setFilters(next: Filters) {
@@ -98,6 +99,8 @@ export function Vaa({ api, token }: Props) {
     let active = true
     setLoading(true)
     const params = new URLSearchParams()
+    if(late)params.set("overdue","true")
+    if(status)params.set("status",status)
     if (filters.state !== "all") params.set("state", filters.state)
     if (filters.q.trim()) params.set("q", filters.q.trim())
     if (filters.village) params.set("village", filters.village)
@@ -135,7 +138,7 @@ export function Vaa({ api, token }: Props) {
     return () => {
       active = false
     }
-  }, [api, token, filters, offset, reload])
+  }, [api, token, filters, offset, reload,status,late])
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -322,6 +325,10 @@ export function Vaa({ api, token }: Props) {
         {error && <p role="alert">{t(error)}</p>}
         {!online && <p className="vaaOfflinePill" role="status"><WifiOff size={16} /> {t("offlineMode")}</p>}
         {notice && <p role={notice === "someQueuedFailed" ? "alert" : "status"}>{t(notice)}</p>}
+        <button className="plain" onClick={async()=>{try{A(activity?null:await (await request(api+"/vaa/activity",token)).json())}catch{setError("unavailable")}}}>{t("myActivity")}</button>
+        {activity?.map(a=><p key={a.id}>{a.claim_id} · {t(a.to_status)} · {a.reason} · {istTime(a.created_at)}</p>)}
+        <label><input type="checkbox" checked={late} onChange={e=>{L(e.target.checked);setOffset(0)}}/>{t("overdue")}</label>
+        <select value={status} onChange={e=>{ST(e.target.value);setOffset(0)}}>{["","submitted","under_review","vaa_review","returned_to_vaa"].map(s=><option value={s} key={s}>{t(s||"status")}</option>)}</select>
         {showNotes && (
           <section className="vaaInbox">
             <button className="plain" onClick={enableAlerts}>{t("enableAlerts")}</button>
@@ -446,7 +453,7 @@ export function Vaa({ api, token }: Props) {
                   key={row.id}
                   onClick={() => setSelected(row.id)}
                 >
-                  <strong>{row.id}</strong>
+                  <strong>{row.id}<small style={{color:row.overdue?"#ae241d":row.hours_remaining<24?"#965300":"#146849"}}>{t("reviewHours")} · {row.hours_remaining} · ⚑ {row.flag_count}</small>{row.parcel_source!=="official"&&<small>{t("demoParcel")}</small>}</strong>
                   <span>
                     {row.farmer_name || t("notShared")}
                     <small>

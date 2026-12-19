@@ -60,11 +60,18 @@ def deadline_at(claim: Claim) -> datetime:
     return deadline_at(claim.loss_date)
 
 
+VAA_STAGES=(Status.submitted,Status.under_review,Status.vaa_review,Status.returned_to_vaa)
+
+def notify_vaas(db,claim,kind,message,dedupe=False):
+    from .evidence import vaa_in_scope
+    return [row for user in db.scalars(select(User).where(User.active,User.role==Role.vaa))
+        if vaa_in_scope(db,user,claim) and (row:=notify(db,user.id,claim.id,kind,message,dedupe))]
+
 def scan_deadlines(db: Session, now: datetime | None = None) -> int:
     """Notify MAOs when a claim in mao_review is within 24 hours of / past its deadline."""
     now = now or datetime.now(UTC)
     count = 0
-    claims = db.scalars(select(Claim).where(Claim.status == Status.mao_review)).all()
+    claims = db.scalars(select(Claim).where(Claim.status.in_((*VAA_STAGES,Status.mao_review)))).all()
     for claim in claims:
         due = deadline_at(claim)
         if not due:
@@ -72,11 +79,12 @@ def scan_deadlines(db: Session, now: datetime | None = None) -> int:
         remaining = (due - now).total_seconds()
         if remaining <= 24 * 3600:
             message = (
-                f"Claim {claim.id} is overdue for MAO review."
+                f"Claim {claim.id} is overdue for review."
                 if remaining <= 0
                 else f"Claim {claim.id} is approaching its review deadline ({max(1, int(remaining // 3600))}h left)."
             )
-            sent = notify_maos(db, claim, "deadline_approaching", message, dedupe=True)
+            send=notify_maos if claim.status==Status.mao_review else notify_vaas
+            sent = send(db, claim, "deadline_approaching", message, dedupe=True)
             count += len(sent)
     db.commit()
     return count

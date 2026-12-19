@@ -12,6 +12,7 @@ export type VaaPhoto = {
 export type VaaFlag = { code: string; detail: string }
 
 export type ParcelCheck = {
+  source:string
   result: "inside" | "ambiguous" | "outside" | "no_map"
   survey_no: string
   parcel_id: number | null

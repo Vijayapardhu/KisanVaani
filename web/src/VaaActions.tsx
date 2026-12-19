@@ -26,6 +26,7 @@ export function VaaActions({ detail, submit, pendingKinds }: Props) {
   const { t } = useTranslation()
   const allowed = detail.actions.filter(isFormAction)
   const [open, setOpen] = useState<FormAction | null>(null)
+  const [ev,E]=useState(false), [sv,S]=useState(false)
   const [busy, setBusy] = useState(false)
   const [surveyNo, setSurveyNo] = useState("")
   const [note, setNote] = useState("")
@@ -51,6 +52,7 @@ export function VaaActions({ detail, submit, pendingKinds }: Props) {
   if (!allowed.length) return null
 
   function choose(action: FormAction) {
+    E(false); S(false)
     setOpen(open === action ? null : action)
     setReason("")
     setNote("")
@@ -63,7 +65,7 @@ export function VaaActions({ detail, submit, pendingKinds }: Props) {
   const pending = active ? pendingKinds.includes(active) : false
   const canSubmit =
     active !== null &&
-    !busy &&
+    !busy && (active!=="forward" || (ev && sv)) &&
     !pending &&
     (active !== "forward" || detail.status !== "returned_to_vaa" || !!note.trim()) &&
     (active !== "return" || (reason.trim().length > 0 && missing.length > 0)) &&
@@ -80,7 +82,7 @@ export function VaaActions({ detail, submit, pendingKinds }: Props) {
         ...(note.trim() ? { note: note.trim() } : {}),
       }
     } else if (active === "forward") {
-      payload = note.trim() ? { note: note.trim() } : {}
+      payload = {note:note.trim(),evidence_confirmed:ev,survey_confirmed:sv}
     } else if (active === "return") {
       payload = {
         reason: reason.trim(),
@@ -168,6 +170,7 @@ export function VaaActions({ detail, submit, pendingKinds }: Props) {
             </>
           )}
 
+          {active === "forward" && <><label><input type="checkbox" checked={ev} onChange={e=>E(e.target.checked)}/>{t("confirmEvidence")}</label><label><input type="checkbox" checked={sv} onChange={e=>S(e.target.checked)}/>{t("confirmSurvey")}</label></>}
           {active === "forward" && (
             <label>
               {t(detail.status==="returned_to_vaa"?"opResponse":"vaaNote")}

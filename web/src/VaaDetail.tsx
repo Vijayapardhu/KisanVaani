@@ -164,6 +164,14 @@ export function VaaDetail({
   const [detail, setDetail] = useState<VaaDetail>()
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const [msg,M]=useState(""),[upload,U]=useState(false)
+  async function perform(action:string){
+    try{
+      const r=await fetch(url+"/"+action,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:msg,reupload:upload})})
+      if(!r.ok){setError((await r.json()).detail||"unavailable");return}
+      setDetail(await r.json());M("");U(false);setError("");onChanged()
+    }catch{setError("unavailable")}
+  }
   const [reload, setReload] = useState(0)
   const [queued, setQueued] = useState<QueuedAction[]>(() =>
     readQueue(owner).filter((item) => item.claim_id === id),
@@ -232,12 +240,11 @@ export function VaaDetail({
           return "error"
         }
         if (response.status === 409) {
-          setError("conflict")
-          setReload((value) => value + 1)
+          setError((await response.json()).detail || "conflict")
           return "error"
         }
         if (response.status === 422) {
-          setError("vaaCheckFields")
+          setError((await response.json()).detail || "vaaCheckFields")
           return "error"
         }
         if (!response.ok) {
@@ -462,6 +469,10 @@ export function VaaDetail({
             </blockquote>
           </section>
 
+          {detail.parcel_check.source!=="official"&&<strong>{t("demoParcel")}</strong>}
+          {detail.status==="returned_to_vaa" && <p role="alert">{detail.history.slice().reverse().find(e=>e.action==="returned_to_vaa")?.reason}</p>}
+          {["submitted","returned_to_vaa"].includes(detail.status)&&<button onClick={()=>perform("start")}>{t("startReview")}</button>}
+          {detail.actions.includes("request")&&<div className="vaaActions"><textarea aria-label={t("askInfo")} maxLength={1000} value={msg} onChange={e=>M(e.target.value)}/><label><input type="checkbox" checked={upload} onChange={e=>U(e.target.checked)}/>{t("askUpload")}</label><button disabled={!msg.trim()} onClick={()=>perform("request-info")}>{t("askInfo")}</button></div>}
           {detail.actions.length > 0 && (
             <VaaActions
               detail={detail}

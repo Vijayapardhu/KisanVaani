@@ -83,6 +83,7 @@ class User(Base):
     role: Mapped[Role]
     phone: Mapped[str | None] = mapped_column(unique=True)
     name: Mapped[str | None]
+    mandal_lgd: Mapped[str | None]
     org_id: Mapped[str | None]
     scope_type: Mapped[str | None]  # e.g. "mandal"
     scope_codes: Mapped[str | None]  # JSON array of LGD codes
@@ -615,6 +616,7 @@ def migrate() -> None:
         "users": {
             "name": "VARCHAR",
             "org_id": "VARCHAR",
+            "mandal_lgd": "VARCHAR",
             "scope_type": "VARCHAR",
             "scope_codes": "VARCHAR",
             "active": "BOOLEAN NOT NULL DEFAULT 1",

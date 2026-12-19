@@ -132,6 +132,7 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
     res = client.post(
         f"/claims/{claim_id}/forward",
         json={
+            "survey_confirmed": True, "evidence_confirmed": True,
             "note": "Field inspection complete, forwarding to MAO.",
             "mandal_lgd": "M1",
             "village_lgd": "Demo",

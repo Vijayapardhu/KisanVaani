@@ -96,7 +96,11 @@ def test_workload_and_counters(case) -> None:
 
 def test_forward_notifies_scoped_mao(case) -> None:
     client, tok, _ = case
-    res = client.post("/claims/KV-2026-000104/forward", json={"note": "forwarding"}, headers=tok["vaa"])
+    from app.db import engine,Verification
+    with Session(engine) as db:
+        db.add(Verification(claim_id="KV-2026-000104",fingerprint="saved",result_json="{}"))
+        db.commit()
+    res = client.post("/claims/KV-2026-000104/forward", json={"note": "forwarding","evidence_confirmed":True,"survey_confirmed":True}, headers=tok["vaa"])
     assert res.status_code == 200
     notes = client.get("/notifications", headers=tok["mao"]).json()
     assert any(n["kind"] == "claim_in_review" and n["claim_id"] == "KV-2026-000104" for n in notes)

@@ -140,6 +140,8 @@ def record(
         claim.mandal_lgd, vaas = route
         if len(vaas) == 1:
             claim.assigned_vaa_id = vaas[0]
+    from .notify import notify_vaas
+    notify_vaas(db,claim,"new_claim",claim.id)
     for vaa_id in vaas:
         db.add(
             VaaNotification(

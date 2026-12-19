@@ -17,6 +17,7 @@ type Row = {
   deadline_at: string | null
   overdue: boolean
   flag_count: number
+  parcel_source:string
   parcel_result: string | null
   low_risk: boolean
   assigned_vaa_id: number | null
@@ -324,7 +325,7 @@ export function Mao(props: Session) {
       setMessage(t("maoReasonRequired"))
       return
     }
-    if (action === "verify" && (selected.flags.length > 0 || selected.parcel.result !== "inside" || selected.parcel.source === "local_polygon") && !note.trim()) {
+    if (action === "verify" && (selected.flags.length > 0 || selected.parcel.result !== "inside" || selected.parcel.source !== "official") && !note.trim()) {
       setMessage(t("maoNoteRequired"))
       return
     }
@@ -541,7 +542,7 @@ export function Mao(props: Session) {
                       {t("maoDue")}: {r.deadline_at ? new Date(r.deadline_at).toLocaleString() : "—"} {r.overdue ? "· " + t("maoOverdue") : ""}
                     </span>
                     <span>
-                      {t("maoFlags")}: {r.flag_count} · {t("maoParcel")}: {r.parcel_result || "—"}
+                      {t("maoFlags")}: {r.flag_count} · {t("maoParcel")}: {r.parcel_result || "—"} {r.parcel_source!=="official"&&t("demoParcel")}
                     </span>
                   </button>
                 </div>
@@ -575,7 +576,7 @@ export function Mao(props: Session) {
                   {t("maoResult")}: <b>{selected.parcel.result}</b>
                   {selected.parcel.parcel_id ? ` · ${t("maoParcel")} ${selected.parcel.parcel_id}` : ""}
                   {selected.parcel.accuracy_m != null ? ` · ±${Math.round(selected.parcel.accuracy_m)} m` : ""}
-                  {" · "}{t("maoSource")}: {selected.parcel.source}
+                  {" · "}{t("maoSource")}: {selected.parcel.source} {selected.parcel.source!=="official"&&t("demoParcel")}
                 </p>
 
                 <h3>{t("maoAutoFlags")}</h3>

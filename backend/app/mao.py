@@ -160,6 +160,7 @@ class QueueRow(BaseModel):
     forwarded_by_id: int | None
     flag_count: int
     parcel_result: str | None
+    parcel_source:str
     low_risk: bool = False
 
 
@@ -170,6 +171,8 @@ class DecisionBody(BaseModel):
 
 
 class ForwardBody(BaseModel):
+    evidence_confirmed: bool=False
+    survey_confirmed: bool=False
     model_config = ConfigDict(extra="forbid")
     note: str | None = Field(default=None, max_length=DECISION_NOTE_MAX)
     mandal_lgd: str | None = None
@@ -236,7 +239,7 @@ def mao_queue(
             id=c.id, status=c.status.value, crop=c.crop, village=c.village, mandal_lgd=c.mandal_lgd,
             damage_type=c.damage_type, loss_date=str(c.loss_date), deadline_at=deadline_for(c), overdue=od,
             assigned_vaa_id=c.assigned_vaa_id, forwarded_by_id=c.forwarded_by_id,
-            flag_count=len(flags), parcel_result=parcel_row.result, low_risk=is_low_risk,
+            flag_count=len(flags), parcel_result=parcel_row.result,parcel_source=parcel_row.source, low_risk=is_low_risk,
         ))
     db.commit()
     out.sort(key=lambda r: (r.deadline_at or datetime.max.replace(tzinfo=UTC), r.id))
@@ -366,26 +369,30 @@ def forward_to_mao(claim_id: str, body: ForwardBody, request: Request, db: DB, u
     claim = _claim_or_404(db, claim_id)
     if claim.status not in {Status.submitted, Status.under_review, Status.vaa_review, Status.returned_to_vaa}:
         raise HTTPException(409, "invalidTransition")
-    if user.role != Role.vaa or claim.assigned_vaa_id != user.id:
-        raise HTTPException(403, "Access denied")
-    ensure_scope(db, user, claim, request)
+    if user.role != Role.vaa:
+        raise HTTPException(403,"Access denied")
+    from .scope import vaa_claim
+    vaa_claim(db,claim_id,user)
     for field in ("mandal_lgd", "village_lgd", "district_lgd"):
         value = getattr(body, field)
         if value and value != getattr(claim, field):
             raise HTTPException(403, "Access denied")
-    result = handoff(db, claim, user, request, body.note)
+    result = handoff(db, claim, user, request, body.note,body)
     db.commit()
     return result
 
 
-def handoff(db: Session, claim: Claim, user: User, request: Request, note: str | None) -> dict:
+def handoff(db: Session, claim: Claim, user: User, request: Request, note: str | None, confirmations) -> dict:
+    if not confirmations.evidence_confirmed or not confirmations.survey_confirmed:
+        raise HTTPException(422,"confirmationRequired")
+    if not db.get(Verification,claim.id):
+        raise HTTPException(409,"needsEvidence")
     if claim.status==Status.returned_to_vaa and not (note and note.strip()):
         raise HTTPException(422,"opResponse")
-    codes = _scope_codes(user) - {"*", ""}
-    if not claim.mandal_lgd and len(codes) == 1:
-        claim.mandal_lgd = next(iter(codes))
-    if not claim.mandal_lgd or claim.mandal_lgd not in codes:
-        raise HTTPException(409, "mandalRequired")
+    claim.mandal_lgd=claim.mandal_lgd or user.mandal_lgd
+    if not claim.mandal_lgd:
+        raise HTTPException(422,"mandalRequired")
+    note="Evidence and survey confirmed. "+(note or "")
     if not claim.reported_at:
         claim.reported_at = claim.created_at
     if not claim.deadline_at:

@@ -87,14 +87,17 @@ def _scope_codes(user: User) -> set[str]:
     return {str(x) for x in data} if isinstance(data, list) else set()
 
 
+def vaa_in_scope(db,user,claim):
+    from .scope import vaa_scope,village_keys
+    return bool(db.scalar(select(Claim.id).where(Claim.id==claim.id,vaa_scope(db,user,village_keys(db,user.id)))))
+
 def authorized(db: Session, claim_id: str, user: User) -> Claim:
     claim = db.get(Claim, claim_id)
     if not claim or (user.role == Role.farmer and claim.farmer_id != user.id):
         raise HTTPException(404, "unknownClaim")
     if user.role == Role.vaa:
-        from .scope import vaa_scope, village_keys
-        if not db.scalar(select(Claim.id).where(Claim.id == claim.id, vaa_scope(db,user,village_keys(db,user.id)))):
-            raise HTTPException(403, "Access denied")
+        from .scope import vaa_claim
+        return vaa_claim(db,claim_id,user)
     if user.role == Role.mao:
         codes = _scope_codes(user)
         if not codes or (claim.mandal_lgd not in codes and "*" not in codes):

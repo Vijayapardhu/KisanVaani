@@ -44,6 +44,9 @@ export type QueueRow = {
   farmer_name: string | null
   survey_no: string
   photo_count: number
+  hours_remaining:number
+  flag_count:number
+  parcel_source:string
   flags: string[]
 }
 
