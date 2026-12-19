@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from .limits import limiter
 from .accounts import router as account_router
-from .auth import DB, Login, Token, issue, require
+from .auth import DB, Login, Token, issue, require, create_session, update_last_activity, check_idle_timeout
 from .config import settings
 from .db import Audit, Claim, Role, Status, User
 from .evidence import router as evidence_router
@@ -94,8 +94,13 @@ def login(data: Login, request: Request, db: DB) -> Token:
             ip=request.client.host,
         )
     )
+    tokens = issue(user, scopes_for(db, user))
+    create_session(
+        db, user, tokens.refresh_token, request.client.host, None
+    )
+    update_last_activity(db, user)
     db.commit()
-    return issue(user, scopes_for(db, user))
+    return tokens
 
 
 @app.get("/claims")
