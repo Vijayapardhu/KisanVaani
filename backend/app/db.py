@@ -46,6 +46,7 @@ class Role(StrEnum):
     vaa = "vaa"
     mao = "mao"
     admin = "admin"
+    dao = "dao"
 
 
 class Status(StrEnum):
@@ -681,3 +682,13 @@ class Village(Base):
     latitude: Mapped[float]
     longitude: Mapped[float]
     source: Mapped[str] = mapped_column(default="demo")
+
+
+class Escalation(Base):
+    __tablename__="escalations"
+    __table_args__=(UniqueConstraint("claim_id","level"),)
+    id:Mapped[int]=mapped_column(primary_key=True)
+    claim_id:Mapped[str]=mapped_column(ForeignKey("claims.id"))
+    level:Mapped[int]
+    reason:Mapped[str]
+    created_at:Mapped[datetime]

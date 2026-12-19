@@ -60,6 +60,7 @@ type Detail = Row & {
   verification: { outcome?: string; reasons?: string[] } | null
 }
 type Workload = {
+  escalated:string[]
   by_vaa: {
     vaa_id: number | null
     vaa_name: string
@@ -702,6 +703,7 @@ export function Mao(props: Session) {
                 </div>
               )}
               <h3>{t("maoDeadlineRisk")}</h3>
+              <p>{t("escalatedLevel")} · {workload.escalated.join(", ")||"—"}</p>
               {workload.nearing_deadline.length === 0 ? <p>{t("maoNoDeadlineRisk")}</p> : (
                 <ul className="maoDeadlineList">
                   {workload.nearing_deadline.map((item) => (

@@ -83,6 +83,8 @@ class Event(BaseModel):
 
 
 class Detail(Row):
+    sla:dict
+    requests:list[str]
     area_acres: float
     survey_no: str
     transcript: str | None
@@ -139,7 +141,11 @@ def _detail(claim_id: ClaimID, db: DB, user: Reader) -> Detail:
     allowed = NEXT[claim.status] if user.role == Role.officer else []
     if claim.status == Status.under_review and not result:
         allowed = []
+    from .sla import clock
+    from .db import Notification
     return Detail(
+        sla=clock(db,claim),
+        requests=list(db.scalars(select(Notification.message).where(Notification.claim_id==claim.id,Notification.user_id==user.id,Notification.kind=="info_requested"))),
         **row(claim, result).model_dump(),
         verification=result,
         actions=allowed,

@@ -192,6 +192,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         with Session(engine) as db:
             scan_deadlines(db)
+            from .sla import scan_sla
+            scan_sla(db)
 
     scheduler.add_job(
         deadline_notifications,

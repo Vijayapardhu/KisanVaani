@@ -564,7 +564,9 @@ def mao_workload(db: DB, user: MAOOnly) -> dict:
     totals = {}
     for c in claims:
         totals[c.status.value] = totals.get(c.status.value, 0) + 1
-    return {"by_vaa": list(by_vaa.values()), "nearing_deadline": nearing, "totals": totals}
+    from .db import Escalation
+    escalated=list(db.scalars(select(Escalation.claim_id).where(Escalation.claim_id.in_([c.id for c in claims])).distinct()))
+    return {"escalated":escalated,"by_vaa": list(by_vaa.values()), "nearing_deadline": nearing, "totals": totals}
 
 
 @router.get("/admin/audit")
