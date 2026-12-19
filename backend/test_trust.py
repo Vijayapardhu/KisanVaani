@@ -411,3 +411,73 @@ def test_satellite_storage(case, monkeypatch):
             assert db.query(ClaimFlag).filter_by(
                 flag_type="satellite_no_drop"
             ).count() == int(status == "not_consistent")
+
+
+def test_demo_flow(monkeypatch):
+    from app.db import engine, Role, User, Escalation
+    from app.main import app
+    from fastapi.testclient import TestClient
+    from seed_demo import seed
+
+    monkeypatch.setenv("DEMO_MODE", "1")
+    for role in Role:
+        monkeypatch.setenv(role.name.upper() + "_PASSWORD", "generated-test-only")
+    seed()
+    c = TestClient(app)
+    with Session(engine) as db:
+        assert db.query(Escalation).count() == 3
+        assert db.query(User).filter_by(role=Role.dao).one().scope_type == "district"
+        t = {u.username: _token(u) for u in db.query(User) if u.active}
+        path = "/vaa/claims/" + cid
+        assert c.post(path + "/start", headers=t["vaa1"]).status_code == 200
+        assert c.post(path + "/start", headers=t["vaa1"]).status_code == 409
+        assert (
+            c.post(
+                path + "/request-info", headers=t["vaa2"], json={"message": "check"}
+            ).status_code
+            == 403
+        )
+        assert (
+            c.post(
+                path + "/request-info", headers=t["vaa1"], json={"message": "check"}
+            ).status_code
+            == 200
+        )
+        assert c.get("/claims/" + cid, headers=t["farmer1"]).json()["requests"] == [
+            "check"
+        ]
+        assert (
+            c.get(path, headers=t["vaa1"]).json()["timeline"][-1]["note"]
+            == "info_requested"
+        )
+        assert (
+            c.post(
+                path + "/forward",
+                headers=t["vaa1"],
+                json={
+                    "client_id": "demo-0001",
+                    "survey_confirmed": True,
+                    "evidence_confirmed": True,
+                },
+            ).status_code
+            == 200
+        )
+        assert (
+            c.post(
+                "/claims/" + cid + "/verify",
+                headers=t["mao1"],
+                json={"note": "reviewed"},
+            ).json()["status"]
+            == "insurer_assessment"
+        )
+        assert (
+            c.post(
+                "/insurer/claims/" + cid + "/assess",
+                headers=t["insurer_assessor"],
+                json={"loss_percent": 40, "decision": "approve", "notes": "demo"},
+            ).status_code
+            == 200
+        )
+        assert c.get(
+            "/admin/claims/" + cid + "/verify-chain", headers=t["admin"]
+        ).json()["ok"]

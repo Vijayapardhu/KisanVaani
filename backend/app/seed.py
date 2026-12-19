@@ -31,10 +31,15 @@ def seed(*, local_demo: bool = False) -> None:
                 raise ValueError(f"{role} password differs from the seeded database")
             scope_codes = os.environ.get(f"{role.name.upper()}_SCOPE_CODES")
             scope_type = os.environ.get(f"{role.name.upper()}_SCOPE_TYPE")
-            user.mandal_lgd=os.getenv(role.name.upper()+"_MANDAL_LGD",user.mandal_lgd)
-            if role==Role.insurer_assessor:user.org_id=os.getenv("INSURER_ASSESSOR_ORG_ID",user.org_id)
+            user.mandal_lgd = os.getenv(
+                role.name.upper() + "_MANDAL_LGD", user.mandal_lgd
+            )
+            if role == Role.insurer_assessor:
+                user.org_id = os.getenv("INSURER_ASSESSOR_ORG_ID", user.org_id)
             if scope_codes:
                 user.scope_codes = scope_codes
+            if role == Role.dao:
+                scope_type = "district"
             if scope_type:
                 user.scope_type = scope_type
             if not user.name:

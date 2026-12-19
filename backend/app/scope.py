@@ -38,8 +38,12 @@ def village_routes(db: Session, keys: set[str]) -> dict[str, tuple[str, list[int
     rows = db.execute(
         select(VaaVillage.village_key, User)
         .join(User, User.id == VaaVillage.user_id)
-        .where(VaaVillage.active.is_(True), VaaVillage.village_key.in_(keys),
-               User.active.is_(True), User.role == Role.vaa)
+        .where(
+            VaaVillage.active.is_(True),
+            VaaVillage.village_key.in_(keys),
+            User.active.is_(True),
+            User.role == Role.vaa,
+        )
     )
     routes: dict[str, tuple[str, list[int]]] = {}
     ambiguous = set()
@@ -60,30 +64,48 @@ def vaa_scope(db: Session, user: User, keys: set[str]):
     codes = scope_codes(user) - {"*", ""}
     if not scope_codes(user):
         return False
-    if not keys and not db.scalar(select(VaaVillage.id).where(VaaVillage.user_id==user.id)):
-        return ((Claim.assigned_vaa_id.is_(None) | (Claim.assigned_vaa_id==user.id)) &
-            (Claim.village_lgd.in_(codes) | Claim.mandal_lgd.in_(codes) |
-             Claim.village_key.in_([x.strip().casefold() for x in codes]) | ("*" in scope_codes(user))))
+    if not keys and not db.scalar(
+        select(VaaVillage.id).where(VaaVillage.user_id == user.id)
+    ):
+        return (
+            Claim.assigned_vaa_id.is_(None) | (Claim.assigned_vaa_id == user.id)
+        ) & (
+            Claim.village_lgd.in_(codes)
+            | Claim.mandal_lgd.in_(codes)
+            | Claim.village_key.in_([x.strip().casefold() for x in codes])
+            | ("*" in scope_codes(user))
+        )
     routed = village_routes(db, keys)
     return (
-        ((Claim.mandal_lgd.is_(None) & Claim.village_key.in_(list(routed)))
-         | Claim.mandal_lgd.in_(codes))
-        & (
-            (Claim.assigned_vaa_id == user.id)
-            | (Claim.assigned_vaa_id.is_(None) & Claim.village_key.in_(keys))
-        )
+        (Claim.mandal_lgd.is_(None) & Claim.village_key.in_(list(routed)))
+        | Claim.mandal_lgd.in_(codes)
+    ) & (
+        (Claim.assigned_vaa_id == user.id)
+        | (Claim.assigned_vaa_id.is_(None) & Claim.village_key.in_(keys))
     )
 
 
 def vaa_claim(db: Session, claim_id: str, user: User) -> Claim:
-    claim = db.scalar(select(Claim).where(
-        Claim.id == claim_id, vaa_scope(db, user, village_keys(db, user.id))
-    ))
+    claim = db.scalar(
+        select(Claim).where(
+            Claim.id == claim_id, vaa_scope(db, user, village_keys(db, user.id))
+        )
+    )
     if claim is None:
-        if db.get(Claim,claim_id):
+        if db.get(Claim, claim_id):
             from .db import Audit
-            db.add(Audit(user_id=user.id,role=user.role,action="scope_denied",target=claim_id,claim_id=claim_id,ip="scope"))
+
+            db.add(
+                Audit(
+                    user_id=user.id,
+                    role=user.role,
+                    action="scope_denied",
+                    target=claim_id,
+                    claim_id=claim_id,
+                    ip="scope",
+                )
+            )
             db.commit()
-            raise HTTPException(403,"Access denied")
+            raise HTTPException(403, "Access denied")
         raise HTTPException(404, "unknownClaim")
     return claim

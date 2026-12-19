@@ -2,6 +2,7 @@
 
 import json
 import re
+from uuid import uuid4
 from datetime import UTC, date as Date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -257,6 +258,13 @@ class QueueRow(RowBase):
 class Detail(RowBase):
     satellite:dict|None=None
     can_act:bool
+    deadline_at:datetime
+    village_lgd:str|None
+    mandal_lgd:str|None
+    district_lgd:str|None
+    timeline:list[dict]
+    concerns:list[str]
+    verification:Result|None
     area_acres: float
     transcript: str | None
     farmer: FarmerOut
@@ -584,12 +592,18 @@ def detail(claim_id: ClaimID, db: DB, user: VaaUser) -> Detail:
     check = parcel_check(db, claim)
     from .mao import ensure_flags
     from .db import Audit
-    ensure_flags(db,claim)
+    saved_flags=ensure_flags(db,claim)
     db.add(Audit(user_id=user.id,role=user.role,action="view_claim",target=claim.id,claim_id=claim.id,ip="vaa"))
     db.commit()
     from .satellite import detail as satellite_detail
     return Detail(
         satellite=satellite_detail(db,claim.id),
+        deadline_at=deadline(claim),village_lgd=claim.village_lgd,mandal_lgd=claim.mandal_lgd,
+        district_lgd=claim.district_lgd,verification=result,
+        concerns=[f.value for f in saved_flags if f.flag_type=="vaa_concern"],
+        timeline=[dict(id=e.id,from_status=e.from_status,to_status=e.to_status,
+                       note=masked(e.note) if e.note else None,reason=masked(e.reason) if e.reason else None,created_at=e.created_at)
+                  for e in db.scalars(select(ClaimEvent).where(ClaimEvent.claim_id==claim.id).order_by(ClaimEvent.id))],
         can_act=claim.status in (Status.submitted,Status.vaa_review,Status.returned_to_vaa),
         **row_base(
             claim, bucket, farmer_name(db, claim.farmer_id), now
@@ -726,7 +740,7 @@ class RequestAction(ClientAction):
 
 
 class FlagAction(ClientAction):
-    client_id:str=Field(default_factory=lambda:__import__("uuid").uuid4().hex,min_length=8,max_length=64,pattern=r"^[A-Za-z0-9_-]+$")
+    client_id:str=Field(default_factory=lambda:uuid4().hex,min_length=8,max_length=64,pattern=r"^[A-Za-z0-9_-]+$")
     reason: str = Field(min_length=1, max_length=500)
 
     @field_validator("reason")

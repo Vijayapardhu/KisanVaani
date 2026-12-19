@@ -22,7 +22,7 @@ Open http://127.0.0.1:8086/portal/ with the random password printed in that term
 
 ## Configured instance
 
-Use a private .env based on .env.example. Set DATABASE_PATH to an absolute path. Use fresh JWT and refresh secrets, unique passwords and explicit scopes. Leave DEMO_MODE=0. Only configure providers approved for your data. DAO_SCOPE_CODES is a JSON list of district codes. Set INSURER_ASSESSOR_ORG_ID and create the district assignment through POST /admin/insurer-assignments as admin. Replace the included DEMO CSV with verified rows for a real installation.
+Use a private .env based on .env.example. Set DATABASE_PATH to an absolute path. Use fresh JWT and refresh secrets, unique passwords and explicit scopes. Leave DEMO_MODE=0. Only configure providers approved for your data. Use DAO_SCOPE_TYPE=district. DAO_SCOPE_CODES is a JSON list of district codes. Set INSURER_ASSESSOR_ORG_ID and create the district assignment through POST /admin/insurer-assignments as admin. Replace the included DEMO CSV with verified rows for a real installation.
 
 ```powershell
 .venv/Scripts/python -m dotenv -f .env run -- .venv/Scripts/python scripts/load_villages.py

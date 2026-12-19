@@ -77,7 +77,9 @@ def scan_sla(db, now=None):
             for u in db.scalars(
                 select(User).where(User.active, User.role.in_([Role.admin, Role.dao]))
             ):
-                if u.role == Role.admin or c.district_lgd in scope_codes(u):
+                if u.role == Role.admin or (
+                    u.scope_type == "district" and c.district_lgd in scope_codes(u)
+                ):
                     notify(db, u.id, c.id, kind, c.id)
         count += 1
     db.commit()

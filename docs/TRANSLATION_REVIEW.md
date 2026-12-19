@@ -42,3 +42,13 @@ satHint|Advisory only. Clouds and 10 m pixels limit accuracy on small plots. Flo
 consistent|Vegetation decline observed|పచ్చదనం తగ్గింది|हरियाली में गिरावट
 not_consistent|No significant vegetation decline|పచ్చదనం గణనీయంగా తగ్గలేదు|हरियाली में बड़ी गिरावट नहीं
 no_clear_scene|No clear scene|స్పష్టమైన చిత్రం లేదు|साफ़ दृश्य उपलब्ध नहीं
+maoNotif_escalated_level_1|VAA review overdue|వీఏఏ సమీక్ష ఆలస్యమైంది|वीएए समीक्षा में देरी
+maoNotif_calamity|Calamity alert|విపత్తు హెచ్చరిక|आपदा चेतावनी
+maoNotif_vaa_concern|Field concern|క్షేత్ర సందేహం|क्षेत्रीय चिंता
+vaa_concern|VAA concern|వీఏఏ సందేహం|वीएए की चिंता
+satellite_no_drop|No vegetation decline|పచ్చదనం తగ్గలేదు|हरियाली नहीं घटी
+manualFlag|Flagged for review|సమీక్షకు గుర్తించబడింది|समीक्षा के लिए चिह्नित
+adminConflictBadge|Conflict|వైరుధ్యం|विरोध
+info_requested|Information requested|వివరాలు అడిగారు|जानकारी माँगी गई
+escalated_level_1|Escalated to MAO|ఎంఏఓకు పంపబడింది|एमएओ को भेजा गया
+escalated_level_2|Escalated to district|జిల్లాకు పంపబడింది|जिले को भेजा गया

@@ -59,6 +59,7 @@ def seed():
                 username=name,
                 name=name.upper(),
                 role=role,
+                scope_type="district" if role==Role.dao else None,
                 scope_codes=json.dumps(codes or []),
                 password_hash=bcrypt.hashpw(password, bcrypt.gensalt()),
                 org_id=org,

@@ -131,6 +131,8 @@ def record(
                 captured=pin.expires - timedelta(minutes=30),
             )
         )
+    from .mao import log_event
+    log_event(db,claim,user,claim.status,from_status="")
     db.add(Transition(claim_id=claim.id, actor_id=user.id, status=claim.status))
     route = village_routes(db, {claim.village_key}).get(claim.village_key)
     vaas = []

@@ -588,7 +588,7 @@ export function Mao(props: Session) {
                 {selected.flags.length === 0 ? <p>{t("maoNoFlags")}</p> : (
                   <ul className="maoFlags">
                     {selected.flags.map((f, i) => (
-                      <li key={i}><b>{f.type}</b>: {f.value}</li>
+                      <li key={i}><b>{t(f.type,{defaultValue:f.type})}</b> · {f.type==="satellite_no_drop"?t("not_consistent"):f.value}</li>
                     ))}
                   </ul>
                 )}

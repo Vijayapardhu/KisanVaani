@@ -1,4 +1,13 @@
 {
+  "maoNotif_escalated_level_1": "VAA review overdue",
+  "maoNotif_calamity": "Calamity alert",
+  "maoNotif_vaa_concern": "Field concern",
+  "vaa_concern": "VAA concern",
+  "satellite_no_drop": "No vegetation decline",
+  "manualFlag": "Flagged for review",
+  "info_requested": "Information requested",
+  "escalated_level_1": "Escalated to MAO",
+  "escalated_level_2": "Escalated to district",
   "satHint": "Advisory only. Clouds and 10 m pixels limit accuracy on small plots. Floods and standing water may need radar (not implemented).",
   "consistent": "Vegetation decline observed",
   "not_consistent": "No significant vegetation decline",

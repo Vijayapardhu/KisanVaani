@@ -75,6 +75,8 @@ def clusters(rows, radius=None, minimum=None):
 def scoped(db, user):
     q = select(Claim)
     if user.role != Role.admin:
+        if user.scope_type != "district":
+            return []
         q = q.where(Claim.district_lgd.in_(scope_codes(user) - {"*", ""}))
     return db.scalars(q).all()
 
@@ -103,7 +105,9 @@ def summary(db: DB, user: Reader):
     times = [clock(db, c, now) for c in claims]
     return dict(
         by_status=Counter(c.status for c in claims),
-        overdue=sum(deadline_at(c) < now for c in claims),
+        overdue=sum(
+            deadline_at(c) < now for c, t in zip(claims, times) if t["limit_hours"]
+        ),
         escalated=sum(bool(t["escalated_level"]) for t in times),
         ageing=[
             sum(lo <= t["hours_in_stage"] < hi for t in times if t["limit_hours"])

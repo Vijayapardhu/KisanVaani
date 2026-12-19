@@ -326,7 +326,7 @@ export function Vaa({ api, token }: Props) {
         {!online && <p className="vaaOfflinePill" role="status"><WifiOff size={16} /> {t("offlineMode")}</p>}
         {notice && <p role={notice === "someQueuedFailed" ? "alert" : "status"}>{t(notice)}</p>}
         <button className="plain" onClick={async()=>{try{A(activity?null:await (await request(api+"/vaa/activity",token)).json())}catch{setError("unavailable")}}}>{t("myActivity")}</button>
-        {activity?.map(a=><p key={a.id}>{a.claim_id} · {t(a.to_status)} · {a.reason} · {istTime(a.created_at)}</p>)}
+        {activity?.map(a=><p key={a.id}>{a.claim_id} · {t(["info_requested","vaa_concern"].includes(a.note)?a.note:a.to_status)} · {a.reason} · {istTime(a.created_at)}</p>)}
         <label><input type="checkbox" checked={late} onChange={e=>{L(e.target.checked);setOffset(0)}}/>{t("overdue")}</label>
         <select value={status} onChange={e=>{ST(e.target.value);setOffset(0)}}>{["","submitted","under_review","vaa_review","returned_to_vaa"].map(s=><option value={s} key={s}>{t(s||"status")}</option>)}</select>
         {showNotes && (

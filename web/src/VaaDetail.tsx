@@ -49,7 +49,7 @@ function flagLabel(code: string) {
 }
 
 function historyLabel(action: string) {
-  if (["mao_review", "returned_to_vaa", "verified", "rejected"].includes(action)) return action
+  if (["vaa_review","insurer_assessment","mao_review", "returned_to_vaa", "verified", "rejected"].includes(action)) return action
   return "vaaHist_" + action
 }
 
@@ -118,6 +118,7 @@ function ProtectedPhoto({
           {photo.accuracy_m != null && ` ±${Math.round(photo.accuracy_m)} m`}
           {" · "}
           {photo.source}
+          {" · "}<a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${photo.latitude}&mlon=${photo.longitude}`}>{t("vaaMapTitle")}</a>
         </span>
       </figcaption>
     </figure>
@@ -397,6 +398,7 @@ export function VaaDetail({
             </section>
 
             <section className="vaaCard">
+              {detail.concerns.map((m,i)=><blockquote key={i}>{t("vaaHist_flag")} · {m}</blockquote>)}
               <h3>{t("vaaFlags")}</h3>
               {detail.flags.length ? (
                 <ul className="vaaFlagList">
