@@ -1,3 +1,4 @@
+import {MandalSelect} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { FileText, File, RefreshCw, BarChart3, Clock, TrendingUp } from "lucide-react"
@@ -89,10 +90,7 @@ export function AdminReports({ api, token }: Session) {
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
             />
-            <select value={mandal} onChange={(e) => setMandal(e.target.value)}>
-              <option value="">{t("adminAllMandals")}</option>
-              {(data?.mandals ?? []).map((m: string) => <option key={m} value={m}>{m}</option>)}
-            </select>
+            <MandalSelect value={mandal} extra={data?.mandals} change={setMandal}/>
             <button className="adminRefresh" onClick={() => setRefresh((v) => v + 1)}>
               <RefreshCw size={16} /> {t("adminRefresh")}
             </button>

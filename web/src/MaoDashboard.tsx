@@ -1,3 +1,4 @@
+import {district,mandalName} from "./District"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Tractor, Route, CircleAlert, Bell, ChartColumn, ClipboardCheck, Files, LayoutDashboard, MapPinned, Menu, RefreshCw, Users, X, ArrowUpRight } from "lucide-react"
@@ -101,7 +102,7 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
   }, [key, token, refresh])
   const options = snapshot?.data.options
   const select = (name:string, label:string, values:Filters) => <label>{t(label)}
-    <select value={f[name] || (name==="order" ? "latest" : "")} onChange={e => update({[name]:e.target.value})}>
+    <select value={f[name] || (name==="order" ? "latest" : "")} onChange={e => update(name==="mandal" ? {mandal:e.target.value,village:""} : {[name]:e.target.value})}>
       {name!=="order" && <option value="">{t("mdAll")}</option>}
       {Object.entries(values).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
     </select></label>
@@ -123,7 +124,7 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
   ]
   return <div className="maDash">
     <div className="maLine"><div><h1>{t(pages[tab][0])}</h1>
-      {data && <small>LGD {data.mandals.join(", ") || "—"} · {t("mdUpdated")} {new Date(data.generated).toLocaleString(i18n.language,{timeZone:"Asia/Kolkata"})} IST</small>}
+      {data && <small>{data.mandals.length===district.length && district.every(m=>data.mandals.includes(m.code)) ? "Kakinada · 21 "+t("adminMandals") : data.mandals.map(mandalName).join(", ") || "—"} · {t("mdUpdated")} {new Date(data.generated).toLocaleString(i18n.language,{timeZone:"Asia/Kolkata"})} IST</small>}
     </div><button onClick={() => reload(refresh+1)}><RefreshCw size={15}/>{t("refresh")}</button></div>
     <button className="maFilterToggle" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
       {t("mdFilters")} · {Object.entries(f).filter(([k,v])=>v && k!=="page" && k!=="order").length}
@@ -132,8 +133,20 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
     <div className={"maFilters"+(expanded?" expanded":"")}>
       {["from_date","to_date"].map((k,i) => <label key={k}>{t(i ? "maoToDate" : "maoFromDate")}
         <input type="date" value={f[k] || ""} onChange={e => update({[k]:e.target.value})}/></label>)}
-      {((snapshot?.data.mandals.length || 0)>1 || f.mandal) && select("mandal","maoMandalLgd",pairs(snapshot?.data.mandals))}
-      {select("village","maoVillage",options?.villages || {})}
+      {((snapshot?.data.mandals.length || 0)>1 || f.mandal) && select("mandal","maoMandalLgd",Object.fromEntries((snapshot?.data.mandals || []).map(code=>[code,mandalName(code)])))}
+      <label>{t("maoVillage")}
+        <select value={f.village ? (f.mandal || "")+"|"+f.village : ""} onChange={e=>{
+          const [mandal,...parts]=e.target.value.split("|")
+          update({mandal:mandal || f.mandal || "",village:parts.join("|")})
+        }}>
+          <option value="">{t("mdAll")}</option>
+          {district.filter(m=>(!f.mandal || f.mandal===m.code) && snapshot?.data.mandals.includes(m.code)).map(m=>
+            <optgroup key={m.code} label={m.name}>{m.villages.map(v=>
+              <option key={v.code} value={m.code+"|"+v.name.trim().toLowerCase().replace(/\s+/g," ")}>{v.name} · {v.code}</option>)}</optgroup>)}
+          {Object.entries(options?.villages || {}).filter(([key])=>!district.find(m=>m.code===f.mandal)?.villages.some(v=>v.name.trim().toLowerCase()===key)).map(([key,name])=>
+            <option key={key} value={(f.mandal || "")+"|"+key}>{name}</option>)}
+        </select>
+      </label>
       {select("crop","maoCrop",pairs(options?.crops))}
       {select("damage","mdDamage",pairs(options?.damage))}
       {select("owner","maoAssignedVaa",{"0":t("maoUnassigned"), ...options?.owners})}
@@ -172,7 +185,7 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
         <div className="maCard"><div className="maLine"><h2>{t("mdVillages")}</h2>
           <button onClick={() => list({})}>{t("mdRegister")} →</button></div>
           <div className="maTable"><table><thead><tr>{["maoVillage","maoMandalLgd","maoTotalClaims","mao_review","returned_to_vaa"].map(k=><th key={k}>{t(k)}</th>)}</tr></thead>
-          <tbody>{data.villages.map(v => <tr key={v.mandal+"-"+v.key}><td><button onClick={() => village(v)}>{v.village} →</button></td><td>{v.mandal}</td><td>{v.total}</td><td>{v.pending}</td><td>{v.returned}</td></tr>)}</tbody></table></div>
+          <tbody>{data.villages.map(v => <tr key={v.mandal+"-"+v.key}><td><button onClick={() => village(v)}>{v.village} →</button></td><td>{mandalName(v.mandal)}</td><td>{v.total}</td><td>{v.pending}</td><td>{v.returned}</td></tr>)}</tbody></table></div>
           {!data.villages.length && <p>{t("mdEmpty")}</p>}
         </div>
       </>}

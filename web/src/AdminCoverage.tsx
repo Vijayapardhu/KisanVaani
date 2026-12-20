@@ -1,3 +1,4 @@
+import {mandalName, MandalSelect} from "./District"
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { RefreshCw, AlertCircle } from "lucide-react"
@@ -5,7 +6,7 @@ import { request } from "./Tracking"
 
 type Session = { api: string; token: string }
 
-type CoverageGap = { mandal: string; village: string }
+type CoverageGap = { code:string; mandal: string; village: string }
 
 export async function loadNetwork(api: string, token: string) {
   const get = (path: string) => request(api + "/admin/registry/" + path, token).then(r => r.json())
@@ -18,13 +19,15 @@ export async function loadNetwork(api: string, token: string) {
   ).map((a: {village_key:string}) => a.village_key))
   const gaps: CoverageGap[] = villages
     .filter((v: {village_key:string}) => !covered.has(v.village_key))
-    .map((v: {mandal_code:string; village_name:string}) => ({mandal:v.mandal_code || "—", village:v.village_name}))
+    .map((v: {mandal_code:string; village_name:string; village_key:string}) => ({code:v.village_key,mandal:v.mandal_code || "—", village:v.village_name}))
   return { gaps, villages: villages.length, mandals: mandals.length }
 }
 
 export function AdminCoverage({ api, token }: Session) {
   const { t } = useTranslation()
   const [data, setData] = useState<Awaited<ReturnType<typeof loadNetwork>>>()
+  const [mandal,setMandal]=useState("")
+  const gaps=data?.gaps.filter(g=>!mandal || g.mandal===mandal) ?? []
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
 
@@ -48,12 +51,13 @@ export function AdminCoverage({ api, token }: Session) {
       </div>
 
       <div className="adminStats">
-        <span><b>{data?.gaps.length ?? "—"}</b> {t("adminCoverageGaps")}</span>
+        <MandalSelect value={mandal} change={setMandal}/>
+        <span><b>{data ? gaps.length : "—"}</b> {t("adminCoverageGaps")}</span>
       </div>
 
       {!data ? (
         <p role="status">{t(error ? "unavailable" : "loading")}</p>
-      ) : data.gaps.length === 0 ? (
+      ) : gaps.length === 0 ? (
         <div className="adminEmpty">
           <AlertCircle size={48} />
           <p>{t(data.villages ? "adminNoCoverageGaps" : "adminNoVillages")}</p>
@@ -68,10 +72,10 @@ export function AdminCoverage({ api, token }: Session) {
               </tr>
             </thead>
             <tbody>
-              {data.gaps.map((g) => (
-                <tr key={`${g.mandal}:${g.village}`}>
-                  <td>{g.mandal}</td>
-                  <td>{g.village}</td>
+              {gaps.map((g) => (
+                <tr key={g.code}>
+                  <td>{mandalName(g.mandal)}</td>
+                  <td>{g.village} · {g.code}</td>
                 </tr>
               ))}
             </tbody>

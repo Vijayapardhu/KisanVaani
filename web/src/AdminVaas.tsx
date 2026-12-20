@@ -1,3 +1,4 @@
+import {mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus, Search, RefreshCw, UserPlus, Loader2 } from "lucide-react"
@@ -18,7 +19,7 @@ type VaaAssignment = {
 }
 
 type Officer = { id: number; username: string; name: string | null }
-type Village = { village_key: string; village_name: string }
+type Village = { mandal_code: string; village_key: string; village_name: string }
 
 export function AdminVaas({ api, token }: Session) {
   const { t } = useTranslation()
@@ -31,7 +32,7 @@ export function AdminVaas({ api, token }: Session) {
   const [previews, setPreviews] = useState<any[]>([])
   const [form, setForm] = useState<{
     user_id: string; village_key: string; mandal_code: string; start_date: string; end_date: string; reason: string
-  }>({ user_id: "", village_key: "", mandal_code: "", start_date: "", end_date: "", reason: "" })
+  }>({ user_id: "", village_key: "", mandal_code: "", start_date: new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"}), end_date: "", reason: "" })
   const [creating, setCreating] = useState(false)
 
   const fetchAll = useCallback(() => {
@@ -46,7 +47,7 @@ export function AdminVaas({ api, token }: Session) {
         if (active) {
           setAssignments(a)
           setOfficers(o.filter((x: any) => x.role === "vaa"))
-          setVillages(v)
+          setVillages(v.sort((a:Village,b:Village)=>a.village_name.localeCompare(b.village_name)))
         }
       })
       .catch(() => { if (active) setError(true) })
@@ -58,6 +59,7 @@ export function AdminVaas({ api, token }: Session) {
   const handlePreview = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.user_id || !form.village_key || !form.start_date) return
+    setError(false)
     setPreviewing(true)
     try {
       const res = await fetch(api + "/admin/registry/vaa/assignments/preview", {
@@ -82,6 +84,7 @@ export function AdminVaas({ api, token }: Session) {
       const result = await res.json()
       setPreviews(result)
     } catch {
+      setError(true)
       setPreviews([])
     } finally {
       setPreviewing(false)
@@ -112,7 +115,7 @@ export function AdminVaas({ api, token }: Session) {
       })
       if (!res.ok) throw new Error("confirmFailed")
       setRefresh((v) => v + 1)
-      setForm({ user_id: "", village_key: "", mandal_code: "", start_date: "", end_date: "", reason: "" })
+      setForm({ user_id: "", village_key: "", mandal_code: "", start_date: new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"}), end_date: "", reason: "" })
       setPreviews([])
       setCreating(false)
     } catch {
@@ -129,7 +132,7 @@ export function AdminVaas({ api, token }: Session) {
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>
       </div>
 
-      <form className="adminForm" onSubmit={handlePreview}>
+      <form onChange={()=>setPreviews([])} className="adminForm" onSubmit={handlePreview}>
         <h3>{t("adminAssignVaa")}</h3>
         <div className="adminFormGrid">
           <div className="adminField">
@@ -148,26 +151,17 @@ export function AdminVaas({ api, token }: Session) {
             </select>
           </div>
           <div className="adminField">
-            <label>{t("adminVillage")}</label>
-            <select
-              value={form.village_key}
-              onChange={(e) => setForm((f) => ({ ...f, village_key: e.target.value }))}
-              required
-            >
-              <option value="">{t("adminSelectVillage")}</option>
-              {villages.map((v) => (
-                <option key={v.village_key} value={v.village_key}>
-                  {v.village_name}
-                </option>
-              ))}
-            </select>
+            <label>{t("adminMandal")}</label>
+            <MandalSelect value={form.mandal_code} change={code=>setForm(f=>({...f,mandal_code:code,village_key:""}))}/>
           </div>
           <div className="adminField">
-            <label>{t("adminMandalLgd")}</label>
-            <input
-              value={form.mandal_code}
-              onChange={(e) => setForm((f) => ({ ...f, mandal_code: e.target.value }))}
-            />
+            <label>{t("adminVillage")}</label>
+            <select required aria-label={t("adminVillage")} value={form.village_key}
+              onChange={e=>{const key=e.target.value;setForm(f=>({...f,village_key:key,mandal_code:villages.find(v=>v.village_key===key)?.mandal_code || f.mandal_code}))}}>
+              <option value="">{t("adminSelectVillage")}</option>
+              {villages.filter(v=>!form.mandal_code || v.mandal_code===form.mandal_code).map(v=>
+                <option key={v.village_key} value={v.village_key}>{v.village_name} · {mandalName(v.mandal_code)} · {v.village_key}</option>)}
+            </select>
           </div>
           <div className="adminField">
             <label>{t("adminStartDate")}</label>
@@ -179,17 +173,17 @@ export function AdminVaas({ api, token }: Session) {
           </div>
           <div className="adminField">
             <label>{t("adminEndDate")}</label>
-            <input type="date"
+            <input type="date" min={form.start_date}
               value={form.end_date}
               onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))}
             />
           </div>
           <div className="adminField">
             <label>{t("adminReason")}</label>
-            <input
-              value={form.reason}
-              onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-            />
+            <select aria-label={t("adminReason")} value={form.reason} onChange={e=>setForm(f=>({...f,reason:e.target.value}))}>
+              <option value="">{t("adminNone")}</option>
+              {["Initial assignment","Vacancy","Transfer","Temporary coverage","Workload balancing","Boundary update"].map(r=><option key={r}>{r}</option>)}
+            </select>
           </div>
           <button type="submit" disabled={previewing} className="adminBtnPrimary">
             {previewing ? <Loader2 size={16} /> : <Plus size={16} />}
@@ -238,7 +232,7 @@ export function AdminVaas({ api, token }: Session) {
                 <tr key={a.id}>
                   <td>{officer?.name || officer?.username || a.user_id}</td>
                   <td>{village?.village_name || a.village_key}</td>
-                  <td>{a.mandal_code || "\u2014"}</td>
+                  <td>{mandalName(a.mandal_code || "") || "\u2014"}</td>
                   <td>{a.start_date}</td>
                   <td>{a.end_date || "\u2014"}</td>
                   <td>{a.active ? t("adminYes") : t("adminNo")}</td>

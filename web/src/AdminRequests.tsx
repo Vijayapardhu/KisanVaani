@@ -1,3 +1,4 @@
+import {mandalName,villageName} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { RefreshCw, Inbox, Clock } from "lucide-react"
@@ -9,7 +10,7 @@ type CoverageRequest = {
   id: number
   requester_id: number
   target_user_id: number | null
-  village_keys: string
+  village_keys: string[]
   mandal_code: string | null
   proposed_vaa_id: number | null
   start_date: string
@@ -24,6 +25,7 @@ type CoverageRequest = {
 export function AdminRequests({ api, token }: Session) {
   const { t } = useTranslation()
   const [data, setData] = useState<CoverageRequest[]>([])
+  const [reasons,setReasons]=useState<Record<number,string>>({})
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
 
@@ -41,8 +43,7 @@ export function AdminRequests({ api, token }: Session) {
   useEffect(fetchRequests, [fetchRequests])
 
   const handleDecide = async (id: number, state: "approved" | "declined" | "cancelled") => {
-    const reason = window.prompt(t("adminDecisionReason"))
-    if (reason === null) return
+    const reason = reasons[id]
     try {
       const response = await fetch(api + `/admin/registry/coverage/requests/${id}`, {
         method: "PATCH",
@@ -95,8 +96,8 @@ export function AdminRequests({ api, token }: Session) {
                 <tr key={r.id}>
                   <td>#{r.id}</td>
                   <td>{t("adminRequester")}</td>
-                  <td>{r.village_keys}</td>
-                  <td>{r.mandal_code || "\u2014"}</td>
+                  <td>{r.village_keys.map(villageName).join(", ")}</td>
+                  <td>{mandalName(r.mandal_code || "") || "\u2014"}</td>
                   <td>{r.proposed_vaa_id ?? t("adminNone")}</td>
                   <td>{r.reason || "\u2014"}</td>
                   <td>
@@ -108,6 +109,10 @@ export function AdminRequests({ api, token }: Session) {
                   <td>
                     {r.state === "pending" && (
                       <>
+                        <select aria-label={t("adminDecisionReason")} value={reasons[r.id] || ""} onChange={e=>setReasons(prev=>({...prev,[r.id]:e.target.value}))}>
+                          <option value="">{t("adminDecisionReason")}</option>
+                          {["Verified","Temporary coverage","Duplicate request","Outside jurisdiction","Incomplete information"].map(reason=><option key={reason}>{reason}</option>)}
+                        </select>
                         <button
                           onClick={() => handleDecide(r.id, "approved")}
                           className="adminBtnSuccess"

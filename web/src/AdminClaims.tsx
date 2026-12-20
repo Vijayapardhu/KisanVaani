@@ -1,3 +1,4 @@
+import {district, mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Search, Filter, Calendar, ChevronLeft, ChevronRight } from "lucide-react"
@@ -43,7 +44,8 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
     const params = new URLSearchParams()
     params.set("page", String(page))
     if (filters.mandal) params.set("mandal", filters.mandal)
-    if (filters.village) params.set("village", filters.village)
+    const village = district.find(m=>m.code===filters.mandal)?.villages.find(v=>v.code===filters.village)
+    if (village) params.set("village", village.name.toLowerCase().trim().replace(/\s+/g," "))
     if (filters.crop) params.set("crop", filters.crop)
     if (filters.damage) params.set("damage", filters.damage)
     if (filters.status) params.set("status", filters.status)
@@ -76,9 +78,16 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
             />
           </div>
           <div className="adminFilters">
-            <select value={filters.mandal} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, mandal: e.target.value })) }}>
-              <option value="">{t("adminAllMandals")}</option>
-              {(data?.mandals ?? []).map((m: string) => <option key={m} value={m}>{m}</option>)}
+            <MandalSelect value={filters.mandal} extra={data?.mandals} change={mandal=>{setPage(1);setFilters(f=>({...f,mandal,village:""}))}}/>
+            <select aria-label={t("adminVillage")} value={filters.village} onChange={e=>{
+              const village=e.target.value
+              setPage(1)
+              setFilters(f=>({...f,village,mandal:district.find(m=>m.villages.some(v=>v.code===village))?.code || f.mandal}))
+            }}>
+              <option value="">{t("adminSelectVillage")}</option>
+              {district.filter(m=>!filters.mandal || m.code===filters.mandal).map(m=>
+                <optgroup key={m.code} label={m.name}>{m.villages.map(v=>
+                  <option key={v.code} value={v.code}>{v.name} · {v.code}</option>)}</optgroup>)}
             </select>
             <select value={filters.status} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, status: e.target.value })) }}>
               <option value="">{t("adminAllStatus")}</option>
@@ -126,7 +135,7 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
                   <tr key={r.id} onClick={() => onOpenClaim(r.id)}>
                     <td>{r.id}</td>
                     <td>{r.village}</td>
-                    <td>{r.mandal_lgd || t("adminUnrouted")}</td>
+                    <td>{mandalName(r.mandal_lgd || "") || t("adminUnrouted")}</td>
                     <td>{r.crop}</td>
                     <td><span className={`adminStatus adminStatus_${r.status.replace(/ /g, "_")}`}>{t(r.status)}</span></td>
                     <td>{r.owner || t("adminUnassigned")}</td>

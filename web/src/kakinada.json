@@ -1,0 +1,1872 @@
+[
+  {
+    "code": "4904",
+    "name": "Gandepalli",
+    "villages": [
+      {
+        "code": "587370",
+        "name": "Borrampalem"
+      },
+      {
+        "code": "587364",
+        "name": "Gandepalle"
+      },
+      {
+        "code": "587366",
+        "name": "Mallepalle"
+      },
+      {
+        "code": "587363",
+        "name": "Murari"
+      },
+      {
+        "code": "587365",
+        "name": "North Tirupathi Rajapuram"
+      },
+      {
+        "code": "587372",
+        "name": "P.Nayakampalle"
+      },
+      {
+        "code": "587369",
+        "name": "Pro. Ragampeta"
+      },
+      {
+        "code": "587362",
+        "name": "Singarampalem"
+      },
+      {
+        "code": "587374",
+        "name": "Surampalem"
+      },
+      {
+        "code": "587368",
+        "name": "Talluru"
+      },
+      {
+        "code": "587367",
+        "name": "Uppalapadu"
+      },
+      {
+        "code": "587371",
+        "name": "Yellamilli"
+      },
+      {
+        "code": "587373",
+        "name": "Yerrampalem"
+      }
+    ]
+  },
+  {
+    "code": "4902",
+    "name": "Gollaprolu",
+    "villages": [
+      {
+        "code": "587333",
+        "name": "Chebrolu"
+      },
+      {
+        "code": "587330",
+        "name": "Chendurthi"
+      },
+      {
+        "code": "587335",
+        "name": "China Jaggampeta"
+      },
+      {
+        "code": "587331",
+        "name": "Durgada"
+      },
+      {
+        "code": "587337",
+        "name": "Gollaprolu"
+      },
+      {
+        "code": "587329",
+        "name": "Kodavali"
+      },
+      {
+        "code": "587339",
+        "name": "Laxmipuram"
+      },
+      {
+        "code": "587340",
+        "name": "Mallavaram"
+      },
+      {
+        "code": "930952",
+        "name": "Seethanagaram"
+      },
+      {
+        "code": "587338",
+        "name": "Seethanagaram"
+      },
+      {
+        "code": "587336",
+        "name": "Tatiparthi"
+      },
+      {
+        "code": "587334",
+        "name": "Vannepudi"
+      },
+      {
+        "code": "587332",
+        "name": "Vijayanagaram"
+      }
+    ]
+  },
+  {
+    "code": "4898",
+    "name": "Jaggampeta",
+    "villages": [
+      {
+        "code": "587247",
+        "name": "Balabhadrapuram"
+      },
+      {
+        "code": "587248",
+        "name": "Gollalagunta"
+      },
+      {
+        "code": "587244",
+        "name": "Govindapuram"
+      },
+      {
+        "code": "587250",
+        "name": "Gurrappalem"
+      },
+      {
+        "code": "587240",
+        "name": "Irripaka"
+      },
+      {
+        "code": "587252",
+        "name": "J. Kothuru"
+      },
+      {
+        "code": "587253",
+        "name": "Jaggampeta"
+      },
+      {
+        "code": "587242",
+        "name": "Kandregula"
+      },
+      {
+        "code": "587255",
+        "name": "Katravulapalle"
+      },
+      {
+        "code": "587245",
+        "name": "Mallisala"
+      },
+      {
+        "code": "587239",
+        "name": "Mamidada"
+      },
+      {
+        "code": "587243",
+        "name": "Manyanvaripalem"
+      },
+      {
+        "code": "587249",
+        "name": "Marripaka"
+      },
+      {
+        "code": "587238",
+        "name": "Narendrapatnam"
+      },
+      {
+        "code": "587246",
+        "name": "Rajapudi"
+      },
+      {
+        "code": "587256",
+        "name": "Ramavaram"
+      },
+      {
+        "code": "587241",
+        "name": "Seethampeta"
+      },
+      {
+        "code": "587254",
+        "name": "Seethanagaram"
+      },
+      {
+        "code": "587251",
+        "name": "Tirupatirajupeta"
+      }
+    ]
+  },
+  {
+    "code": "4923",
+    "name": "Kajuluru",
+    "villages": [
+      {
+        "code": "587627",
+        "name": "Andrangi"
+      },
+      {
+        "code": "587617",
+        "name": "Aryavatam"
+      },
+      {
+        "code": "587616",
+        "name": "Bandanapudi"
+      },
+      {
+        "code": "587623",
+        "name": "Cheduvada"
+      },
+      {
+        "code": "587629",
+        "name": "Duggudurru"
+      },
+      {
+        "code": "587618",
+        "name": "Gollapalem"
+      },
+      {
+        "code": "587624",
+        "name": "Ithapudi"
+      },
+      {
+        "code": "587613",
+        "name": "Jagannathagiri"
+      },
+      {
+        "code": "587622",
+        "name": "Kajuluru"
+      },
+      {
+        "code": "587631",
+        "name": "Kolanka"
+      },
+      {
+        "code": "587628",
+        "name": "Kuyyeru"
+      },
+      {
+        "code": "587620",
+        "name": "Manjeru"
+      },
+      {
+        "code": "587615",
+        "name": "Mathukumilli"
+      },
+      {
+        "code": "912420",
+        "name": "Namavanipalem"
+      },
+      {
+        "code": "912422",
+        "name": "Ontitadu"
+      },
+      {
+        "code": "587632",
+        "name": "Pallipalem"
+      },
+      {
+        "code": "912421",
+        "name": "Pedalanka"
+      },
+      {
+        "code": "587626",
+        "name": "Penumalla"
+      },
+      {
+        "code": "587621",
+        "name": "Seela"
+      },
+      {
+        "code": "587619",
+        "name": "Selapaka"
+      },
+      {
+        "code": "912424",
+        "name": "T. Mamidada"
+      },
+      {
+        "code": "912423",
+        "name": "Tanukuwada"
+      },
+      {
+        "code": "587625",
+        "name": "Tanumalla"
+      },
+      {
+        "code": "587614",
+        "name": "Tarlampudi"
+      },
+      {
+        "code": "912419",
+        "name": "Tipparaju Palem"
+      },
+      {
+        "code": "587630",
+        "name": "Uppumilli"
+      }
+    ]
+  },
+  {
+    "code": "4913",
+    "name": "Kakinada (Rural)",
+    "villages": [
+      {
+        "code": "909978",
+        "name": "Chidiga"
+      },
+      {
+        "code": "587504",
+        "name": "Chidiga (Ct)"
+      },
+      {
+        "code": "912606",
+        "name": "Ganganapalle"
+      },
+      {
+        "code": "587506",
+        "name": "Ganganapalli (Og)"
+      },
+      {
+        "code": "912426",
+        "name": "Indrapalem"
+      },
+      {
+        "code": "587499",
+        "name": "Kovvada"
+      },
+      {
+        "code": "587501",
+        "name": "Kovvuru"
+      },
+      {
+        "code": "587496",
+        "name": "Nemam"
+      },
+      {
+        "code": "587495",
+        "name": "Panduru"
+      },
+      {
+        "code": "587498",
+        "name": "Penumarthi"
+      },
+      {
+        "code": "909975",
+        "name": "Ramanayyapeta"
+      },
+      {
+        "code": "587502",
+        "name": "Ramanayyapeta (Ct)"
+      },
+      {
+        "code": "587500",
+        "name": "Repuru"
+      },
+      {
+        "code": "912427",
+        "name": "S. Atchutapuram"
+      },
+      {
+        "code": "587505",
+        "name": "Sarpavaram (Og)"
+      },
+      {
+        "code": "587503",
+        "name": "Suryaraopeta (Ct)"
+      },
+      {
+        "code": "587497",
+        "name": "Thammavaram"
+      },
+      {
+        "code": "587494",
+        "name": "Thimmapuram"
+      },
+      {
+        "code": "909979",
+        "name": "Turangi"
+      },
+      {
+        "code": "587507",
+        "name": "Turangi (Og)"
+      },
+      {
+        "code": "909977",
+        "name": "Vakalapudi"
+      },
+      {
+        "code": "587508",
+        "name": "Vakalapudi (Og)"
+      }
+    ]
+  },
+  {
+    "code": "4914",
+    "name": "Kakinada (Urban)",
+    "villages": [
+      {
+        "code": "930954",
+        "name": "Kakinada"
+      },
+      {
+        "code": "930955",
+        "name": "Medalinu"
+      }
+    ]
+  },
+  {
+    "code": "4922",
+    "name": "Karapa",
+    "villages": [
+      {
+        "code": "587594",
+        "name": "Aratlakatta"
+      },
+      {
+        "code": "587607",
+        "name": "China Mamidada"
+      },
+      {
+        "code": "587610",
+        "name": "G. Bhavaram"
+      },
+      {
+        "code": "587602",
+        "name": "Gorripudi"
+      },
+      {
+        "code": "587597",
+        "name": "Gurajanapalle"
+      },
+      {
+        "code": "587600",
+        "name": "Karapa"
+      },
+      {
+        "code": "587603",
+        "name": "Kongodu"
+      },
+      {
+        "code": "587599",
+        "name": "Koripalle"
+      },
+      {
+        "code": "587606",
+        "name": "Kurada"
+      },
+      {
+        "code": "587596",
+        "name": "Nadakuduru"
+      },
+      {
+        "code": "587601",
+        "name": "Patharlagadda"
+      },
+      {
+        "code": "587612",
+        "name": "Peddapurapadu"
+      },
+      {
+        "code": "587598",
+        "name": "Penuguduru"
+      },
+      {
+        "code": "587609",
+        "name": "Siripuram"
+      },
+      {
+        "code": "587605",
+        "name": "Vakada"
+      },
+      {
+        "code": "587608",
+        "name": "Velangi"
+      },
+      {
+        "code": "587604",
+        "name": "Vemulavada"
+      },
+      {
+        "code": "587611",
+        "name": "Yandamuru"
+      },
+      {
+        "code": "587595",
+        "name": "Z. Bhavaram"
+      }
+    ]
+  },
+  {
+    "code": "4899",
+    "name": "Kirlampudi",
+    "villages": [
+      {
+        "code": "587264",
+        "name": "Bhupalapatnam"
+      },
+      {
+        "code": "587266",
+        "name": "Burugupudi"
+      },
+      {
+        "code": "587263",
+        "name": "Chillangi"
+      },
+      {
+        "code": "587260",
+        "name": "Geddanapalle"
+      },
+      {
+        "code": "587267",
+        "name": "Goneda"
+      },
+      {
+        "code": "587262",
+        "name": "Jagapathinagaram"
+      },
+      {
+        "code": "587272",
+        "name": "Kirlampudi"
+      },
+      {
+        "code": "587258",
+        "name": "Krishnavaram"
+      },
+      {
+        "code": "587273",
+        "name": "Mukkollu"
+      },
+      {
+        "code": "912430",
+        "name": "Palem"
+      },
+      {
+        "code": "587270",
+        "name": "Rajupalem"
+      },
+      {
+        "code": "912433",
+        "name": "Ramachandra Puram"
+      },
+      {
+        "code": "587271",
+        "name": "Ramakrishnapuram"
+      },
+      {
+        "code": "587265",
+        "name": "S. Thimmapuram"
+      },
+      {
+        "code": "912432",
+        "name": "Simhadri Puram"
+      },
+      {
+        "code": "912431",
+        "name": "Somanarayani Peta"
+      },
+      {
+        "code": "587257",
+        "name": "Somavaram"
+      },
+      {
+        "code": "587259",
+        "name": "Sungarayunipalem"
+      },
+      {
+        "code": "587268",
+        "name": "Thamarada"
+      },
+      {
+        "code": "587269",
+        "name": "Veeravaram"
+      },
+      {
+        "code": "587261",
+        "name": "Velanka"
+      }
+    ]
+  },
+  {
+    "code": "4889",
+    "name": "Kotananduru",
+    "villages": [
+      {
+        "code": "586945",
+        "name": "Allipudi"
+      },
+      {
+        "code": "586955",
+        "name": "Arthamuru"
+      },
+      {
+        "code": "586948",
+        "name": "Bhimavarapukota"
+      },
+      {
+        "code": "586950",
+        "name": "Billananduru"
+      },
+      {
+        "code": "586953",
+        "name": "Boddavaram"
+      },
+      {
+        "code": "586958",
+        "name": "Darakonda"
+      },
+      {
+        "code": "586951",
+        "name": "Indugapalle"
+      },
+      {
+        "code": "586943",
+        "name": "K. E. Chinnayyapalem"
+      },
+      {
+        "code": "586947",
+        "name": "Kakarapalle"
+      },
+      {
+        "code": "586954",
+        "name": "Kamatam Mallavaram"
+      },
+      {
+        "code": "586956",
+        "name": "Koppaka Agraharam"
+      },
+      {
+        "code": "586946",
+        "name": "Kotananduru"
+      },
+      {
+        "code": "586957",
+        "name": "Kottam"
+      },
+      {
+        "code": "586944",
+        "name": "Lakshmidevipeta"
+      },
+      {
+        "code": "586949",
+        "name": "Surapurajupeta"
+      },
+      {
+        "code": "586952",
+        "name": "Thatipaka Jagan Nadha Nagaram"
+      }
+    ]
+  },
+  {
+    "code": "4915",
+    "name": "Pedapudi",
+    "villages": [
+      {
+        "code": "587513",
+        "name": "Atchutapuratrayam"
+      },
+      {
+        "code": "587522",
+        "name": "Chintapalle"
+      },
+      {
+        "code": "587512",
+        "name": "Domada"
+      },
+      {
+        "code": "587509",
+        "name": "G. Mamidada"
+      },
+      {
+        "code": "587518",
+        "name": "Gandredu"
+      },
+      {
+        "code": "587515",
+        "name": "Kaikavolu"
+      },
+      {
+        "code": "587524",
+        "name": "Kandregula"
+      },
+      {
+        "code": "587514",
+        "name": "Karakuduru"
+      },
+      {
+        "code": "587516",
+        "name": "Kumarapriyam"
+      },
+      {
+        "code": "587511",
+        "name": "Pedapudi"
+      },
+      {
+        "code": "587510",
+        "name": "Peddada"
+      },
+      {
+        "code": "587517",
+        "name": "Puttakonda"
+      },
+      {
+        "code": "587520",
+        "name": "Pyna"
+      },
+      {
+        "code": "587519",
+        "name": "Rajupalem"
+      },
+      {
+        "code": "587525",
+        "name": "Sahapuram"
+      },
+      {
+        "code": "587523",
+        "name": "Sampara"
+      },
+      {
+        "code": "587521",
+        "name": "Vendra"
+      }
+    ]
+  },
+  {
+    "code": "4903",
+    "name": "Peddapuram",
+    "villages": [
+      {
+        "code": "587356",
+        "name": "Anuru"
+      },
+      {
+        "code": "587349",
+        "name": "Chadalada"
+      },
+      {
+        "code": "587346",
+        "name": "Chandramampalle"
+      },
+      {
+        "code": "587359",
+        "name": "Chinabrahmadevam"
+      },
+      {
+        "code": "587348",
+        "name": "Divili"
+      },
+      {
+        "code": "587360",
+        "name": "G. Ragampeta"
+      },
+      {
+        "code": "587353",
+        "name": "Gorinta"
+      },
+      {
+        "code": "587351",
+        "name": "Gudivada"
+      },
+      {
+        "code": "587341",
+        "name": "J. Thimmapuram"
+      },
+      {
+        "code": "587343",
+        "name": "Kandrakota"
+      },
+      {
+        "code": "587342",
+        "name": "Kattamuru"
+      },
+      {
+        "code": "587344",
+        "name": "Marlava"
+      },
+      {
+        "code": "930961",
+        "name": "Peddapuram"
+      },
+      {
+        "code": "587352",
+        "name": "Pulimeru"
+      },
+      {
+        "code": "587355",
+        "name": "Rameswaram"
+      },
+      {
+        "code": "587358",
+        "name": "Rayabhupalapatnam"
+      },
+      {
+        "code": "587354",
+        "name": "Sirivada"
+      },
+      {
+        "code": "587347",
+        "name": "Tatiparthi"
+      },
+      {
+        "code": "587345",
+        "name": "Tirupati"
+      },
+      {
+        "code": "587350",
+        "name": "Ulimeswaram"
+      },
+      {
+        "code": "587361",
+        "name": "Vadlamuru"
+      },
+      {
+        "code": "587357",
+        "name": "Valuthimmapuram"
+      }
+    ]
+  },
+  {
+    "code": "4911",
+    "name": "Pithapuram",
+    "villages": [
+      {
+        "code": "587467",
+        "name": "Agraharam (R)"
+      },
+      {
+        "code": "587452",
+        "name": "B. Kothuru"
+      },
+      {
+        "code": "587457",
+        "name": "Bhogapuram"
+      },
+      {
+        "code": "587475",
+        "name": "Chitrada"
+      },
+      {
+        "code": "587470",
+        "name": "Fakruddinpalem"
+      },
+      {
+        "code": "587460",
+        "name": "Gokivada"
+      },
+      {
+        "code": "587472",
+        "name": "Govindarajupalem"
+      },
+      {
+        "code": "587465",
+        "name": "Illindrada"
+      },
+      {
+        "code": "587453",
+        "name": "Jagapathirajapuram"
+      },
+      {
+        "code": "587471",
+        "name": "Jalluru"
+      },
+      {
+        "code": "587459",
+        "name": "Jamulapalle"
+      },
+      {
+        "code": "587474",
+        "name": "Kandarada"
+      },
+      {
+        "code": "587463",
+        "name": "Kolanka"
+      },
+      {
+        "code": "587477",
+        "name": "Kumarapuram (Og)"
+      },
+      {
+        "code": "587466",
+        "name": "Madhavapuram"
+      },
+      {
+        "code": "587469",
+        "name": "Mallam"
+      },
+      {
+        "code": "587461",
+        "name": "Mangiturthi"
+      },
+      {
+        "code": "912425",
+        "name": "Narasingapuram"
+      },
+      {
+        "code": "587476",
+        "name": "Navakandravada"
+      },
+      {
+        "code": "930964",
+        "name": "Pithapuram"
+      },
+      {
+        "code": "587455",
+        "name": "Pro. Donthamuru"
+      },
+      {
+        "code": "587456",
+        "name": "Pro. Rayavaram"
+      },
+      {
+        "code": "587458",
+        "name": "Raparthi"
+      },
+      {
+        "code": "587473",
+        "name": "Somavaram"
+      },
+      {
+        "code": "587464",
+        "name": "Veeraraghavapuram"
+      },
+      {
+        "code": "587454",
+        "name": "Veldurthi"
+      },
+      {
+        "code": "587462",
+        "name": "Virava"
+      },
+      {
+        "code": "587468",
+        "name": "Viravada"
+      }
+    ]
+  },
+  {
+    "code": "4900",
+    "name": "Prathipadu",
+    "villages": [
+      {
+        "code": "587293",
+        "name": "Arilla Dhara"
+      },
+      {
+        "code": "587275",
+        "name": "Bapannadhara"
+      },
+      {
+        "code": "587286",
+        "name": "Bavuruvaka"
+      },
+      {
+        "code": "587277",
+        "name": "Buradakota"
+      },
+      {
+        "code": "587307",
+        "name": "China Sankarlapudi"
+      },
+      {
+        "code": "587301",
+        "name": "Chintaluru"
+      },
+      {
+        "code": "587313",
+        "name": "Dharmavaram"
+      },
+      {
+        "code": "587279",
+        "name": "Doparthi"
+      },
+      {
+        "code": "587300",
+        "name": "Gajjanapudi"
+      },
+      {
+        "code": "587281",
+        "name": "Girijanapuram"
+      },
+      {
+        "code": "587292",
+        "name": "Gokavaram"
+      },
+      {
+        "code": "587299",
+        "name": "K. Kothapalle"
+      },
+      {
+        "code": "587276",
+        "name": "K. Mirthivada"
+      },
+      {
+        "code": "587278",
+        "name": "Kondapalle"
+      },
+      {
+        "code": "587287",
+        "name": "Kothuru"
+      },
+      {
+        "code": "587297",
+        "name": "Lampakalova"
+      },
+      {
+        "code": "587285",
+        "name": "Mettu Chintha"
+      },
+      {
+        "code": "587306",
+        "name": "P. Jagannadhapuram"
+      },
+      {
+        "code": "587288",
+        "name": "Pandavulapalem"
+      },
+      {
+        "code": "587296",
+        "name": "Peda Sankarlapudi"
+      },
+      {
+        "code": "587290",
+        "name": "Peddipalem"
+      },
+      {
+        "code": "587289",
+        "name": "Podurupaka"
+      },
+      {
+        "code": "587311",
+        "name": "Pothuluru"
+      },
+      {
+        "code": "587309",
+        "name": "Prathipadu"
+      },
+      {
+        "code": "587312",
+        "name": "Rachapalle"
+      },
+      {
+        "code": "587298",
+        "name": "Sarabhavaram"
+      },
+      {
+        "code": "587283",
+        "name": "Seemusuru"
+      },
+      {
+        "code": "587280",
+        "name": "Thaduvai"
+      },
+      {
+        "code": "587282",
+        "name": "Thotakurapalem"
+      },
+      {
+        "code": "587302",
+        "name": "Thotapalle"
+      },
+      {
+        "code": "587303",
+        "name": "U. Jagannadhapuram"
+      },
+      {
+        "code": "587274",
+        "name": "Uligogila"
+      },
+      {
+        "code": "587295",
+        "name": "Uttarakanchi"
+      },
+      {
+        "code": "587305",
+        "name": "Vakapalle"
+      },
+      {
+        "code": "587294",
+        "name": "Vanthada"
+      },
+      {
+        "code": "587291",
+        "name": "Vemulapalem"
+      },
+      {
+        "code": "587304",
+        "name": "Venkatanagaram"
+      },
+      {
+        "code": "587310",
+        "name": "Vommangi"
+      },
+      {
+        "code": "587308",
+        "name": "Yeluru"
+      },
+      {
+        "code": "587284",
+        "name": "Yerakampalem"
+      }
+    ]
+  },
+  {
+    "code": "4891",
+    "name": "Rowthulapudi",
+    "villages": [
+      {
+        "code": "587007",
+        "name": "A. Mallavaram"
+      },
+      {
+        "code": "587012",
+        "name": "Anantharam"
+      },
+      {
+        "code": "587006",
+        "name": "Balarampuram"
+      },
+      {
+        "code": "587009",
+        "name": "Bapabhupalapatnam"
+      },
+      {
+        "code": "587018",
+        "name": "Billavaka"
+      },
+      {
+        "code": "587001",
+        "name": "Chakirevulapalem"
+      },
+      {
+        "code": "586988",
+        "name": "Challeru"
+      },
+      {
+        "code": "587013",
+        "name": "China Mallapuram"
+      },
+      {
+        "code": "586986",
+        "name": "D. Pydipala"
+      },
+      {
+        "code": "586980",
+        "name": "Dabbadi"
+      },
+      {
+        "code": "587017",
+        "name": "Dhara Jagannadhapuram"
+      },
+      {
+        "code": "586995",
+        "name": "Diguva Sivada"
+      },
+      {
+        "code": "586990",
+        "name": "Diguvadarapalle"
+      },
+      {
+        "code": "586992",
+        "name": "Gangavaram"
+      },
+      {
+        "code": "587015",
+        "name": "Gidajam"
+      },
+      {
+        "code": "586984",
+        "name": "Ginnelaram"
+      },
+      {
+        "code": "587005",
+        "name": "Gummaregula"
+      },
+      {
+        "code": "586987",
+        "name": "Jaldam"
+      },
+      {
+        "code": "587019",
+        "name": "Koduru"
+      },
+      {
+        "code": "587008",
+        "name": "Kondapalem"
+      },
+      {
+        "code": "586999",
+        "name": "Kothuru"
+      },
+      {
+        "code": "587010",
+        "name": "Latchireddipalem"
+      },
+      {
+        "code": "587022",
+        "name": "Meraka Chamavaram"
+      },
+      {
+        "code": "587000",
+        "name": "Mulagapudi"
+      },
+      {
+        "code": "587011",
+        "name": "Namagiri Narendrapatnam"
+      },
+      {
+        "code": "587021",
+        "name": "Pallapu Chamavaram"
+      },
+      {
+        "code": "587020",
+        "name": "Parupaka"
+      },
+      {
+        "code": "586985",
+        "name": "Pedduru"
+      },
+      {
+        "code": "586994",
+        "name": "R. Venkatapuram"
+      },
+      {
+        "code": "586983",
+        "name": "Raghavapatnam"
+      },
+      {
+        "code": "586998",
+        "name": "Rajavaram"
+      },
+      {
+        "code": "586991",
+        "name": "Ramakrishnapuram"
+      },
+      {
+        "code": "587014",
+        "name": "Rowthulapudi"
+      },
+      {
+        "code": "587003",
+        "name": "Santha Pydipala"
+      },
+      {
+        "code": "586981",
+        "name": "Sarlanka"
+      },
+      {
+        "code": "586982",
+        "name": "Satyavaram"
+      },
+      {
+        "code": "587016",
+        "name": "Srungadhara Agraharam"
+      },
+      {
+        "code": "587023",
+        "name": "Srungavaram"
+      },
+      {
+        "code": "586996",
+        "name": "Surampeta"
+      },
+      {
+        "code": "587002",
+        "name": "Tirupatammapeta"
+      },
+      {
+        "code": "587004",
+        "name": "Uppampalem"
+      },
+      {
+        "code": "586997",
+        "name": "Venkatanagaram"
+      },
+      {
+        "code": "586989",
+        "name": "Yeguvadarapalle"
+      },
+      {
+        "code": "586993",
+        "name": "Yeguvasivada"
+      }
+    ]
+  },
+  {
+    "code": "4910",
+    "name": "Samalkota",
+    "villages": [
+      {
+        "code": "930968",
+        "name": "Bhimavaram"
+      },
+      {
+        "code": "587450",
+        "name": "Boyanapudi"
+      },
+      {
+        "code": "587436",
+        "name": "G. Medapadu"
+      },
+      {
+        "code": "587438",
+        "name": "Jaggammagaripeta (R)"
+      },
+      {
+        "code": "587439",
+        "name": "Kapavaram"
+      },
+      {
+        "code": "587447",
+        "name": "Koppavaram"
+      },
+      {
+        "code": "587451",
+        "name": "Madhavapatnam"
+      },
+      {
+        "code": "587448",
+        "name": "Mamilladoddi"
+      },
+      {
+        "code": "587442",
+        "name": "Navara"
+      },
+      {
+        "code": "587443",
+        "name": "P. Vemavaram"
+      },
+      {
+        "code": "587446",
+        "name": "Panasapadu"
+      },
+      {
+        "code": "587441",
+        "name": "Pandravada"
+      },
+      {
+        "code": "587440",
+        "name": "Pavara"
+      },
+      {
+        "code": "587435",
+        "name": "Pedabrahmadevam"
+      },
+      {
+        "code": "930969",
+        "name": "Samalkota"
+      },
+      {
+        "code": "587444",
+        "name": "Unduru"
+      },
+      {
+        "code": "587445",
+        "name": "Valluru"
+      },
+      {
+        "code": "587449",
+        "name": "Venkata Krishnarayapuram"
+      },
+      {
+        "code": "587437",
+        "name": "Vetlapalem"
+      }
+    ]
+  },
+  {
+    "code": "4892",
+    "name": "Sankhavaram",
+    "villages": [
+      {
+        "code": "587027",
+        "name": "Ammirekhala"
+      },
+      {
+        "code": "587033",
+        "name": "Ankampalem"
+      },
+      {
+        "code": "587054",
+        "name": "Annavaram"
+      },
+      {
+        "code": "587030",
+        "name": "Anumarthi"
+      },
+      {
+        "code": "587055",
+        "name": "Arempudi (Ct)"
+      },
+      {
+        "code": "587044",
+        "name": "Atchampeta"
+      },
+      {
+        "code": "587029",
+        "name": "Avethi"
+      },
+      {
+        "code": "587032",
+        "name": "Dhara Mallapuram"
+      },
+      {
+        "code": "587046",
+        "name": "Gondhi"
+      },
+      {
+        "code": "587039",
+        "name": "Gondhi Kothapalle"
+      },
+      {
+        "code": "587036",
+        "name": "Gowrampeta"
+      },
+      {
+        "code": "587037",
+        "name": "Jagannadhapuram"
+      },
+      {
+        "code": "587047",
+        "name": "Jaggampeta"
+      },
+      {
+        "code": "587051",
+        "name": "Kathipudi"
+      },
+      {
+        "code": "587043",
+        "name": "Kondempudi"
+      },
+      {
+        "code": "587048",
+        "name": "Konthangi"
+      },
+      {
+        "code": "587041",
+        "name": "Mandapam"
+      },
+      {
+        "code": "587038",
+        "name": "Masampalle"
+      },
+      {
+        "code": "587052",
+        "name": "Nellipudi"
+      },
+      {
+        "code": "587028",
+        "name": "Ondregula"
+      },
+      {
+        "code": "587025",
+        "name": "Pedamallapuram"
+      },
+      {
+        "code": "587031",
+        "name": "Polavaram"
+      },
+      {
+        "code": "587045",
+        "name": "Rajaram"
+      },
+      {
+        "code": "587050",
+        "name": "Ramannapalem"
+      },
+      {
+        "code": "587042",
+        "name": "Sankhavaram"
+      },
+      {
+        "code": "587053",
+        "name": "Seethayampeta"
+      },
+      {
+        "code": "587035",
+        "name": "Siddivaripalem"
+      },
+      {
+        "code": "587024",
+        "name": "Srungadhara"
+      },
+      {
+        "code": "587040",
+        "name": "Vadrevu Venkatapuram"
+      },
+      {
+        "code": "587049",
+        "name": "Vazrakutam"
+      },
+      {
+        "code": "587026",
+        "name": "Velangi"
+      },
+      {
+        "code": "587034",
+        "name": "Yarakapuram"
+      }
+    ]
+  },
+  {
+    "code": "4930",
+    "name": "Tallarevu",
+    "villages": [
+      {
+        "code": "587728",
+        "name": "Chollangi"
+      },
+      {
+        "code": "587729",
+        "name": "Chollangi Peta"
+      },
+      {
+        "code": "587730",
+        "name": "G. Vemavaram"
+      },
+      {
+        "code": "587737",
+        "name": "Injaram"
+      },
+      {
+        "code": "587732",
+        "name": "Koringa"
+      },
+      {
+        "code": "587734",
+        "name": "Latchipalem"
+      },
+      {
+        "code": "587739",
+        "name": "Neelapalle"
+      },
+      {
+        "code": "587740",
+        "name": "P. Mallavaram"
+      },
+      {
+        "code": "587731",
+        "name": "Patavala"
+      },
+      {
+        "code": "587736",
+        "name": "Pillanka"
+      },
+      {
+        "code": "587733",
+        "name": "Polekurru"
+      },
+      {
+        "code": "587738",
+        "name": "Sunkarapalem"
+      },
+      {
+        "code": "587735",
+        "name": "Uppangala"
+      }
+    ]
+  },
+  {
+    "code": "4901",
+    "name": "Thondangi",
+    "villages": [
+      {
+        "code": "587324",
+        "name": "A. Kothapalle"
+      },
+      {
+        "code": "587328",
+        "name": "A.V.Nagaram"
+      },
+      {
+        "code": "587320",
+        "name": "Anuru"
+      },
+      {
+        "code": "587314",
+        "name": "Bendapudi"
+      },
+      {
+        "code": "587315",
+        "name": "Gopalapatnam"
+      },
+      {
+        "code": "587327",
+        "name": "Kommanapalle"
+      },
+      {
+        "code": "587322",
+        "name": "Kona Forest"
+      },
+      {
+        "code": "587318",
+        "name": "Krishnapuram"
+      },
+      {
+        "code": "587316",
+        "name": "P. Agraharam"
+      },
+      {
+        "code": "587325",
+        "name": "P.E.Chinnayapalem"
+      },
+      {
+        "code": "587319",
+        "name": "Pydikonda"
+      },
+      {
+        "code": "587326",
+        "name": "Ravikampadu"
+      },
+      {
+        "code": "587323",
+        "name": "Srungavruksham"
+      },
+      {
+        "code": "587317",
+        "name": "Thondangi"
+      },
+      {
+        "code": "587321",
+        "name": "Vemavaram"
+      }
+    ]
+  },
+  {
+    "code": "4890",
+    "name": "Tuni",
+    "villages": [
+      {
+        "code": "586966",
+        "name": "Atikivaripalem"
+      },
+      {
+        "code": "586965",
+        "name": "Ch. Agraharam"
+      },
+      {
+        "code": "586977",
+        "name": "Chamavaram"
+      },
+      {
+        "code": "586975",
+        "name": "Chepuru"
+      },
+      {
+        "code": "586960",
+        "name": "D. Polavaram"
+      },
+      {
+        "code": "586961",
+        "name": "Dondavaka"
+      },
+      {
+        "code": "586976",
+        "name": "Hamsavaram"
+      },
+      {
+        "code": "586962",
+        "name": "K.O. Mallavaram"
+      },
+      {
+        "code": "586979",
+        "name": "Kavalapadu"
+      },
+      {
+        "code": "586967",
+        "name": "Kolimeru"
+      },
+      {
+        "code": "586964",
+        "name": "Kothakonda"
+      },
+      {
+        "code": "586972",
+        "name": "Kothuru"
+      },
+      {
+        "code": "586969",
+        "name": "Maruvada"
+      },
+      {
+        "code": "586959",
+        "name": "N. Suravaram"
+      },
+      {
+        "code": "586968",
+        "name": "Nandivampu"
+      },
+      {
+        "code": "586963",
+        "name": "Rapaka"
+      },
+      {
+        "code": "586970",
+        "name": "Rekhavanipalem"
+      },
+      {
+        "code": "586974",
+        "name": "S. Annavaram (R)"
+      },
+      {
+        "code": "586971",
+        "name": "Talluru"
+      },
+      {
+        "code": "586973",
+        "name": "Tetagunta"
+      },
+      {
+        "code": "930972",
+        "name": "Tuni"
+      },
+      {
+        "code": "586978",
+        "name": "Valluru"
+      },
+      {
+        "code": "930973",
+        "name": "Veeravaram"
+      }
+    ]
+  },
+  {
+    "code": "4912",
+    "name": "U.Kothapalli",
+    "villages": [
+      {
+        "code": "587483",
+        "name": "Amaravalli"
+      },
+      {
+        "code": "587491",
+        "name": "Aminabada"
+      },
+      {
+        "code": "587487",
+        "name": "Gorsa"
+      },
+      {
+        "code": "587488",
+        "name": "Komaragiri"
+      },
+      {
+        "code": "587486",
+        "name": "Kondevaram"
+      },
+      {
+        "code": "912604",
+        "name": "Kotha Moolapeta"
+      },
+      {
+        "code": "587490",
+        "name": "Kothapalle"
+      },
+      {
+        "code": "587489",
+        "name": "Kutukudumilli"
+      },
+      {
+        "code": "587482",
+        "name": "Mulapeta"
+      },
+      {
+        "code": "587479",
+        "name": "Nagulapalle"
+      },
+      {
+        "code": "587478",
+        "name": "P. Isukapalle"
+      },
+      {
+        "code": "587481",
+        "name": "Ponnada"
+      },
+      {
+        "code": "587480",
+        "name": "Ramanakkapeta"
+      },
+      {
+        "code": "912416",
+        "name": "Sreeramnagar"
+      },
+      {
+        "code": "587493",
+        "name": "Subbampeta"
+      },
+      {
+        "code": "587492",
+        "name": "Uppada"
+      },
+      {
+        "code": "587485",
+        "name": "Vakatippa"
+      },
+      {
+        "code": "587484",
+        "name": "Yendapalle"
+      }
+    ]
+  },
+  {
+    "code": "4893",
+    "name": "Yeleswaram",
+    "villages": [
+      {
+        "code": "587065",
+        "name": "Bhadravaram"
+      },
+      {
+        "code": "912429",
+        "name": "C. Rayavaram"
+      },
+      {
+        "code": "587060",
+        "name": "East Lakshmipuram"
+      },
+      {
+        "code": "587057",
+        "name": "J. Annavaram"
+      },
+      {
+        "code": "930974",
+        "name": "Lakkavaram"
+      },
+      {
+        "code": "587061",
+        "name": "Lingamparthi"
+      },
+      {
+        "code": "587056",
+        "name": "Marriveedu"
+      },
+      {
+        "code": "587067",
+        "name": "Peddanapalle"
+      },
+      {
+        "code": "587064",
+        "name": "Peravaram"
+      },
+      {
+        "code": "587059",
+        "name": "Ramanayyapeta"
+      },
+      {
+        "code": "587068",
+        "name": "Siripuram"
+      },
+      {
+        "code": "587063",
+        "name": "Tirumali"
+      },
+      {
+        "code": "587062",
+        "name": "Yeleswaram"
+      },
+      {
+        "code": "587066",
+        "name": "Yerravaram"
+      }
+    ]
+  }
+]

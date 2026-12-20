@@ -22,6 +22,14 @@ export function AdminAudit({ api, token }: Session) {
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [actors,setActors] = useState<string[]>([])
+  useEffect(()=>{
+    let active=true
+    request(api+"/admin/registry/officers",token).then(r=>r.json()).then(rows=>{
+      if(active) setActors(rows.map((u:{username:string})=>u.username).filter(Boolean).sort())
+    }).catch(()=>{if(active)setError(true)})
+    return ()=>{active=false}
+  },[api,token])
   const [total, setTotal] = useState(0)
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
@@ -87,14 +95,10 @@ export function AdminAudit({ api, token }: Session) {
       <div className="adminPageHead">
         <h2>{t("adminAudit")}</h2>
         <div className="adminAuditBar">
-          <div className="adminSearch">
-            <Search size={16} />
-            <input
-              placeholder={t("adminSearchAudit")}
-              value={filters.actor}
-              onChange={(e) => setFilters((f) => ({ ...f, actor: e.target.value }))}
-            />
-          </div>
+          <select aria-label={t("adminActor")} value={filters.actor} onChange={e=>setFilters(f=>({...f,actor:e.target.value}))}>
+            <option value="">{t("adminActor")} · {t("mdAll")}</option>
+            {actors.map(a=><option key={a}>{a}</option>)}
+          </select>
           <div className="adminFilters">
             <select value={filters.action} onChange={(e) => setFilters((f) => ({ ...f, action: e.target.value }))}>
               <option value="">{t("adminAllActions")}</option>

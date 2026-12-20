@@ -1,3 +1,4 @@
+import {district, mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus, Search, RefreshCw, UserPlus } from "lucide-react"
@@ -67,7 +68,7 @@ export function AdminMaos({ api, token }: Session) {
           role: form.role,
           name: form.name || undefined,
           phone: form.phone || undefined,
-          scope_codes: form.scope_codes || undefined,
+          scope_codes: JSON.stringify(form.scope_type==="district" ? district.map(m=>m.code) : [form.scope_codes]),
           scope_type: form.scope_type || undefined,
         }),
       })
@@ -127,7 +128,7 @@ export function AdminMaos({ api, token }: Session) {
             <label>{t("adminRole")}</label>
             <select
               value={form.role}
-              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value, scope_type:"",scope_codes:"" }))}
             >
               <option value="maa">MAO</option>
               <option value="vaa">VAA</option>
@@ -149,21 +150,18 @@ export function AdminMaos({ api, token }: Session) {
             />
           </div>
           <div className="adminField">
-            <label>{t("adminScopeCodes")}</label>
-            <input
-              value={form.scope_codes}
-              onChange={(e) => setForm((f) => ({ ...f, scope_codes: e.target.value }))}
-              placeholder='["MDL01", "MDL02"]'
-            />
-          </div>
-          <div className="adminField">
             <label>{t("adminScopeType")}</label>
-            <input
-              value={form.scope_type}
-              onChange={(e) => setForm((f) => ({ ...f, scope_type: e.target.value }))}
-              placeholder="mandal"
-            />
+            <select required aria-label={t("adminScopeType")} value={form.scope_type}
+              onChange={e=>setForm(f=>({...f,scope_type:e.target.value,scope_codes:""}))}>
+              <option value="">{t("adminScopeType")}</option>
+              <option value="mandal">{t("adminMandal")}</option>
+              {form.role==="mao" && <option value="district">{t("adminDistrict")} · Kakinada</option>}
+            </select>
           </div>
+          {form.scope_type==="mandal" && <div className="adminField">
+            <label>{t("adminMandal")}</label>
+            <MandalSelect required value={form.scope_codes} change={code=>setForm(f=>({...f,scope_codes:code}))}/>
+          </div>}
           <button type="submit" disabled={creating} className="adminBtnPrimary">
             <UserPlus size={16} /> {creating ? t("adminCreating") : t("adminCreate")}
           </button>
@@ -188,7 +186,7 @@ export function AdminMaos({ api, token }: Session) {
                 <td>{o.username}</td>
                 <td>{o.role}</td>
                 <td>{o.name || "\u2014"}</td>
-                <td>{o.mandals.join(", ") || t("adminNone")}</td>
+                <td>{o.mandals.length===district.length && district.every(m=>o.mandals.includes(m.code)) ? "Kakinada · 21 "+t("adminMandals") : o.mandals.map(mandalName).join(", ") || t("adminNone")}</td>
                 <td>{o.active ? t("adminYes") : t("adminNo")}</td>
                 <td>
                   <button

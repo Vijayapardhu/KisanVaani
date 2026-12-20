@@ -580,3 +580,8 @@ body:has(.adminShell) { margin:0; }
   .adminPageHead {margin-bottom:16px}
   .adminBrand svg {width:20px}
 }
+
+.kvVillageList {display:flex;flex-wrap:wrap;gap:8px}
+.adminShell .kvVillageList button {background:#edf5ef;color:#15533f;font-weight:500}
+.adminShell .kvVillageList button:hover {background:#d9efbc}
+.adminField select:disabled {opacity:1;background:#f3f6f3;color:#395c51}

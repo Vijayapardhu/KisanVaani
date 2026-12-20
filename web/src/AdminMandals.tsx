@@ -1,3 +1,4 @@
+import {district, LocationFields} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus, Search, RefreshCw } from "lucide-react"
@@ -19,13 +20,10 @@ export function AdminMandals({ api, token }: Session) {
   const [data, setData] = useState<Mandal[]>([])
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
-  const [form, setForm] = useState<{ mandal_code: string; mandal_name: string; district: string; state: string }>({
-    mandal_code: "",
-    mandal_name: "",
-    district: "",
-    state: "",
-  })
-  const [creating, setCreating] = useState(false)
+  const [mandal, setMandal] = useState("")
+  const [village, setVillage] = useState("")
+  const visible = data.filter(m=>!mandal || m.mandal_code===mandal)
+  const villages = district.filter(m=>m.code===mandal).flatMap(m=>m.villages).filter(v=>!village || v.code===village)
 
   const fetchMandals = useCallback(() => {
     let active = true
@@ -40,35 +38,8 @@ export function AdminMandals({ api, token }: Session) {
 
   useEffect(fetchMandals, [fetchMandals])
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.mandal_code || !form.mandal_name) return
-    setCreating(true)
-    try {
-      const res = await fetch(api + "/admin/registry/mandals", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          mandal_code: form.mandal_code,
-          mandal_name: form.mandal_name,
-          district: form.district || undefined,
-          state: form.state || undefined,
-        }),
-      })
-      if (!res.ok) throw new Error("createFailed")
-      setRefresh((v) => v + 1)
-      setForm({ mandal_code: "", mandal_name: "", district: "", state: "" })
-      setCreating(false)
-    } catch {
-      setError(true)
-      setCreating(false)
-    }
-  }
-
   const handleToggle = async (m: Mandal) => {
+    if (!window.confirm(t("adminDeactivate")+" · "+m.mandal_name+"?")) return
     try {
       const response = await fetch(api + `/admin/registry/mandals/${encodeURIComponent(m.mandal_code)}`, {
         method: "DELETE",
@@ -89,46 +60,13 @@ export function AdminMandals({ api, token }: Session) {
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>
       </div>
 
-      <form className="adminForm" onSubmit={handleCreate}>
-        <h3>{t("adminAddMandal")}</h3>
+      <div className="adminForm">
         <div className="adminFormGrid">
-          <div className="adminField">
-            <label>{t("adminMandalCode")}</label>
-            <input
-              value={form.mandal_code}
-              onChange={(e) => setForm((f) => ({ ...f, mandal_code: e.target.value }))}
-              placeholder="e.g. MDL01"
-              required
-            />
-          </div>
-          <div className="adminField">
-            <label>{t("adminMandalName")}</label>
-            <input
-              value={form.mandal_name}
-              onChange={(e) => setForm((f) => ({ ...f, mandal_name: e.target.value }))}
-              placeholder="e.g. Rampur Mandal"
-              required
-            />
-          </div>
-          <div className="adminField">
-            <label>{t("adminDistrict")}</label>
-            <input
-              value={form.district}
-              onChange={(e) => setForm((f) => ({ ...f, district: e.target.value }))}
-            />
-          </div>
-          <div className="adminField">
-            <label>{t("adminState")}</label>
-            <input
-              value={form.state}
-              onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-            />
-          </div>
-          <button type="submit" disabled={creating} className="adminBtnPrimary">
-            <Plus size={16} /> {creating ? t("adminCreating") : t("adminCreate")}
-          </button>
+          <LocationFields mandal={mandal} village={village} change={(m,v)=>{setMandal(m);setVillage(v)}}/>
         </div>
-      </form>
+        {mandal && <><h3>{t("adminVillages")} · {villages.length}</h3>
+          <div className="kvVillageList">{villages.map(v=><button key={v.code} onClick={()=>setVillage(v.code)}>{v.name} · {v.code}</button>)}</div></>}
+      </div>
 
       <div className="adminTableWrap">
         <table className="adminTable">
@@ -136,6 +74,7 @@ export function AdminMandals({ api, token }: Session) {
             <tr>
               <th>{t("adminMandalCode")}</th>
               <th>{t("adminMandalName")}</th>
+              <th>{t("adminVillages")}</th>
               <th>{t("adminDistrict")}</th>
               <th>{t("adminState")}</th>
               <th>{t("adminActive")}</th>
@@ -143,10 +82,11 @@ export function AdminMandals({ api, token }: Session) {
             </tr>
           </thead>
           <tbody>
-            {data.map((m) => (
+            {visible.map((m) => (
               <tr key={m.mandal_code}>
                 <td>{m.mandal_code}</td>
                 <td>{m.mandal_name}</td>
+                <td><button onClick={()=>{setMandal(m.mandal_code);setVillage("")}}>{district.find(x=>x.code===m.mandal_code)?.villages.length ?? "—"} {t("adminVillages")}</button></td>
                 <td>{m.district || "\u2014"}</td>
                 <td>{m.state || "\u2014"}</td>
                 <td>{m.active ? t("adminYes") : t("adminNo")}</td>
@@ -161,8 +101,8 @@ export function AdminMandals({ api, token }: Session) {
                 </td>
               </tr>
             ))}
-            {data.length === 0 && (
-              <tr><td colSpan={6}>{t("adminNoMandals")}</td></tr>
+            {visible.length === 0 && (
+              <tr><td colSpan={7}>{t("adminNoMandals")}</td></tr>
             )}
           </tbody>
         </table>

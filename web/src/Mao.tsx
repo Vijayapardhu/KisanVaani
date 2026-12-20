@@ -1,3 +1,4 @@
+import {district} from "./District"
 import {Satellite} from "./Satellite"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -187,6 +188,12 @@ export function Mao(props: Session) {
   const [rows, setRows] = useState<Row[]>([])
   const [counters, setCounters] = useState<Record<string, number>>({})
   const [q, setQ] = useState("")
+  const [queueOptions,setQueueOptions]=useState<{mandals:string[];options:{crops:string[];villages:Record<string,string>}}>()
+  useEffect(()=>{
+    let live=true
+    call(props.api+"/mao/overview",props.token).then(data=>{if(live)setQueueOptions(data)}).catch(()=>{if(live)setQueueOptions(undefined)})
+    return ()=>{live=false}
+  },[props.api,props.token])
   const [village, setVillage] = useState("")
   const [crop, setCrop] = useState("")
   const [parcel, setParcel] = useState("")
@@ -514,8 +521,14 @@ export function Mao(props: Session) {
           <section className="maoQueue">
             <div className="maoFilters">
               <input placeholder={t("maoSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
-              <input placeholder={t("maoVillage")} value={village} onChange={(e) => setVillage(e.target.value)} />
-              <input placeholder={t("maoCrop")} value={crop} onChange={(e) => setCrop(e.target.value)} />
+              <select aria-label={t("maoVillage")} value={village} onChange={e=>setVillage(e.target.value)}>
+                <option value="">{t("maoVillage")} · {t("mdAll")}</option>
+                {Array.from(new Set([...district.filter(m=>queueOptions?.mandals.includes(m.code)).flatMap(m=>m.villages.map(v=>v.name)), ...Object.values(queueOptions?.options.villages || {}), ...rows.map(r=>r.village),village])).filter(Boolean).sort().map(name=><option key={name}>{name}</option>)}
+              </select>
+              <select aria-label={t("maoCrop")} value={crop} onChange={e=>setCrop(e.target.value)}>
+                <option value="">{t("maoCrop")} · {t("mdAll")}</option>
+                {Array.from(new Set([...(queueOptions?.options.crops || []),...rows.map(r=>r.crop),crop])).filter(Boolean).sort().map(name=><option key={name}>{name}</option>)}
+              </select>
               <select value={parcel} onChange={(e) => setParcel(e.target.value)}>
                 <option value="">{t("maoAnyParcel")}</option>
                 <option value="inside">inside</option>
