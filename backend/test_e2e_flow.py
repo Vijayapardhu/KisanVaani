@@ -1,11 +1,12 @@
-"""End-to-end integration test for the main user flow.
+r"""End-to-end integration test for the main user flow.
 
-Flow: farmer creates a claim, uploads three geo-tagged photos, VAA forwards
+Flow: given a submitted claim, the farmer uploads three geo-tagged photos, VAA forwards
 the claim to MAO review, MAO verifies it, and the claim packet (PDF) is
 generated. External services (weather lookup, damage model) are mocked.
 
 Run: .venv\Scripts\python -m pytest backend/test_e2e_flow.py -q
 """
+
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
@@ -19,8 +20,6 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.orm import Session
 
-from app.db import User
-
 
 def _token(user) -> dict[str, str]:
     from app.auth import issue
@@ -28,16 +27,19 @@ def _token(user) -> dict[str, str]:
     return {"Authorization": "Bearer " + issue(user).access_token}
 
 
-def _make_client(db: Session, users: dict[str, User]) -> TestClient:
-    from app.main import app
-
-    return TestClient(app), {name: _token(u) for name, u in users.items()}
-
-
 def _photo_bytes(index: int) -> bytes:
     """Valid JPEG with EXIF GPS and DateTimeOriginal matching the loss date."""
     rng = Random(index)
-    image = Image.new("RGB", (480, 320), "skyblue")
+    bg = ["skyblue", "lightgreen", "moccasin"][index % 3]
+    image = Image.new("RGB", (480 + index * 20, 320 + index * 15), bg)
+    pixels = image.load()
+    for y in range(0, image.height, 20):
+        for x in range(0, image.width, 20):
+            pixels[x, y] = (
+                40 + rng.randrange(180),
+                40 + rng.randrange(180),
+                40 + rng.randrange(180),
+            )
     tags = {
         "GPS": {
             1: b"N",
@@ -53,15 +55,16 @@ def _photo_bytes(index: int) -> bytes:
 
 
 @pytest.fixture
-def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str, str]], str]:
+def e2e(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[TestClient, dict[str, dict[str, str]], str]:
     from app import evidence
 
-    # Mock weather: heavy rain on loss date + previous week (consistent with flood).
-    class _Weather:
-        total_rain_mm = 90.0
+    # Mock weather: 7 days with heavy rain (consistent with flood).
+    from app.weather import Weather
 
     def fake_lookup(loss, lat, lon):
-        return _Weather()
+        return Weather(days=7, rain_mm=90.0, max_c=32.0, max_kmh=20.0)
 
     monkeypatch.setattr(evidence, "lookup", fake_lookup)
 
@@ -71,7 +74,7 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
 
     monkeypatch.setattr(evidence, "predict", fake_predict)
 
-    from app.claims import record
+    from app.main import app
     from app.db import Claim, Role, Status, User, engine
     from app.seed import seed
 
@@ -101,6 +104,7 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
             damage_type="flood",
             survey_no="A1",
             village="Demo",
+            village_lgd="Demo",
             area_acres=2.0,
             loss_date=date(2025, 6, 2),
             mandal_lgd="M1",
@@ -112,12 +116,11 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
         db.commit()
         claim_id = claim.id
 
-    client, tokens = _make_client(Session(engine), users)
+        tokens = {name: _token(u) for name, u in users.items()}
+    client = TestClient(app)
 
     # 1. Farmer uploads three geo-tagged photos.
-    files = [
-        ("photos", (f"p{i}.jpg", _photo_bytes(i), "image/jpeg")) for i in range(3)
-    ]
+    files = [("photos", (f"p{i}.jpg", _photo_bytes(i), "image/jpeg")) for i in range(3)]
     res = client.post(
         f"/claims/{claim_id}/evidence",
         files=files,
@@ -126,17 +129,18 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
     assert res.status_code == 201, res.text
     result = res.json()
     assert result["outcome"] == "pass", result
-    assert result["photos"][0]["label"] == "flood"
+    labels = [p["label"] for p in result["photos"]]
+    assert labels == ["flood"] * 3
 
     # 2. VAA forwards the claim to MAO review.
     res = client.post(
         f"/claims/{claim_id}/forward",
         json={
-            "survey_confirmed": True, "evidence_confirmed": True,
+            "survey_confirmed": True,
+            "evidence_confirmed": True,
             "note": "Field inspection complete, forwarding to MAO.",
             "mandal_lgd": "M1",
             "village_lgd": "Demo",
-            "district_lgd": "Demo",
         },
         headers=tokens["vaa"],
     )
@@ -163,13 +167,13 @@ def e2e(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, dict[str, dict[str
     return client, tokens, claim_id
 
 
-def test_packet_generated_during_flow(e2e) -> None:
+def test_packet_generated_during_flow(e2e, tmp_path: Path) -> None:
     """Packet (PDF) is generated for a verified claim in the E2E flow."""
     client, tokens, claim_id = e2e
     from app.db import Claim, engine
     from app.packet import packet
 
-    out = Path(__file__).with_name("e2e_packet.pdf")
+    out = tmp_path / "e2e_packet.pdf"
     with Session(engine) as db:
         claim = db.get(Claim, claim_id)
         packet(

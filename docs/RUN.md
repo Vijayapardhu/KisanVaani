@@ -4,7 +4,7 @@ From the repository root use Python 3.11, Node with npm and PowerShell.
 
 ```powershell
 py -3.11 -m venv .venv
-.venv/Scripts/python -m pip install -r backend/requirements.txt -r eval/requirements.txt
+.venv/Scripts/python -m pip install -r backend/requirements-dev.txt -r eval/requirements.txt
 Push-Location web
 npm ci
 npx tsc --noEmit
