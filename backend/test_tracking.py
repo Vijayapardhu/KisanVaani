@@ -352,6 +352,220 @@ def test_withdraw_own_application(case, started):
     )
 
 
+def test_restore_withdrawn_claim(case):
+    """Farmer can restore a withdrawn claim within 30 days."""
+    from app.db import Claim, Status, engine
+
+    client, (farmer, officer, other, admin) = case
+
+    # First withdraw the claim
+    assert client.post(BASE + "/withdraw", headers=farmer, json={"confirm": True}).status_code == 200
+
+    # Non-farmer cannot restore
+    for who, code in ((officer, 403), (admin, 403), (other, 404)):
+        assert client.post(BASE + "/restore", headers=who, json={"confirm": True}).status_code == code
+
+    # Missing confirm -> 422
+    assert client.post(BASE + "/restore", headers=farmer, json={}).status_code == 422
+
+    # Restore successfully
+    r = client.post(BASE + "/restore", headers=farmer, json={"confirm": True})
+    assert r.status_code == 200
+    assert r.json()["status"] == "submitted"
+
+    # Cannot restore again (not withdrawn anymore)
+    assert client.post(BASE + "/restore", headers=farmer, json={"confirm": True}).status_code == 409
+
+    # Claim is back in the claims list
+    claims = client.get("/claims", headers=farmer).json()
+    assert any(c["id"] == "KV-2025-000001" for c in claims)
+
+
+def test_restore_window_expired(case):
+    """Cannot restore a claim withdrawn more than 30 days ago."""
+    from app.db import Claim, Status, engine
+    from datetime import UTC, datetime, timedelta
+
+    client, (farmer, officer, other, admin) = case
+
+    # Withdraw the claim
+    assert client.post(BASE + "/withdraw", headers=farmer, json={"confirm": True}).status_code == 200
+
+    # Backdate deleted_at to 31 days ago
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.deleted_at = datetime.now(UTC) - timedelta(days=31)
+        db.commit()
+
+    # Restore should fail
+    r = client.post(BASE + "/restore", headers=farmer, json={"confirm": True})
+    assert r.status_code == 409
+
+    # Restore within 30 days should work
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.deleted_at = datetime.now(UTC) - timedelta(days=15)
+        db.commit()
+
+    r = client.post(BASE + "/restore", headers=farmer, json={"confirm": True})
+    assert r.status_code == 200
+    assert r.json()["status"] == "submitted"
+
+
+def test_appeal_rejected_claim(case):
+    """Farmer can appeal a rejected claim; MAO can verify or reject again."""
+    from app.db import Claim, Status, engine
+
+    client, (farmer, officer, other, admin) = case
+
+    # First, reject the claim
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.status = Status.rejected
+        db.commit()
+
+    # Non-farmer cannot appeal
+    for who, code in ((officer, 403), (admin, 403), (other, 404)):
+        assert client.post(BASE + "/appeal", headers=who, json={"reason": "test"}).status_code == code
+
+    # Missing reason -> 422
+    assert client.post(BASE + "/appeal", headers=farmer, json={}).status_code == 422
+    # Empty reason -> 422
+    assert client.post(BASE + "/appeal", headers=farmer, json={"reason": ""}).status_code == 422
+
+    # Farmer appeals successfully
+    r = client.post(BASE + "/appeal", headers=farmer, json={"reason": "Weather data was incorrect"})
+    assert r.status_code == 200
+    assert r.json()["status"] == "appeal_review"
+
+    # Cannot appeal again
+    assert client.post(BASE + "/appeal", headers=farmer, json={"reason": "again"}).status_code == 409
+
+    # Admin can decide to verify
+    r = client.post(
+        BASE + "/appeal/decide",
+        headers=admin,
+        json={"decision": "verify", "note": "Evidence rechecked"},
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "verified"
+
+
+def test_appeal_decide_reject(case):
+    """MAO can reject an appealed claim again."""
+    from app.db import Claim, Status, engine
+
+    client, (farmer, officer, other, admin) = case
+
+    # Set claim to appeal_review directly
+    with Session(engine) as db:
+        claim = db.get(Claim, "KV-2025-000001")
+        claim.status = Status.appeal_review
+        db.commit()
+
+    # Non-MAO cannot decide
+    for who, code in ((farmer, 403), (other, 403)):
+        assert client.post(
+            BASE + "/appeal/decide", headers=who, json={"decision": "verify"}
+        ).status_code == code
+
+    # Missing decision -> 422
+    assert client.post(BASE + "/appeal/decide", headers=admin, json={}).status_code == 422
+    # Invalid decision -> 422
+    assert client.post(
+        BASE + "/appeal/decide", headers=admin, json={"decision": "approve"}
+    ).status_code == 422
+
+    # Admin rejects again
+    r = client.post(
+        BASE + "/appeal/decide",
+        headers=admin,
+        json={"decision": "reject", "note": "Still insufficient evidence"},
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "rejected"
+
+
+def test_merge_duplicate_claims(case):
+    """Admin can merge a duplicate claim into the original."""
+    from app.db import Claim, Evidence, Transition, User, Status, engine
+    from sqlalchemy import select
+
+    client, (farmer, officer, other, admin) = case
+
+    # Create a duplicate claim
+    with Session(engine) as db:
+        farmer_user = db.scalar(select(User).where(User.username == "demo0"))
+        dup = Claim(
+            id="KV-2025-000002",
+            farmer_id=farmer_user.id,
+            status=Status.submitted,
+            crop="Rice",
+            damage_type="flood",
+            survey_no="43",
+            village="Test",
+            area_acres=2,
+            loss_date=date(2025, 5, 1),
+            transcript="Duplicate claim",
+        )
+        db.add(dup)
+        db.flush()
+        # Add evidence to duplicate
+        db.add(Evidence(
+            claim_id="KV-2025-000002",
+            path="/fake/path.jpg",
+            latitude=10.0,
+            longitude=70.0,
+            taken_at=datetime(2025, 5, 1),
+            phash="abc123",
+            label="flood",
+            confidence=0.9,
+        ))
+        db.commit()
+
+    # Non-admin cannot merge
+    for who, code in ((farmer, 403), (officer, 403), (other, 403)):
+        r = client.post("/admin/claims/merge", headers=who, json={
+            "source_claim_id": "KV-2025-000002",
+            "target_claim_id": "KV-2025-000001",
+            "reason": "Duplicate claim",
+        })
+        assert r.status_code == code
+
+    # Same source and target
+    r = client.post("/admin/claims/merge", headers=admin, json={
+        "source_claim_id": "KV-2025-000001",
+        "target_claim_id": "KV-2025-000001",
+        "reason": "Duplicate claim",
+    })
+    assert r.status_code == 422
+
+    # Valid merge
+    r = client.post("/admin/claims/merge", headers=admin, json={
+        "source_claim_id": "KV-2025-000002",
+        "target_claim_id": "KV-2025-000001",
+        "reason": "Duplicate claim filed twice",
+    })
+    assert r.status_code == 200
+    assert r.json()["source_claim_id"] == "KV-2025-000002"
+    assert r.json()["target_claim_id"] == "KV-2025-000001"
+
+    # Source claim is marked as merged
+    with Session(engine) as db:
+        source = db.get(Claim, "KV-2025-000002")
+        assert source.merged_into == "KV-2025-000001"
+
+    # Evidence transferred to target
+    with Session(engine) as db:
+        ev = db.scalars(select(Evidence).where(Evidence.claim_id == "KV-2025-000001")).all()
+        assert len(ev) >= 1
+
+    # Source claim no longer appears in claims list
+    claims = client.get("/claims", headers=farmer).json()
+    claim_ids = [c["id"] for c in claims]
+    assert "KV-2025-000002" not in claim_ids
+
+
 def test_mobile_formats():
     from app.farmer_info import telegram_profile
 

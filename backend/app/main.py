@@ -5,11 +5,11 @@ import bcrypt
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from .limits import limiter
 from .accounts import router as account_router
@@ -30,12 +30,13 @@ from .photos import MAX_BYTES
 from .reminders import lifespan
 from .scheme_api import router as scheme_router
 from .scope import scopes_for
+from .prices_api import router as prices_router
 from .telegram import router as telegram_router
 from .tracking import router as tracking_router
 from .vaa import router as vaa_router
 from .whatsapp import router
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, docs_url="/docs", redoc_url="/redoc", openapi_url="/openapi.json")
 
 
 app.state.limiter = limiter
@@ -104,6 +105,17 @@ def login(data: Login, request: Request, db: DB) -> Token:
     return tokens
 
 
+@app.get("/health")
+def health(db: DB):
+    """Health check: database connectivity and basic status."""
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "ok"
+    except Exception:
+        db_status = "error"
+    return {"status": "ok" if db_status == "ok" else "degraded", "database": db_status}
+
+
 @app.get("/claims")
 @limiter.limit("30/minute")
 def claims(
@@ -111,7 +123,9 @@ def claims(
     db: DB,
     user: User = Depends(require(Role.farmer, Role.officer, Role.vaa, Role.mao)),
 ) -> list[dict[str, str]]:
-    query = select(Claim.id, Claim.status)
+    query = select(Claim.id, Claim.status).where(
+        Claim.deleted_at.is_(None), Claim.merged_into.is_(None)
+    )
     if user.role == Role.farmer:
         query = query.where(Claim.farmer_id == user.id)
     elif user.role == Role.vaa:
@@ -188,6 +202,9 @@ from .insurer import router as insurer_router
 app.include_router(insurer_router)
 app.include_router(command_router)
 app.include_router(geo_router)
+
+
+app.include_router(prices_router)
 app.include_router(tracking_router)
 app.include_router(vaa_router)
 app.include_router(router)
@@ -212,3 +229,10 @@ app.mount(
 @app.get("/mode")
 def mode():
     return {"demo":settings.demo_mode}
+
+
+
+@app.get("/test-prices")
+def test_prices_page() -> FileResponse:
+    """Serve the mandi price test webpage from the same origin as the API."""
+    return FileResponse(Path(__file__).resolve().parent.parent / "test_prices.html")

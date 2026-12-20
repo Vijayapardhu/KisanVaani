@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { LogOut, Sprout, Radar, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell } from "lucide-react"
+import { LogOut, Sprout, Radar, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell, Calendar, Cloud, AlertTriangle, CreditCard, TrendingUp, Edit3 } from "lucide-react"
 import "./admin.css"
 import { AdminOverview } from "./AdminOverview"
 import { AdminClaims } from "./AdminClaims"
@@ -14,6 +14,13 @@ import { AdminVaas } from "./AdminVaas"
 import { AdminCoverage } from "./AdminCoverage"
 import { AdminRequests } from "./AdminRequests"
 import { Command } from "./Command"
+import { AdminCalendar } from "./AdminCalendar"
+import { AdminWeatherAlerts } from "./AdminWeatherAlerts"
+import { AdminPayments } from "./AdminPayments"
+import { AdminEscalation } from "./AdminEscalation"
+import { AdminPerformance } from "./AdminPerformance"
+import { AdminBulk } from "./AdminBulk"
+import { request } from "./Tracking"
 
 type Session = { api: string; token: string; exit: () => void }
 
@@ -35,6 +42,12 @@ const NAV: NavItem[] = [
   { key: "vaas", label: "adminVaas", icon: Users },
   { key: "coverage", label: "adminCoverage", icon: Map },
   { key: "requests", label: "adminRequests", icon: Bell },
+  { key: "calendar", label: "adminCalendar", icon: Calendar },
+  { key: "weather", label: "adminWeatherAlerts", icon: Cloud },
+  { key: "payments", label: "adminPayments", icon: CreditCard },
+  { key: "escalation", label: "adminEscalation", icon: AlertTriangle },
+  { key: "performance", label: "adminPerformance", icon: TrendingUp },
+  { key: "bulk", label: "adminBulk", icon: Edit3 },
 ]
 
 export function Admin({ api, token, exit }: Session) {
@@ -145,6 +158,20 @@ export function Admin({ api, token, exit }: Session) {
           <AdminVaas api={api} token={token} />
         ) : active === "coverage" ? (
           <AdminCoverage api={api} token={token} />
+        ) : active === "requests" ? (
+          <AdminRequests api={api} token={token} />
+        ) : active === "calendar" ? (
+          <AdminCalendar api={api} token={token} />
+        ) : active === "weather" ? (
+          <AdminWeatherAlerts api={api} token={token} />
+        ) : active === "payments" ? (
+          <AdminPayments api={api} token={token} />
+        ) : active === "escalation" ? (
+          <AdminEscalation api={api} token={token} />
+        ) : active === "performance" ? (
+          <AdminPerformance api={api} token={token} />
+        ) : active === "bulk" ? (
+          <AdminBulk api={api} token={token} />
         ) : (
           <AdminRequests api={api} token={token} />
         )}

@@ -186,7 +186,7 @@ class ForwardBody(BaseModel):
 
 
 def _claim_or_404(db: Session, claim_id: str) -> Claim:
-    claim = db.get(Claim, claim_id)
+    claim = db.scalar(select(Claim).where(Claim.id == claim_id, Claim.deleted_at.is_(None)))
     if not claim:
         raise HTTPException(404, "unknownClaim")
     return claim
@@ -306,7 +306,7 @@ def mao_claim(claim_id: str, request: Request, db: DB, user: MAO) -> dict:
         "timeline": timeline,
         "chain":check_chain(db,claim.id),
         "satellite":satellite_detail(db,claim.id),
-        "can_decide": claim.status == Status.mao_review and user.role in {Role.mao, Role.admin},
+        "can_decide": claim.status in {Status.mao_review, Status.appeal_review} and user.role in {Role.mao, Role.admin},
     }
 
 def _require_mao_review(claim: Claim) -> None:

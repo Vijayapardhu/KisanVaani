@@ -1,4 +1,5 @@
 import secrets
+import json
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from urllib.parse import urlencode
@@ -341,3 +342,45 @@ def refresh(
     )
     db.commit()
     return tokens
+
+
+class NotificationPreferences(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    sms_opt_in: bool | None = None
+    whatsapp_opt_in: bool | None = None
+
+
+@router.get("/auth/notification-preferences")
+def get_notification_preferences(db: DB, user: Farmer):
+    """Get user's notification preferences."""
+    prefs = {}
+    if user.notification_preferences:
+        try:
+            prefs = json.loads(user.notification_preferences)
+        except Exception:
+            prefs = {}
+    return {"sms_opt_in": prefs.get("sms_opt_in", True), "whatsapp_opt_in": prefs.get("whatsapp_opt_in", True)}
+
+
+@router.patch("/auth/notification-preferences")
+def update_notification_preferences(
+    data: NotificationPreferences,
+    request: Request,
+    db: DB,
+    user: Farmer,
+):
+    """Update user's notification preferences."""
+    prefs = {}
+    if user.notification_preferences:
+        try:
+            prefs = json.loads(user.notification_preferences)
+        except Exception:
+            prefs = {}
+    if data.sms_opt_in is not None:
+        prefs["sms_opt_in"] = data.sms_opt_in
+    if data.whatsapp_opt_in is not None:
+        prefs["whatsapp_opt_in"] = data.whatsapp_opt_in
+    user.notification_preferences = json.dumps(prefs, ensure_ascii=False)
+    audit(db, user, request, "notification_preferences_update", str(user.id))
+    db.commit()
+    return {"sms_opt_in": prefs.get("sms_opt_in", True), "whatsapp_opt_in": prefs.get("whatsapp_opt_in", True)}

@@ -28,6 +28,8 @@ from .db import (
     ChatPhoto,
     Claim,
     Evidence,
+    EvidenceAccess,
+    MandalBoundary,
     Original,
     PhotoTarget,
     Role,
@@ -40,6 +42,7 @@ from .db import (
     VaaState,
     VaaVillage,
     Verification,
+    VillageArea,
 )
 from .status_alerts import deliver
 from .model import predict
@@ -47,11 +50,17 @@ from .photos import (
     LIVE_MAX_ACCURACY_M,
     LIVE_MAX_AGE_SECONDS,
     LIVE_WEAK_ACCURACY_M,
+    MAX_BYTES,
     Photo,
+    compress_jpeg,
+    jpeg_image,
     near_duplicate,
     read_live_photo,
     read_photo,
+    read_photo_from_raw,
+    scan_for_malware,
 )
+from .parcels import locate, polygons
 from .weather import Weather, lookup, mismatch
 
 router = APIRouter()
@@ -177,6 +186,33 @@ def save_batch(
 ) -> Result:
     if db.get(Verification, claim.id):
         raise HTTPException(409, "alreadyUploaded")
+
+    # Geofence: if a village boundary exists, all photo points must be within it (+5km tolerance)
+    boundary_row = db.scalar(
+        select(VillageArea).where(VillageArea.village_key == claim.village_key)
+    )
+    if boundary_row is None:
+        boundary_row = db.scalar(
+            select(MandalBoundary).where(
+                MandalBoundary.village_key == claim.village_key
+            )
+        )
+    if boundary_row is not None:
+        try:
+            shapes = polygons(json.loads(boundary_row.geojson))
+        except (ValueError, json.JSONDecodeError):
+            shapes = None
+        if shapes:
+            for photo in photos:
+                inside, distance = locate(
+                    photo.latitude, photo.longitude, shapes
+                )
+                tolerance = max(5000.0, (photo.accuracy_m or 0.0) * 2.0)
+                if not inside and distance > tolerance:
+                    raise HTTPException(
+                        422, "photoOutsideVillage"
+                    )
+
     stored = []
     for i, (photo, (label, score)) in enumerate(zip(photos, scores, strict=True)):
         item = Evidence(
@@ -190,6 +226,9 @@ def save_batch(
             confidence=score,
             source=photo.source,
             accuracy_m=photo.accuracy_m,
+            camera_make=photo.camera_make,
+            camera_model=photo.camera_model,
+            device_hash=photo.device_hash,
         )
         stored.append(item)
     reasons = reasons_for(db, claim, photos, stored, weather)
@@ -197,7 +236,7 @@ def save_batch(
     db.flush()
     predictions = []
     for row, photo in zip(stored, photos, strict=True):
-        db.add(Original(evidence_id=row.id, jpeg=photo.original))
+        db.add(Original(evidence_id=row.id, jpeg=compress_jpeg(photo.original)))
         predictions.append(
             Prediction(
                 id=row.id,
@@ -284,7 +323,11 @@ def upload(
         raise HTTPException(409, "alreadyUploaded")
     if not 3 <= len(photos) <= 6:
         raise HTTPException(422, "photoCount")
-    batch = [read_photo(upload) for upload in photos]
+    batch = []
+    for upload in photos:
+        raw = upload.file.read(MAX_BYTES + 1)
+        scan_for_malware(raw)
+        batch.append(read_photo_from_raw(raw, upload.content_type))
     return verify_batch(db, claim, batch, tasks)
 
 
@@ -317,11 +360,26 @@ def upload_live(
         raise HTTPException(422, "locationStale")
     if not 0 < accuracy <= LIVE_MAX_ACCURACY_M:
         raise HTTPException(422, "locationWeak")
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise HTTPException(422, "locationWeak")
     taken_at = moment.replace(tzinfo=None)
-    batch = [
-        read_live_photo(upload, latitude, longitude, taken_at, accuracy, "live")
-        for upload in photos
-    ]
+    batch = []
+    for upload in photos:
+        raw = upload.file.read(MAX_BYTES + 1)
+        scan_for_malware(raw)
+        image, phash = jpeg_image(raw, upload.content_type)
+        batch.append(
+            Photo(
+                original=raw,
+                image=image,
+                latitude=latitude,
+                longitude=longitude,
+                taken_at=taken_at,
+                phash=phash,
+                source="live",
+                accuracy_m=accuracy,
+            )
+        )
     return verify_batch(db, claim, batch, tasks)
 
 
@@ -368,6 +426,17 @@ def evidence_photo(
     if not photo or photo.claim_id != claim_id:
         raise HTTPException(404, "unknownPhoto")
     original = db.get_one(Original, photo_id)
+    ip = request.client.host if request.client else "unknown"
+    db.add(
+        EvidenceAccess(
+            claim_id=claim_id,
+            evidence_id=photo_id,
+            user_id=user.id,
+            ip=ip,
+            action="download",
+        )
+    )
+    db.commit()
     return Response(
         original.jpeg,
         media_type="image/jpeg",

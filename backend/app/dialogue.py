@@ -9,13 +9,15 @@ from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
 
 from . import farmer_steps
 from . import scheme_history as memory
 from .alerts import headline, recent
-from .db import Announcement, FarmerState, SchemeTopic
+from .db import Announcement, CommodityPrice, FarmerState, SchemeTopic
 from .discovery import now
 from .sarvam import CHAT_URL, MODEL
+from .prices import COMMODITIES, STATES, latest_price
 from .schemes import LINKS, catalog, scheme_data, tr
 from .telegram_ui import choices, say
 from .voice_schemes import answer, named, remember
@@ -186,6 +188,65 @@ def supported(result, lang, source):
     )
 
 
+PRICE_KEYWORDS = {
+    "price", "rate", "cost", "mandi", "market", "₹", "rupee", "rupees",
+    "quintal", "per", "today", "latest", "भाव", "मंडी", "బజార్", "ధర",
+}
+
+COMMODITY_ALIASES = {
+    "paddy_common": {"paddy", "rice", "धान"},
+    "wheat": {"wheat", "गेहूं"},
+    "red_gram": {"red gram", "tur", "arhar", "तुअर"},
+    "bengal_gram": {"bengal gram", "chana", "चना"},
+    "black_gram": {"black gram", "urad", "उड़द"},
+    "green_gram": {"green gram", "moong", "मूंग"},
+    "maize": {"maize", "corn", "मक्का"},
+    "cotton": {"cotton", "कपास"},
+    "groundnut": {"groundnut", "peanut", "మూంగఫలి"},
+    "sunflower": {"sunflower", "సూర్యకాంతి"},
+    "jowar": {"jowar", "sorghum", "జొన్న"},
+    "bajra": {"bajra", "pearl millet", "బజ్ర"},
+}
+
+
+def _detect_price_query(text: str) -> str | None:
+    """Return the internal commodity id if the text looks like a mandi price query."""
+    lowered = text.casefold()
+    if not any(k in lowered for k in PRICE_KEYWORDS):
+        return None
+    for internal_id, aliases in COMMODITY_ALIASES.items():
+        if any(alias in lowered for alias in aliases):
+            return internal_id
+    return None
+
+
+def _format_price_response(
+    db: Session,
+    commodity_id: str,
+    lang: str,
+) -> str:
+    """Build a farmer-facing price response for a commodity across Telangana and AP."""
+    name = next(
+        (info["name"] for internal_id, info in COMMODITIES.items() if internal_id == commodity_id),
+        commodity_id,
+    )
+    parts: list[str] = []
+    for state_code, state_name in STATES.items():
+        row = latest_price(db, commodity_id, state_code)
+        if row is None or row.modal_price is None:
+            continue
+        market = row.market_name or "local mandi"
+        date_str = (
+            row.price_date.strftime("%d %b") if row.price_date else "today"
+        )
+        parts.append(
+            f"{date_str}: {name} in {market} ({state_name}) is ₹{row.modal_price:,.0f} per quintal"
+        )
+    if not parts:
+        return say("price_unavailable", lang)
+    return ". ".join(parts) + " Prices are indicative — please verify with your local mandi before transacting."
+
+
 def dialogue(db, user, lang, note, context, key, pending):
     saved = db.get(FarmerState, user.id)
     state = saved.state if saved and saved.state in LINKS else None
@@ -228,6 +289,18 @@ def dialogue(db, user, lang, note, context, key, pending):
             listing=items,
         )
         return line, rows or [], spoken or line
+
+    price_commodity = _detect_price_query(note.text)
+    if price_commodity is not None:
+        line = _format_price_response(db, price_commodity, lang)
+        spoken = re.sub(
+            r"₹\s*([0-9,]+(?:\.[0-9]+)?)",
+            lambda m: m[1].replace(",", "")
+            + " "
+            + {"te": "రూపాయలు", "hi": "रुपये", "en": "rupees"}[lang],
+            line,
+        )
+        return finish(line, [], spoken)
 
     def choose():
         line = (

@@ -23,6 +23,7 @@ from .auth import DB, require
 from .db import (
     Audit,
     Claim,
+    ClaimEvent,
     PhotoTarget,
     Role,
     Status,
@@ -52,7 +53,8 @@ NEXT = {
     Status.verified: [Status.approved, Status.rejected, Status.insurer_assessment],
     Status.insurer_assessment: [Status.approved, Status.rejected, Status.settled],
     Status.approved: [Status.settled],
-    Status.rejected: [Status.settled],
+    Status.rejected: [Status.appeal_review, Status.settled],
+    Status.appeal_review: [Status.verified, Status.rejected],
     Status.settled: [],
     Status.withdrawn: [],
 }
@@ -121,6 +123,7 @@ def queue(request: Request, db: DB, user: Officer) -> list[Row]:
     query = (
         select(Claim, Verification.result_json)
         .outerjoin(Verification)
+        .where(Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
         .order_by(Claim.created_at.desc(), Claim.id.desc())
     )
     return [
@@ -232,7 +235,7 @@ def change(
 
 
 def transition(
-    db, claim, user, status, tasks, request, resubmit: bool = False
+    db, claim, user, status, tasks, request, resubmit: bool = False, reason: str | None = None
 ) -> Detail:
     claim_id = claim.id
     changed = db.execute(
@@ -245,6 +248,13 @@ def transition(
     claim.status = status
     if status == Status.withdrawn:
         db.execute(delete(PhotoTarget).where(PhotoTarget.claim_id == claim.id))
+        db.execute(
+            update(Claim)
+            .where(Claim.id == claim.id)
+            .values(deleted_at=datetime.now(UTC).replace(tzinfo=None), deleted_by=user.id)
+        )
+        claim.deleted_at = datetime.now(UTC).replace(tzinfo=None)
+        claim.deleted_by = user.id
     event = Transition(
         claim_id=claim.id,
         actor_id=user.id,
@@ -253,6 +263,16 @@ def transition(
     )
     db.add(event)
     db.flush()
+    if reason:
+        db.add(
+            ClaimEvent(
+                claim_id=claim.id,
+                user_id=user.id,
+                from_status=claim.status.value,
+                to_status=status.value,
+                reason=reason,
+            )
+        )
     db.add(StatusNotice(event_id=event.id, delivery="pending"))
     tasks.add_task(deliver, event.id)
     if resubmit:
@@ -265,6 +285,8 @@ def transition(
         if resubmit
         else "withdraw_claim"
         if status == Status.withdrawn
+        else "appeal_claim"
+        if status == Status.appeal_review
         else "status_change",
         claim.id,
         claim_id=claim.id,
@@ -292,6 +314,97 @@ def withdraw(
     if not data.confirm or claim.status not in (Status.submitted, Status.under_review):
         raise HTTPException(409, "invalidTransition")
     return transition(db, claim, user, Status.withdrawn, tasks, request)
+
+
+class RestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = Field(strict=True)
+
+
+@router.post("/claims/{claim_id}/restore")
+@limiter.limit("5/minute")
+def restore_claim(
+    claim_id: ClaimID,
+    data: RestoreRequest,
+    db: DB,
+    user: Farmer,
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if not data.confirm or claim.status != Status.withdrawn or claim.deleted_at is None:
+        raise HTTPException(409, "invalidTransition")
+    from datetime import timedelta
+
+    if datetime.now(UTC) - claim.deleted_at.replace(tzinfo=UTC) > timedelta(days=30):
+        raise HTTPException(409, "restoreWindowExpired")
+    changed = db.execute(
+        update(Claim)
+        .where(Claim.id == claim.id)
+        .values(deleted_at=None, deleted_by=None, status=Status.submitted)
+    )
+    if changed.rowcount != 1:
+        raise HTTPException(409, "invalidTransition")
+    claim.deleted_at = None
+    claim.deleted_by = None
+    claim.status = Status.submitted
+    event = Transition(
+        claim_id=claim.id,
+        actor_id=user.id,
+        status=Status.submitted,
+        timestamp=datetime.now(UTC).replace(tzinfo=None),
+    )
+    db.add(event)
+    db.flush()
+    db.add(StatusNotice(event_id=event.id, delivery="pending"))
+    tasks.add_task(deliver, event.id)
+    audit(db, user, request, "restore_claim", claim.id)
+    db.commit()
+    return _detail(claim_id, db, user)
+
+
+class AppealRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AppealDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str = Field(pattern=r"^(verify|reject)$")
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/claims/{claim_id}/appeal")
+@limiter.limit("5/minute")
+def appeal_claim(
+    claim_id: ClaimID,
+    data: AppealRequest,
+    db: DB,
+    user: Farmer,
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if claim.status != Status.rejected:
+        raise HTTPException(409, "invalidTransition")
+    return transition(db, claim, user, Status.appeal_review, tasks, request, reason=data.reason)
+
+
+@router.post("/claims/{claim_id}/appeal/decide")
+@limiter.limit("5/minute")
+def decide_appeal(
+    claim_id: ClaimID,
+    data: AppealDecision,
+    db: DB,
+    user: Annotated[User, Depends(require(Role.mao, Role.admin))],
+    request: Request,
+    tasks: BackgroundTasks,
+) -> Detail:
+    claim = authorized(db, claim_id, user)
+    if claim.status != Status.appeal_review:
+        raise HTTPException(409, "invalidTransition")
+    target_status = Status.verified if data.decision == "verify" else Status.rejected
+    return transition(db, claim, user, target_status, tasks, request, reason=data.note)
 
 
 class Monthly(BaseModel):

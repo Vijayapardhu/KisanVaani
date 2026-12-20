@@ -674,3 +674,59 @@ body:has(.portal) {
 .portalScroll:focus-visible {
   outline-offset: -3px;
 }
+@media print {
+  .adminShell,
+  .adminHeader,
+  .adminSidebar,
+  .adminMenu,
+  .adminLocale,
+  .adminExit,
+  .adminNav,
+  .adminClose,
+  .adminActions,
+  .adminRefresh,
+  .adminOpen,
+  .btn,
+  button,
+  .mast .tools,
+  .portalScroll {
+    display: none !important;
+  }
+  .adminMain,
+  .main,
+  main {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+  }
+  .adminTable,
+  .adminTable th,
+  .adminTable td {
+    border: 1px solid #000 !important;
+    background: white !important;
+  }
+  .adminKpi,
+  .adminCard {
+    break-inside: avoid;
+    border: 1px solid #000 !important;
+    padding: 10px !important;
+    margin-bottom: 10px !important;
+  }
+  .adminStatus {
+    border: 1px solid #000 !important;
+  }
+  h1, h2, h3 {
+    break-after: avoid;
+    color: #000 !important;
+  }
+  a[href]:after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+  body {
+    background: white !important;
+    color: #000 !important;
+  }
+}

@@ -77,11 +77,14 @@ def vaa_scope(db: Session, user: User, keys: set[str]):
         )
     routed = village_routes(db, keys)
     return (
-        (Claim.mandal_lgd.is_(None) & Claim.village_key.in_(list(routed)))
-        | Claim.mandal_lgd.in_(codes)
-    ) & (
-        (Claim.assigned_vaa_id == user.id)
-        | (Claim.assigned_vaa_id.is_(None) & Claim.village_key.in_(keys))
+        ((Claim.mandal_lgd.is_(None) & Claim.village_key.in_(list(routed)))
+         | Claim.mandal_lgd.in_(codes))
+        & (
+            (Claim.assigned_vaa_id == user.id)
+            | (Claim.assigned_vaa_id.is_(None) & Claim.village_key.in_(keys))
+        )
+        & Claim.deleted_at.is_(None)
+        & Claim.merged_into.is_(None)
     )
 
 

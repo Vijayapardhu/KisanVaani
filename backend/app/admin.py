@@ -8,7 +8,7 @@ read-only and phone numbers are masked by default.
 import csv
 import io
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from statistics import median
 from math import ceil
 from typing import Annotated
@@ -16,18 +16,29 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from .auth import DB, require
+from .evidence import Farmer
 from .db import (
+    WeatherAlert,
     AlertReceipt,
     Audit,
+    ChatPhoto,
     Claim,
     ClaimEvent,
     ClaimFlag,
+    CropCalendar,
     Evidence,
+    EscalationRule,
+    FieldPin,
     FieldTask,
+    Grievance,
+    HolidayCalendar,
+    MandalBoundary,
     Notification,
+    PaymentRecord,
+    PerformanceMetric,
     Role,
     Status,
     Transition,
@@ -39,6 +50,7 @@ from .db import (
     village_key,
 )
 from .mandal import IST, OPEN, location_inputs, resolve_point
+from .tracking import audit
 from .mao import audit as mao_audit, export_audit
 from .notify import deadline_at, scope_codes
 
@@ -912,8 +924,98 @@ def admin_report_pdf(
 
 
 # ---------------------------------------------------------------------------
-# Manual routing correction (admin only)
+# Fraud pattern detection
 # ---------------------------------------------------------------------------
+
+class FraudPattern(BaseModel):
+    type: str
+    severity: str
+    description: str
+    claim_ids: list[str]
+    farmer_ids: list[int]
+    details: dict
+
+
+@router.get("/admin/fraud/detect")
+def detect_fraud(
+    db: DB, user: Admin
+) -> list[FraudPattern]:
+    """Scan for cross-claim fraud patterns: shared phones, reused photos,
+    and GPS clusters."""
+    patterns: list[FraudPattern] = []
+
+    # 1. Same phone across multiple farmer accounts
+    phone_claims: dict[str, list[int]] = {}
+    users = db.scalars(select(User).where(User.role == Role.farmer)).all()
+    for u in users:
+        if u.phone:
+            phone_claims.setdefault(u.phone, []).append(u.id)
+    for phone, ids in phone_claims.items():
+        if len(ids) > 1:
+            claims = db.scalars(
+                select(Claim.id).where(Claim.farmer_id.in_(ids))
+            ).all()
+            patterns.append(
+                FraudPattern(
+                    type="shared_phone",
+                    severity="high",
+                    description=f"Phone {phone} linked to {len(ids)} farmer accounts",
+                    claim_ids=claims,
+                    farmer_ids=ids,
+                    details={"phone": phone, "account_count": len(ids)},
+                )
+            )
+
+    # 2. Same pHash across claims (reused photos)
+    phash_claims: dict[str, list[str]] = {}
+    evidence_rows = db.scalars(select(Evidence)).all()
+    for e in evidence_rows:
+        phash_claims.setdefault(e.phash, []).append(e.claim_id)
+    for phash, claim_ids in phash_claims.items():
+        if len(claim_ids) > 1:
+            farmers = set()
+            for cid in claim_ids:
+                c = db.get(Claim, cid)
+                if c:
+                    farmers.add(c.farmer_id)
+            patterns.append(
+                FraudPattern(
+                    type="reused_photo",
+                    severity="critical",
+                    description=f"pHash {phash} appears in {len(claim_ids)} claims",
+                    claim_ids=claim_ids,
+                    farmer_ids=list(farmers),
+                    details={"phash": phash, "claim_count": len(claim_ids)},
+                )
+            )
+
+    # 3. GPS clusters: many claims from same coordinates by different farmers
+    from collections import Counter
+    gps_claims: dict[tuple[float, float], list[str]] = {}
+    for e in evidence_rows:
+        if e.latitude is not None and e.longitude is not None:
+            key = (round(e.latitude, 4), round(e.longitude, 4))
+            gps_claims.setdefault(key, []).append(e.claim_id)
+    for coord, claim_ids in gps_claims.items():
+        if len(claim_ids) > 3:
+            farmers = set()
+            for cid in claim_ids:
+                c = db.get(Claim, cid)
+                if c:
+                    farmers.add(c.farmer_id)
+            if len(farmers) > 1:
+                patterns.append(
+                    FraudPattern(
+                        type="gps_cluster",
+                        severity="medium",
+                        description=f"GPS {coord} used by {len(farmers)} farmers across {len(claim_ids)} claims",
+                        claim_ids=claim_ids,
+                        farmer_ids=list(farmers),
+                        details={"lat": coord[0], "lon": coord[1]},
+                    )
+                )
+
+    return patterns
 
 class RouteCorrection(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -972,3 +1074,710 @@ def admin_route_correction(
     }
 
 
+# ---------------------------------------------------------------------------
+# Grievance redressal
+# ---------------------------------------------------------------------------
+
+class GrievanceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_id: str | None = Field(default=None, max_length=20)
+    complaint_type: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=3, max_length=1000)
+
+
+class GrievanceOut(BaseModel):
+    id: int
+    claim_id: str | None
+    complaint_type: str
+    description: str
+    status: str
+    resolution: str | None
+    created_at: datetime
+
+
+class GrievanceDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    status: str = Field(pattern=r"^(resolved|rejected)$")
+    resolution: str | None = Field(default=None, max_length=1000)
+
+
+@router.post("/grievances")
+def submit_grievance(
+    data: GrievanceIn,
+    request: Request,
+    db: DB,
+    user: Farmer,
+) -> GrievanceOut:
+    """Farmer submits a grievance against an officer or claim."""
+    if data.claim_id:
+        claim = db.get(Claim, data.claim_id)
+        if not claim:
+            raise HTTPException(404, "unknownClaim")
+    row = Grievance(
+        farmer_id=user.id,
+        claim_id=data.claim_id,
+        complaint_type=data.complaint_type,
+        description=data.description,
+        status="open",
+    )
+    db.add(row)
+    db.flush()
+    audit(db, user, request, "grievance_submit", str(row.id))
+    db.commit()
+    return GrievanceOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/admin/grievances")
+def list_grievances(
+    db: DB,
+    user: Admin,
+    status: str | None = Query(None),
+) -> list[GrievanceOut]:
+    """Admin lists grievances, optionally filtered by status."""
+    stmt = select(Grievance).order_by(Grievance.created_at.desc())
+    if status:
+        stmt = stmt.where(Grievance.status == status)
+    rows = db.scalars(stmt).all()
+    return [GrievanceOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.patch("/admin/grievances/{gid}")
+def resolve_grievance(
+    gid: int,
+    data: GrievanceDecision,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> GrievanceOut:
+    """Admin resolves or rejects a grievance."""
+    row = db.get(Grievance, gid)
+    if row is None:
+        raise HTTPException(404, "unknownGrievance")
+    if row.status != "open":
+        raise HTTPException(409, "grievanceAlreadyDecided")
+    row.status = data.status
+    row.resolution = data.resolution
+    row.resolved_by = user.id
+    row.resolved_at = datetime.now(UTC).replace(tzinfo=None)
+    audit(db, user, request, f"grievance_{data.status}", str(gid))
+    db.commit()
+    return GrievanceOut.model_validate(row, from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Claim merge (duplicate resolution)
+# ---------------------------------------------------------------------------
+
+class MergeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    source_claim_id: str = Field(min_length=1, max_length=20)
+    target_claim_id: str = Field(min_length=1, max_length=20)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/admin/claims/merge")
+def merge_claims(
+    data: MergeRequest,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    """Merge a duplicate claim (source) into the original (target).
+
+    Transfers evidence, transitions, audit records, and flags from source to
+    target. The source claim is marked as merged_into and excluded from
+    normal queries.
+    """
+    source_id = data.source_claim_id
+    target_id = data.target_claim_id
+
+    if source_id == target_id:
+        raise HTTPException(422, "sameClaim")
+
+    source = db.get(Claim, source_id)
+    target = db.get(Claim, target_id)
+    if not source or not target:
+        raise HTTPException(404, "unknownClaim")
+    if source.deleted_at is not None or target.deleted_at is not None:
+        raise HTTPException(409, "claimDeleted")
+    if source.merged_into is not None:
+        raise HTTPException(409, "alreadyMerged")
+    if target.merged_into is not None:
+        raise HTTPException(409, "targetMerged")
+
+    # Transfer evidence rows
+    db.execute(
+        update(Evidence)
+        .where(Evidence.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer field pins
+    db.execute(
+        update(FieldPin)
+        .where(FieldPin.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer chat photos
+    db.execute(
+        update(ChatPhoto)
+        .where(ChatPhoto.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer transitions
+    db.execute(
+        update(Transition)
+        .where(Transition.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer claim events
+    db.execute(
+        update(ClaimEvent)
+        .where(ClaimEvent.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer audit records
+    db.execute(
+        update(Audit)
+        .where(Audit.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer flags
+    db.execute(
+        update(ClaimFlag)
+        .where(ClaimFlag.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer VAA actions
+    from .db import VaaAction
+    db.execute(
+        update(VaaAction)
+        .where(VaaAction.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Transfer notifications
+    from .db import VaaNotification, Notification
+    db.execute(
+        update(VaaNotification)
+        .where(VaaNotification.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+    db.execute(
+        update(Notification)
+        .where(Notification.claim_id == source_id)
+        .values(claim_id=target_id)
+    )
+
+    # Mark source as merged into target
+    source.merged_into = target_id
+    mao_audit(
+        db,
+        user,
+        request,
+        "claim_merge",
+        target_id,
+        json.dumps(
+            {
+                "source": source_id,
+                "target": target_id,
+                "reason": data.reason,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    db.commit()
+    return {
+        "source_claim_id": source_id,
+        "target_claim_id": target_id,
+        "reason": data.reason,
+    }
+
+
+# ---------------------------------------------------------------------------
+# SLA tracking
+# ---------------------------------------------------------------------------
+
+class SlaMetrics(BaseModel):
+    total_claims: int
+    claims_entered_mao_review: int
+    avg_time_to_first_decision_hours: float | None
+    median_time_to_first_decision_hours: float | None
+    p90_time_to_first_decision_hours: float | None
+    claims_over_48h: int
+    claims_over_72h: int
+    avg_time_to_verification_hours: float | None
+
+
+@router.get("/admin/sla/metrics")
+def sla_metrics(
+    db: DB, user: Admin,
+    from_date: str | None = Query(None),
+    to_date: str | None = Query(None),
+) -> SlaMetrics:
+    """SLA metrics: time from MAO review entry to first decision."""
+    from math import ceil
+    from statistics import median
+
+    now = datetime.now(UTC)
+    stmt = select(Transition.claim_id, Transition.status, Transition.timestamp).where(
+        Transition.status.in_([Status.mao_review, Status.verified, Status.rejected, Status.returned_to_vaa])
+    )
+    if from_date:
+        stmt = stmt.where(Transition.timestamp >= from_date)
+    if to_date:
+        stmt = stmt.where(Transition.timestamp <= to_date)
+
+    rows = db.execute(stmt).all()
+    entered: dict[str, datetime] = {}
+    decided: dict[str, datetime] = {}
+    for cid, status, stamp in rows:
+        if status == Status.mao_review and cid not in entered:
+            entered[cid] = stamp
+        if status in (Status.verified, Status.rejected, Status.returned_to_vaa) and cid in entered and cid not in decided:
+            decided[cid] = stamp
+
+    total_claims = len(entered)
+    times = []
+    over_48h = 0
+    over_72h = 0
+    for cid, entered_at in entered.items():
+        if cid in decided:
+            delta = (decided[cid] - entered_at.replace(tzinfo=UTC)).total_seconds() / 3600
+            times.append(delta)
+            if delta > 48:
+                over_48h += 1
+            if delta > 72:
+                over_72h += 1
+
+    times.sort()
+    median_hours = None
+    p90_hours = None
+    avg_hours = None
+    if times:
+        avg_hours = sum(times) / len(times)
+        median_hours = median(times)
+        p90_hours = times[ceil(0.9 * len(times)) - 1]
+
+    return SlaMetrics(
+        total_claims=total_claims,
+        claims_entered_mao_review=total_claims,
+        avg_time_to_first_decision_hours=round(avg_hours, 2) if avg_hours else None,
+        median_time_to_first_decision_hours=round(median_hours, 2) if median_hours else None,
+        p90_time_to_first_decision_hours=round(p90_hours, 2) if p90_hours else None,
+        claims_over_48h=over_48h,
+        claims_over_72h=over_72h,
+        avg_time_to_verification_hours=None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Data retention policy
+# ---------------------------------------------------------------------------
+
+class DataRetention(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    retention_years: int = Field(default=7, ge=1, le=50)
+    dry_run: bool = Field(default=True)
+
+
+@router.post("/admin/data-retention")
+def data_retention(
+    data: DataRetention,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    """Archive claims older than retention_years by soft-deleting them.
+
+    Returns the count of claims that would be (or were) affected.
+    Claims with open statuses (submitted, under_review, vaa_review,
+    mao_review, returned, returned_to_vaa) are never auto-archived.
+    """
+    from datetime import timedelta
+
+    cutoff = datetime.now(UTC) - timedelta(days=data.retention_years * 365)
+    closed_statuses = {
+        Status.verified, Status.approved, Status.rejected,
+        Status.settled, Status.withdrawn,
+    }
+    rows = db.execute(
+        select(Claim.id)
+        .where(
+            Claim.deleted_at.is_(None),
+            Claim.merged_into.is_(None),
+            Claim.created_at < cutoff,
+            Claim.status.in_(closed_statuses),
+        )
+    ).all()
+    affected = [row.id for row in rows]
+
+    if not data.dry_run:
+        db.execute(
+            update(Claim)
+            .where(Claim.id.in_(affected))
+            .values(
+                deleted_at=datetime.now(UTC).replace(tzinfo=None),
+                deleted_by=user.id,
+            )
+        )
+        audit(
+            db,
+            user,
+            request,
+            "data_retention_archive",
+            str(len(affected)),
+        )
+        db.commit()
+
+    return {
+        "dry_run": data.dry_run,
+        "retention_years": data.retention_years,
+        "cutoff_date": cutoff.isoformat(),
+        "claims_affected": len(affected),
+        "claim_ids": affected[:100],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section 6: Crop Calendar & Holiday Calendar
+# ---------------------------------------------------------------------------
+
+class CropCalendarIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    crop: str = Field(min_length=1, max_length=50)
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+    planting_start: date | None = None
+    planting_end: date | None = None
+    harvest_start: date | None = None
+    harvest_end: date | None = None
+
+
+class CropCalendarOut(CropCalendarIn):
+    id: int
+    active: bool
+
+
+class HolidayCalendarIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    holiday_name: str = Field(min_length=1, max_length=100)
+    holiday_date: date
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+
+
+class HolidayCalendarOut(HolidayCalendarIn):
+    id: int
+    active: bool
+
+
+@router.get("/admin/calendar/crops")
+def list_crop_calendar(db: DB, user: Admin) -> list[CropCalendarOut]:
+    rows = db.scalars(select(CropCalendar).where(CropCalendar.active.is_(True))).all()
+    return [CropCalendarOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/admin/calendar/crops")
+def create_crop_calendar(
+    data: CropCalendarIn, request: Request, db: DB, user: Admin
+) -> CropCalendarOut:
+    row = CropCalendar(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "crop_calendar_create", data.crop)
+    db.commit()
+    return CropCalendarOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/admin/calendar/holidays")
+def list_holiday_calendar(db: DB, user: Admin) -> list[HolidayCalendarOut]:
+    rows = db.scalars(select(HolidayCalendar).where(HolidayCalendar.active.is_(True))).all()
+    return [HolidayCalendarOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/admin/calendar/holidays")
+def create_holiday_calendar(
+    data: HolidayCalendarIn, request: Request, db: DB, user: Admin
+) -> HolidayCalendarOut:
+    row = HolidayCalendar(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "holiday_calendar_create", data.holiday_name)
+    db.commit()
+    return HolidayCalendarOut.model_validate(row, from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Section 7: Weather Alerts for Farmers
+# ---------------------------------------------------------------------------
+
+class WeatherAlertIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    alert_type: str = Field(pattern=r"^(heavy_rain|drought|hail|frost|flood)$")
+    severity: str = Field(pattern=r"^(low|medium|high|critical)$")
+    message: str = Field(min_length=3, max_length=500)
+    effective_from: datetime
+    effective_to: datetime | None = None
+    district: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+
+
+class WeatherAlertOut(WeatherAlertIn):
+    id: int
+    created_at: datetime
+
+
+@router.post("/admin/weather-alerts")
+def create_weather_alert(
+    data: WeatherAlertIn, request: Request, db: DB, user: Admin
+) -> WeatherAlertOut:
+    row = WeatherAlert(**data.model_dump())
+    db.add(row)
+    db.flush()
+    audit(db, user, request, "weather_alert_create", str(row.id))
+    db.commit()
+    return WeatherAlertOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/admin/weather-alerts")
+def list_weather_alerts(db: DB, user: Admin) -> list[WeatherAlertOut]:
+    rows = db.scalars(select(WeatherAlert).order_by(WeatherAlert.created_at.desc())).all()
+    return [WeatherAlertOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.get("/farmer/weather-alerts")
+def farmer_weather_alerts(
+    db: DB, user: Farmer, district: str | None = Query(None)
+) -> list[WeatherAlertOut]:
+    now = datetime.now(UTC)
+    stmt = select(WeatherAlert).where(
+        WeatherAlert.effective_from <= now,
+        (WeatherAlert.effective_to.is_(None)) | (WeatherAlert.effective_to >= now),
+    )
+    if district:
+        stmt = stmt.where(WeatherAlert.district == district)
+    rows = db.scalars(stmt.order_by(WeatherAlert.effective_from.desc())).all()
+    return [WeatherAlertOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Section 7: Payment Tracking
+# ---------------------------------------------------------------------------
+
+class PaymentRecordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_id: str = Field(min_length=1, max_length=20)
+    payment_status: str = Field(pattern=r"^(pending|initiated|completed|failed)$")
+    transaction_id: str | None = Field(default=None, max_length=100)
+    amount: float | None = Field(default=None, ge=0)
+    failure_reason: str | None = Field(default=None, max_length=500)
+
+
+class PaymentRecordOut(PaymentRecordIn):
+    id: int
+    payment_date: datetime | None
+    created_at: datetime
+
+
+@router.post("/admin/payments")
+def record_payment(
+    data: PaymentRecordIn, request: Request, db: DB, user: Admin
+) -> PaymentRecordOut:
+    claim = db.get(Claim, data.claim_id)
+    if not claim:
+        raise HTTPException(404, "unknownClaim")
+    row = PaymentRecord(
+        claim_id=data.claim_id,
+        payment_status=data.payment_status,
+        transaction_id=data.transaction_id,
+        amount=data.amount,
+        failure_reason=data.failure_reason,
+        payment_date=datetime.now(UTC).replace(tzinfo=None)
+        if data.payment_status == "completed"
+        else None,
+    )
+    db.add(row)
+    audit(db, user, request, "payment_record", data.claim_id)
+    db.commit()
+    return PaymentRecordOut.model_validate(row, from_attributes=True)
+
+
+@router.get("/admin/payments")
+def list_payments(
+    db: DB, user: Admin, status: str | None = Query(None)
+) -> list[PaymentRecordOut]:
+    stmt = select(PaymentRecord)
+    if status:
+        stmt = stmt.where(PaymentRecord.payment_status == status)
+    rows = db.scalars(stmt.order_by(PaymentRecord.created_at.desc())).all()
+    return [PaymentRecordOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.get("/farmer/payments")
+def farmer_payments(db: DB, user: Farmer) -> list[PaymentRecordOut]:
+    rows = db.scalars(
+        select(PaymentRecord)
+        .join(Claim, PaymentRecord.claim_id == Claim.id)
+        .where(Claim.farmer_id == user.id)
+        .order_by(PaymentRecord.created_at.desc())
+    ).all()
+    return [PaymentRecordOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Escalation Rules
+# ---------------------------------------------------------------------------
+
+class EscalationRuleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    rule_name: str = Field(min_length=1, max_length=100)
+    trigger_hours: int = Field(ge=1)
+    trigger_level: str = Field(pattern=r"^(vaa|mao|admin|department)$")
+
+
+class EscalationRuleOut(EscalationRuleIn):
+    id: int
+    active: bool
+
+
+@router.get("/admin/escalation-rules")
+def list_escalation_rules(db: DB, user: Admin) -> list[EscalationRuleOut]:
+    rows = db.scalars(select(EscalationRule).where(EscalationRule.active.is_(True))).all()
+    return [EscalationRuleOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/admin/escalation-rules")
+def create_escalation_rule(
+    data: EscalationRuleIn, request: Request, db: DB, user: Admin
+) -> EscalationRuleOut:
+    row = EscalationRule(**data.model_dump())
+    db.add(row)
+    audit(db, user, request, "escalation_rule_create", data.rule_name)
+    db.commit()
+    return EscalationRuleOut.model_validate(row, from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Performance Metrics
+# ---------------------------------------------------------------------------
+
+class PerformanceMetricIn(BaseModel):
+    user_id: int
+    metric_type: str
+    metric_value: float
+    period_start: date
+    period_end: date
+
+
+class PerformanceMetricOut(PerformanceMetricIn):
+    id: int
+    created_at: datetime
+
+
+@router.get("/admin/performance-metrics")
+def list_performance_metrics(
+    db: DB,
+    user: Admin,
+    metric_type: str | None = Query(None),
+    user_id: int | None = Query(None),
+) -> list[PerformanceMetricOut]:
+    stmt = select(PerformanceMetric)
+    if metric_type:
+        stmt = stmt.where(PerformanceMetric.metric_type == metric_type)
+    if user_id:
+        stmt = stmt.where(PerformanceMetric.user_id == user_id)
+    rows = db.scalars(stmt.order_by(PerformanceMetric.created_at.desc())).all()
+    return [PerformanceMetricOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/admin/performance-metrics")
+def record_performance_metric(
+    data: PerformanceMetricIn,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> PerformanceMetricOut:
+    row = PerformanceMetric(
+        user_id=data.user_id,
+        metric_type=data.metric_type,
+        metric_value=data.metric_value,
+        period_start=data.period_start,
+        period_end=data.period_end,
+    )
+    db.add(row)
+    db.flush()
+    audit(db, user, request, "performance_metric_record", str(row.id))
+    db.commit()
+    return PerformanceMetricOut.model_validate(row, from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Section 8: Bulk Operations
+# ---------------------------------------------------------------------------
+
+class BulkClaimAction(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    claim_ids: list[str] = Field(min_length=1, max_length=100)
+    action: str = Field(pattern=r"^(approve|reject|return|forward|reassign)$")
+    reason: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=500)
+    target_vaa_id: int | None = None
+
+
+@router.post("/admin/claims/bulk-action")
+def bulk_claim_action(
+    data: BulkClaimAction,
+    request: Request,
+    db: DB,
+    user: Admin,
+) -> dict:
+    results = []
+    for claim_id in data.claim_ids:
+        claim = db.get(Claim, claim_id)
+        if not claim:
+            results.append({"claim_id": claim_id, "error": "unknownClaim"})
+            continue
+        if claim.deleted_at is not None:
+            results.append({"claim_id": claim_id, "error": "deleted"})
+            continue
+
+        old_status = claim.status
+        try:
+            if data.action == "approve" and claim.status in {Status.verified}:
+                claim.status = Status.approved
+            elif data.action == "reject" and claim.status in {
+                Status.mao_review, Status.verified, Status.returned_to_vaa
+            }:
+                claim.status = Status.rejected
+            elif data.action == "return" and claim.status in {
+                Status.mao_review, Status.under_review
+            }:
+                claim.status = Status.returned_to_vaa
+            elif data.action == "forward" and claim.status in {
+                Status.submitted, Status.under_review
+            }:
+                claim.status = Status.mao_review
+            elif data.action == "reassign" and data.target_vaa_id:
+                claim.assigned_vaa_id = data.target_vaa_id
+            else:
+                results.append({"claim_id": claim_id, "error": "invalidTransition"})
+                continue
+
+            audit(db, user, request, f"bulk_{data.action}", claim_id)
+            results.append(
+                {
+                    "claim_id": claim_id,
+                    "old_status": old_status.value,
+                    "new_status": claim.status.value,
+                }
+            )
+        except Exception as e:
+            results.append({"claim_id": claim_id, "error": str(e)})
+
+    db.commit()
+    return {"processed": len(data.claim_ids), "results": results}

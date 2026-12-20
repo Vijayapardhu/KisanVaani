@@ -109,6 +109,11 @@ COPY = {
         "मुझे आपकी बात पूरी तरह समझ नहीं आई। थोड़ा और बताएँगे?",
         "మీ మాట నాకు సరిగ్గా అర్థం కాలేదు. ఇంకాస్త వివరంగా చెప్తారా?",
     ),
+    "price_unavailable": (
+        "I don’t have a recent mandi price for that crop yet. Please check with your local mandi.",
+        "मैंने उस फसल का हाल का मंडी भाव अभी उपलब्ध नहीं है। कृपया अपने स्थानीय मंडी से पूछें।",
+        "ఈ పంటకు روسیه చిన్న మండి ధర నా దగ్గర లేదు. దయచేయి మీ мястоీయ మండిలో అడగండి.",
+    ),
     "voice_retry": (
         "I missed that. Could you say it again a little more slowly?",
         "मुझे साफ़ सुनाई नहीं दिया। ज़रा धीरे से फिर बोलेंगे?",

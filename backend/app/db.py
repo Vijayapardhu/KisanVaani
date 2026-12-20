@@ -6,6 +6,7 @@ from sqlite3 import Connection
 from sqlalchemy import (
     URL,
     ForeignKey,
+    String,
     UniqueConstraint,
     create_engine,
     event,
@@ -60,6 +61,7 @@ class Status(StrEnum):
     verified = "verified"
     approved = "approved"
     rejected = "rejected"
+    appeal_review = "appeal_review"
     settled = "settled"
     withdrawn = "withdrawn"
     insurer_assessment = "insurer_assessment"
@@ -89,6 +91,7 @@ class User(Base):
     org_id: Mapped[str | None]
     scope_type: Mapped[str | None]  # e.g. "mandal"
     scope_codes: Mapped[str | None]  # JSON array of LGD codes
+    notification_preferences: Mapped[str | None] = mapped_column(default=None)  # JSON: sms_opt_in, whatsapp_opt_in
     active: Mapped[bool] = mapped_column(default=True, server_default="1")
     last_activity: Mapped[datetime | None] = mapped_column(
         server_default=func.now()
@@ -130,6 +133,9 @@ class Claim(Base):
     deadline_at: Mapped[datetime | None]
     assigned_vaa_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     forwarded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    deleted_at: Mapped[datetime | None]
+    deleted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    merged_into: Mapped[str | None] = mapped_column(ForeignKey("claims.id"))
 
 
 @event.listens_for(Claim, "before_insert")
@@ -164,6 +170,9 @@ class Evidence(Base):
     confidence: Mapped[float]
     source: Mapped[str] = mapped_column(server_default="exif")
     accuracy_m: Mapped[float | None]
+    camera_make: Mapped[str | None] = mapped_column(String(80))
+    camera_model: Mapped[str | None] = mapped_column(String(80))
+    device_hash: Mapped[str | None] = mapped_column(String(128))
 
 
 class Transition(Base):
@@ -221,6 +230,8 @@ class FieldTask(Base):
     reviewed_at: Mapped[datetime | None]
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     review_note: Mapped[str | None]
+    check_in_at: Mapped[datetime | None]
+    check_out_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -266,6 +277,24 @@ class Receipt(Base):
     __tablename__ = "receipts"
     sid: Mapped[str] = mapped_column(primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ReceiptSignature(Base):
+    __tablename__ = "receipt_signatures"
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    signature: Mapped[str]
+    signed_at: Mapped[datetime | None]
+
+
+class EvidenceAccess(Base):
+    __tablename__ = "evidence_access"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True)
+    evidence_id: Mapped[int] = mapped_column(ForeignKey("evidence.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    accessed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    ip: Mapped[str]
+    action: Mapped[str]  # view, download
 
 
 class Original(Base):
@@ -533,6 +562,21 @@ class VaaNotification(Base):
     read_at: Mapped[datetime | None]
 
 
+class Grievance(Base):
+    __tablename__ = "grievances"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[str | None] = mapped_column(ForeignKey("claims.id"), index=True)
+    officer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    complaint_type: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(default="open")  # open, investigating, resolved, rejected
+    resolution: Mapped[str | None] = mapped_column(String(1000))
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    resolved_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class MandalRegistry(Base):
     """Verified mandal registry keyed by official LGD code."""
     __tablename__ = "mandal_registry"
@@ -601,6 +645,41 @@ class CoverageRequest(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class CommodityMap(Base):
+    """Map internal commodity IDs to external e-NAM / Agmarknet codes."""
+    __tablename__ = "commodity_map"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    internal_id: Mapped[str] = mapped_column(index=True)
+    name: Mapped[str] = mapped_column()
+    enam_code: Mapped[str | None] = mapped_column()
+    agmarknet_code: Mapped[str | None] = mapped_column()
+    state_code: Mapped[str] = mapped_column(index=True)
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("internal_id", "state_code", name="uq_commodity_map_internal_state"),
+    )
+
+
+class CommodityPrice(Base):
+    """Wholesale/retail mandi price for a commodity in a state/district/market."""
+    __tablename__ = "commodity_prices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    commodity_id: Mapped[str] = mapped_column(index=True)
+    state_code: Mapped[str] = mapped_column(index=True)
+    district_code: Mapped[str | None] = mapped_column(index=True)
+    market_code: Mapped[str | None] = mapped_column(index=True)
+    market_name: Mapped[str | None] = mapped_column()
+    modal_price: Mapped[float | None] = mapped_column()
+    min_price: Mapped[float | None] = mapped_column()
+    max_price: Mapped[float | None] = mapped_column()
+    price_unit: Mapped[str] = mapped_column(server_default="quintal")
+    price_date: Mapped[date] = mapped_column(index=True)
+    price_time: Mapped[str | None] = mapped_column()
+    source: Mapped[str] = mapped_column()
+    fetched_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 def migrate() -> None:
     """Add nullable/defaulted columns to databases created before later versions."""
     additions = {
@@ -610,6 +689,9 @@ def migrate() -> None:
         "evidence": {
             "source": "VARCHAR NOT NULL DEFAULT 'exif'",
             "accuracy_m": "FLOAT",
+            "camera_make": "VARCHAR(80)",
+            "camera_model": "VARCHAR(80)",
+            "device_hash": "VARCHAR(128)",
         },
         "chat_photos": {
             "source": "VARCHAR NOT NULL DEFAULT 'exif'",
@@ -624,6 +706,7 @@ def migrate() -> None:
             "mandal_lgd": "VARCHAR",
             "scope_type": "VARCHAR",
             "scope_codes": "VARCHAR",
+            "notification_preferences": "VARCHAR",
             "active": "BOOLEAN NOT NULL DEFAULT 1",
             "last_activity": "DATETIME",
         },
@@ -635,9 +718,16 @@ def migrate() -> None:
             "deadline_at": "DATETIME",
             "assigned_vaa_id": "INTEGER",
             "forwarded_by_id": "INTEGER",
+            "deleted_at": "DATETIME",
+            "deleted_by": "INTEGER",
+            "merged_into": "VARCHAR",
         },
         "audit_log": {
             "claim_id": "VARCHAR",
+        },
+        "field_tasks": {
+            "check_in_at": "DATETIME",
+            "check_out_at": "DATETIME",
         },
     }
     with engine.begin() as connection:
@@ -673,6 +763,89 @@ def migrate() -> None:
                     "CREATE INDEX IF NOT EXISTS ix_claims_village_key ON claims (village_key)"
                 )
             )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_claims_deleted_at ON claims (deleted_at)"
+                )
+            )
+
+
+class WeatherAlert(Base):
+    __tablename__ = "weather_alerts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    alert_type: Mapped[str]
+    severity: Mapped[str]
+    message: Mapped[str]
+    effective_from: Mapped[datetime]
+    effective_to: Mapped[datetime | None]
+    district: Mapped[str | None]
+    state: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class CropCalendar(Base):
+    """Crop planting/harvest seasons by crop type and region."""
+    __tablename__ = "crop_calendar"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    crop: Mapped[str] = mapped_column(index=True)
+    district: Mapped[str | None] = mapped_column(index=True)
+    state: Mapped[str | None] = mapped_column(index=True)
+    planting_start: Mapped[date | None]
+    planting_end: Mapped[date | None]
+    harvest_start: Mapped[date | None]
+    harvest_end: Mapped[date | None]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class HolidayCalendar(Base):
+    """Holidays that affect deadline calculation."""
+    __tablename__ = "holiday_calendar"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    holiday_name: Mapped[str] = mapped_column(index=True)
+    holiday_date: Mapped[date] = mapped_column(index=True)
+    district: Mapped[str | None] = mapped_column(index=True)
+    state: Mapped[str | None] = mapped_column(index=True)
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PaymentRecord(Base):
+    """Payment tracking for approved claims."""
+    __tablename__ = "payment_records"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.id"), index=True, unique=True)
+    payment_status: Mapped[str] = mapped_column(default="pending")
+    transaction_id: Mapped[str | None] = mapped_column(index=True)
+    amount: Mapped[float | None]
+    payment_date: Mapped[datetime | None]
+    failure_reason: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class EscalationRule(Base):
+    """Configurable escalation thresholds."""
+    __tablename__ = "escalation_rules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rule_name: Mapped[str] = mapped_column(index=True)
+    trigger_hours: Mapped[int]
+    trigger_level: Mapped[str]
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PerformanceMetric(Base):
+    """Officer/MAO performance metrics."""
+    __tablename__ = "performance_metrics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    metric_type: Mapped[str] = mapped_column(index=True)
+    metric_value: Mapped[float]
+    period_start: Mapped[date]
+    period_end: Mapped[date]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
 
 
 class Village(Base):

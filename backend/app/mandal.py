@@ -123,7 +123,7 @@ def data(
     codes = scope_codes(user) - {"", "*"}
     # Explicit mandals only. Unknown jurisdictions never enter these aggregates.
     scope = Claim.mandal_lgd.in_(codes)
-    stmt = select(Claim).where(scope)
+    stmt = select(Claim).where(scope, Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
     if from_date:
         stmt = stmt.where(Claim.loss_date >= from_date)
     if to_date:

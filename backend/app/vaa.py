@@ -470,7 +470,12 @@ def queue(
         select(Claim, VaaReview, Verification.result_json)
         .outerjoin(VaaReview, VaaReview.claim_id == Claim.id)
         .outerjoin(Verification, Verification.claim_id == Claim.id)
-        .where(vaa_scope(db, user, keys), Claim.village_key == key if village is not None else True)
+        .where(
+            vaa_scope(db, user, keys),
+            Claim.village_key == key if village is not None else True,
+            Claim.deleted_at.is_(None),
+            Claim.merged_into.is_(None),
+        )
         .order_by(Claim.loss_date.asc(), Claim.id.asc())
     ).all()
     names: dict[int, str | None] = {}

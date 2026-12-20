@@ -125,6 +125,38 @@
   background: #eeeaea;
   color: #684d4a;
 }
+.chip.appeal_review {
+  background: #fff7e6;
+  color: #8a5a00;
+}
+.appealLink {
+  background: white;
+  color: #8a5a00;
+  border: 1px solid #dbb4ac;
+  margin-top: 2rem;
+}
+.appealConfirm {
+  background: #8a5a00;
+  color: white;
+  margin-top: 0.7rem;
+}
+.formLine {
+  margin: 1rem 0;
+}
+.formLine label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  color: #333;
+}
+.formLine textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
 
 .farmRecord {
   border: 1px solid #d4e3da;

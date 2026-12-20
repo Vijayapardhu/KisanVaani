@@ -1,11 +1,16 @@
+import csv
+import io
 import base64
 import hashlib
+import hmac
 import re
 import unicodedata
+from datetime import UTC, datetime
 from io import BytesIO
 
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 
@@ -18,6 +23,7 @@ from .db import (
     Evidence,
     FarmerProfile,
     FieldPin,
+    ReceiptSignature,
     StatusNotice,
     Transition,
     Verification,
@@ -222,10 +228,69 @@ def land_records(request: Request, db: DB, user: Farmer, response: Response):
             Claim.loss_date,
             Claim.status,
         )
-        .where(Claim.farmer_id == user.id)
+        .where(Claim.farmer_id == user.id, Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
         .order_by(Claim.created_at.desc(), Claim.id.desc())
     )
     return [dict(row) for row in rows.mappings()]
+
+
+@router.get("/farmer/claims.csv")
+@limiter.limit("10/minute")
+def farmer_claims_csv(
+    request: Request, response: Response, db: DB, user: Farmer
+) -> StreamingResponse:
+    """Export the farmer's own claims as CSV."""
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = db.execute(
+        select(
+            Claim.id,
+            Claim.village,
+            Claim.crop,
+            Claim.damage_type,
+            Claim.survey_no,
+            Claim.area_acres,
+            Claim.loss_date,
+            Claim.status,
+            Claim.created_at,
+        )
+        .where(Claim.farmer_id == user.id, Claim.deleted_at.is_(None), Claim.merged_into.is_(None))
+        .order_by(Claim.created_at.desc(), Claim.id.desc())
+    )
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "claim_id",
+            "village",
+            "crop",
+            "damage_type",
+            "survey_no",
+            "area_acres",
+            "loss_date",
+            "status",
+            "submitted_at",
+        ]
+    )
+    for row in rows:
+        writer.writerow(
+            [
+                row.id,
+                row.village,
+                row.crop,
+                row.damage_type,
+                row.survey_no,
+                row.area_acres,
+                row.loss_date.isoformat() if row.loss_date else "",
+                row.status.value,
+                row.created_at.isoformat() if row.created_at else "",
+            ]
+        )
+    content = output.getvalue()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="my-claims.csv"'},
+    )
 
 
 @router.get("/claims/{claim_id}/receipt")
@@ -241,14 +306,58 @@ def receipt(claim_id: ClaimID, request: Request, db: DB, user: Farmer):
         phone=profile.phone if profile else None,
         photos_received=db.get(Verification, claim.id) is not None,
     )
+    pdf_bytes = pdf.getvalue()
+    # Digital signature: HMAC-SHA256 of PDF bytes using JWT_SECRET
+    from .config import settings
+    import hmac, hashlib
+    signature = hmac.new(
+        settings.jwt_secret.get_secret_value().encode(),
+        pdf_bytes,
+        hashlib.sha256,
+    ).hexdigest()
+    # Store signature for verification
+    from .db import ReceiptSignature
+    existing = db.scalar(
+        select(ReceiptSignature).where(ReceiptSignature.claim_id == claim_id)
+    )
+    if existing:
+        existing.signature = signature
+        existing.signed_at = datetime.now(UTC).replace(tzinfo=None)
+    else:
+        db.add(
+            ReceiptSignature(
+                claim_id=claim_id,
+                signature=signature,
+                signed_at=datetime.now(UTC).replace(tzinfo=None),
+            )
+        )
+    db.commit()
     return Response(
-        pdf.getvalue(),
+        pdf_bytes,
         media_type="application/pdf",
         headers={
             "Cache-Control": "private, no-store",
             "Content-Disposition": f'attachment; filename="{claim.id}.pdf"',
+            "X-Receipt-Signature": signature,
         },
     )
+
+
+@router.get("/claims/{claim_id}/receipt/verify")
+@limiter.limit("10/minute")
+def verify_receipt(claim_id: ClaimID, request: Request, db: DB, user: Farmer):
+    claim = authorized(db, claim_id, user)
+    sig_row = db.scalar(
+        select(ReceiptSignature).where(ReceiptSignature.claim_id == claim_id)
+    )
+    if not sig_row:
+        raise HTTPException(404, "noSignature")
+    return {
+        "claim_id": claim_id,
+        "signed": True,
+        "signed_at": sig_row.signed_at.isoformat() if sig_row.signed_at else None,
+        "signature": sig_row.signature,
+    }
 
 
 @router.get("/claims/{claim_id}/media")
