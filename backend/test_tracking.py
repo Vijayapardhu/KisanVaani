@@ -141,7 +141,7 @@ def test_reminders(
         TWILIO_AUTH_TOKEN=token,
         TWILIO_WHATSAPP_NUMBER="whatsapp:+12025550102",
         PUBLIC_BASE_URL="https://example.org",
-        GROQ_API_KEY=token_hex(16),
+        SARVAM_API_KEY=token_hex(16),
     ).items():
         monkeypatch.setenv(k, v)
     start = deadline(date(2025, 5, 1)) - timedelta(hours=72)
@@ -223,7 +223,7 @@ def test_farmer_details_and_alert(case, monkeypatch):
         == 422
     )
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.org")
-    monkeypatch.setenv("GROQ_API_KEY", "test-local-config")
+    monkeypatch.setenv("SARVAM_API_KEY", "test-local-config")
     alert = Mock()
     monkeypatch.setattr(status_alerts, "send", alert)
     monkeypatch.setattr("app.chat.step_reply", Mock())

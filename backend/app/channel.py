@@ -55,8 +55,7 @@ class Channel(BaseSettings):
     )
     telegram_webhook_secret: SecretStr | None = Field(default=None, min_length=16)
     public_base_url: str = Field(pattern=r"^https://[a-zA-Z0-9.-]+$")
-    groq_api_key: SecretStr = Field(min_length=10)
-    sarvam_api_key: SecretStr | None = None
+    sarvam_api_key: SecretStr = Field(min_length=10)
     meta_whatsapp_token: SecretStr | None = Field(default=None, min_length=20)
     meta_phone_number_id: str | None = Field(default=None, pattern=r"^[0-9]{5,32}$")
     meta_whatsapp_number: Address | None = None

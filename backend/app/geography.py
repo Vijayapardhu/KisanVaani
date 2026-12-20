@@ -43,15 +43,28 @@ def apply(claim, v):
     )
 
 
-def assign_geography(db, claim, ip="system"):
-    k = key(claim.village)
+def unique_village(db, name):
+    k = key(name)
     rows = [
         v
         for v in db.scalars(select(Village))
         if k and k in (key(v.name), key(v.name_te))
     ]
-    if len(rows) == 1:
-        apply(claim, rows[0])
+    return rows[0] if len(rows) == 1 else None
+
+
+def canonical_village(db, name):
+    """Use a registered spelling only if it still identifies the same village."""
+    row = unique_village(db, name)
+    if row and row.name != name and unique_village(db, row.name) is row:
+        return row.name
+    return name
+
+
+def assign_geography(db, claim, ip="system"):
+    row = unique_village(db, claim.village)
+    if row:
+        apply(claim, row)
         return True
     db.add(
         Audit(

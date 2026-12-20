@@ -38,7 +38,7 @@ Counts below are individual runs and overlap. The final run is the full workspac
 - Farmer phone masking remains in the VAA response because the repository explicitly tests that privacy boundary. The VAA panel still uses its existing paged queue, action history, offline IDs and separate notification view. It also receives the event timeline. Existing name, assignment and routing restrictions take precedence over matching a broad code.
 - Information requests are in-app and can be sent to a verified Telegram binding after commit, except in DEMO mode. Delivery is best effort. Re-upload requests do not delete originals. Escalations use an inactive system actor and active, scoped recipients.
 - District officers receive district-scoped statistics and may create alerts. Affected MAOs receive local village names and a claim in their scope. Admin can see all districts. Insurers require a current assignment, assessment status and MAO verification history. The assessor receives masked contact data and re-encoded pictures without original EXIF. Claim decisions are audited.
-- OpenStreetMap tile requests can reveal an approximate area. Optional satellite lookup sends mean coordinates and a date window to Microsoft Planetary Computer. The setting defaults off. Evaluation sent only the supplied synthetic typed examples to the configured Groq extractor.
+- OpenStreetMap tile requests can reveal an approximate area. Optional satellite lookup sends mean coordinates and a date window to Microsoft Planetary Computer. The setting defaults off. Evaluation sent only the supplied synthetic typed examples to the configured Sarvam extractor.
 
 ## Existing tests changed
 

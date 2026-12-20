@@ -51,8 +51,8 @@ from .db import (
 )
 from .dialogue import dialogue
 from .discovery import now
-from .groq import CropTurn, Fields, Transcript, extract
-from .groq import transcribe as whisper
+from .groq import CropTurn, Fields, Transcript
+from .sarvam import extract, transcribe
 from .messages import message
 from .packet import allocate, media, packet
 from .reminders import failure, inbound
@@ -74,30 +74,6 @@ def file(filename: str) -> FileResponse:
     if not path.is_file() or time.time() - path.stat().st_mtime > 3600:
         raise HTTPException(404)
     return FileResponse(path, headers={"Cache-Control": "private, no-store"})
-
-
-def transcribe(key, audio, extension, language, scheme=False, sarvam=None):
-    if sarvam:
-        try:
-            from sarvamai import SarvamAI
-
-            result = SarvamAI(
-                api_subscription_key=sarvam.get_secret_value()
-            ).speech_to_text.transcribe(
-                file=("voice." + extension, audio),
-                model="saaras:v4",
-                mode="transcribe",
-                language_code=f"{language}-IN" if language else "unknown",
-                request_options={"timeout_in_seconds": 15, "max_retries": 0},
-            )
-            text = result.transcript.strip()
-            if any(c.isalnum() for c in text):
-                return Transcript(
-                    text=text, language=language or result.language_code.split("-")[0]
-                )
-        except Exception as exc:  # noqa: BLE001 - provider errors must not expose audio or keys
-            log.warning("Sarvam unavailable (%s), using Whisper", type(exc).__name__)
-    return whisper(key, audio, extension, language, scheme)
 
 
 def spoken_step(db, cfg, incoming, user, lang, text, pending):
@@ -207,7 +183,7 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
         )
         return
 
-    key = cfg.groq_api_key.get_secret_value()
+    key = cfg.sarvam_api_key.get_secret_value()
     contact = db.get_one(Contact, user.id)
     telegram = sender.startswith("telegram:")
     pending = draft.pending_field if draft else None
@@ -278,8 +254,6 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
                 contact.language
                 if telegram and contact.language
                 else (draft.language if draft else contact.language),
-                scheme_hint,
-                cfg.sarvam_api_key if telegram else None,
             )
         except Exception as exc:
             if not telegram:
@@ -335,7 +309,7 @@ def respond(cfg: Channel, incoming: Incoming, ip: str, db: Session, user: User) 
                 try:
                     data, ext = download(cfg, original)
                     return transcribe(
-                        key, data, ext, lang, True, cfg.sarvam_api_key
+                        key, data, ext, lang
                     ).text
                 except Exception as exc:  # noqa: BLE001
                     log.warning(

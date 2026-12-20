@@ -26,7 +26,7 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
         TWILIO_AUTH_TOKEN=token,
         TWILIO_WHATSAPP_NUMBER=recipient,
         PUBLIC_BASE_URL="https://demo.example",
-        GROQ_API_KEY=token_hex(20),
+        SARVAM_API_KEY=token_hex(20),
     ).items():
         monkeypatch.setenv(key, value)
     with Session(engine) as db:
@@ -100,11 +100,11 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
 
     api = Mock(
         side_effect=[
-            response({"language": "Telugu", "text": "వరి"}),
             extraction(first),
             extraction(second),
         ]
     )
+    monkeypatch.setattr(bot, "transcribe", lambda *_: bot.Transcript(text="వరి", language="te"))
     monkeypatch.setattr(httpx, "post", api)
     deliver()
     assert "సర్వే" in outgoing.call_args_list[0].kwargs["body"]
@@ -116,7 +116,9 @@ def test_voice(monkeypatch: pytest.MonkeyPatch) -> None:
     deliver()
     assert outgoing.call_count == 5
     payload = api.call_args.kwargs["json"]
-    assert payload["model"] == "openai/gpt-oss-20b"
+    assert payload["model"] == "sarvam-105b"
+    assert api.call_args.args[0] == "https://api.sarvam.ai/v2/chat/completions"
+    assert "api-subscription-key" in api.call_args.kwargs["headers"]
     schema = payload["response_format"]["json_schema"]
     assert schema["strict"] and set(schema["schema"]["required"]) == set(
         Fields.model_fields
@@ -172,7 +174,7 @@ def test_download(monkeypatch: pytest.MonkeyPatch) -> None:
         twilio_auth_token=token,
         twilio_whatsapp_number="whatsapp:+12025550101",
         public_base_url="https://demo.example",
-        groq_api_key=token_hex(16),
+        sarvam_api_key=token_hex(16),
     )
     note = channel.Incoming.model_validate(
         dict(
@@ -216,7 +218,7 @@ def test_sandbox_spacing(monkeypatch: pytest.MonkeyPatch) -> None:
         twilio_auth_token=token_hex(16),
         twilio_whatsapp_number="whatsapp:+12025550101",
         public_base_url="https://demo.example",
-        groq_api_key=token_hex(16),
+        sarvam_api_key=token_hex(16),
     )
     client = Mock()
     clock = Mock()

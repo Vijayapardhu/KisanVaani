@@ -26,7 +26,7 @@ from .government import (
     read_public_page,
     summarize_scheme,
 )
-from .groq import API
+from .sarvam import CHAT_URL, MODEL
 
 log = logging.getLogger(__name__)
 PORTALS = json.loads(Path(__file__).with_name("announcement_sources.json").read_text())
@@ -255,16 +255,15 @@ def scan():
 
 def translate(title):
     """Translate public headlines only. Keep original if translation is unavailable."""
-    if not os.getenv("GROQ_API_KEY"):
+    if not os.getenv("SARVAM_API_KEY"):
         return {}
     response = httpx.post(
-        API + "/chat/completions",
+        CHAT_URL,
         timeout=20,
-        headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+        headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]},
         json={
-            "model": "openai/gpt-oss-20b",
+            "model": MODEL,
             "temperature": 0,
-            "reasoning_effort": "low",
             "response_format": {"type": "json_object"},
             "messages": [
                 {
@@ -334,7 +333,7 @@ def discover():
         for item in db.scalars(pending).all():
             try:
                 translations = translate(item.title)
-                if os.getenv("GROQ_API_KEY"):
+                if os.getenv("SARVAM_API_KEY"):
                     try:
                         translations["_guide"] = notice_guide(item, rules)
                     except Exception as exc:  # noqa: BLE001

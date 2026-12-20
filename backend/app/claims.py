@@ -84,6 +84,8 @@ def record(
 
     state = json.loads(draft.draft_json)
     if facts.village:
+        from .geography import canonical_village
+
         options = state.pop("village_options", {})
         state.pop("village_display", None)
         if options.get("labels") and facts.village in options["names"]:
@@ -91,6 +93,9 @@ def record(
             state["village_display"] = {options["language"]: label}
             if note.text == facts.village and note.language == options["language"]:
                 note = note.model_copy(update={"text": label})
+        else:
+            village = canonical_village(db, facts.village)
+            facts = Fields.model_validate({**facts.model_dump(), "village": village})
     state["notes"].append(note.text)
     state["fields"].update(facts.model_dump(mode="json", exclude_none=True))
     for key in Fields.model_fields:

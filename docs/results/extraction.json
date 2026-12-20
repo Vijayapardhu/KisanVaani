@@ -1,14 +1,15 @@
 {
   "dataset": "DEMO typed text only, no speech",
+  "model": "sarvam-105b",
   "attempts": 30,
   "responses": 30,
   "errors": {},
   "accuracy_percent": {
-    "crop": 53.33,
+    "crop": 100.0,
     "damage_type": 100.0,
-    "village": 33.33,
+    "village": 83.33,
     "loss_date": 100.0,
     "area_acres": 100.0
   },
-  "overall_percent": 77.33
+  "overall_percent": 96.67
 }

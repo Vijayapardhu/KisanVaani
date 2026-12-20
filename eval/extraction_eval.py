@@ -2,11 +2,11 @@ import csv, time, os, httpx
 from collections import Counter
 from common import root, save
 from dotenv import dotenv_values
-from app.groq import extract
+from app.sarvam import MODEL, extract
 
-key = os.getenv("GROQ_API_KEY") or dotenv_values(root / ".env").get("GROQ_API_KEY")
+key = os.getenv("SARVAM_API_KEY") or dotenv_values(root / ".env").get("SARVAM_API_KEY")
 if not key:
-    raise SystemExit("GROQ_API_KEY required")
+    raise SystemExit("SARVAM_API_KEY required")
 rows = list(
     csv.DictReader((root / "eval/extraction_samples.csv").open(encoding="utf8"))
 )
@@ -45,6 +45,7 @@ save(
     "extraction",
     dict(
         dataset="DEMO typed text only, no speech",
+        model=MODEL,
         attempts=len(rows),
         responses=n,
         errors=errors,
@@ -54,5 +55,5 @@ save(
         else None,
     ),
     scores,
-    "Typed field accuracy (%) · valid responses only",
+    "Sarvam · Typed field accuracy (%) · valid responses only",
 )

@@ -43,6 +43,6 @@ Pop-Location
 .venv/Scripts/python eval/pipeline_stats.py
 ```
 
-The smoke test needs Chrome and a built web directory. Extraction sends the included typed DEMO sentences to Groq and uses GROQ_API_KEY. The pipeline script builds a fresh DEMO database or accepts a previously seeded database path. See [timing instructions](../eval/timing_protocol.md) before running eval/timing.py. Outputs go to docs/results and docs/figures.
+The smoke test needs Chrome and a built web directory. Extraction sends the included typed DEMO sentences to Sarvam 105B using SARVAM_API_KEY. The five scored fields are crop, damage type, village, date and acreage. The script scores valid responses only. Check the response count before comparing results. The village registry is applied later when saving a claim. The pipeline script builds a fresh DEMO database or accepts a previously seeded database path. See [timing instructions](../eval/timing_protocol.md) before running eval/timing.py. Outputs go to docs/results and docs/figures.
 
 Set SATELLITE_ENABLED=1 only with permission to send the mean photo coordinates and date window to Microsoft Planetary Computer. The background worker runs after evidence verification outside demo mode. The check is off by default.

@@ -25,7 +25,7 @@ def configure(monkeypatch: pytest.MonkeyPatch, **extra: object) -> None:
         META_VERIFY_TOKEN=META_VERIFY,
         META_APP_SECRET=None,
         PUBLIC_BASE_URL="https://demo.example",
-        GROQ_API_KEY=token_hex(20),
+        SARVAM_API_KEY=token_hex(20),
     )
     values.update(extra)
     for key, value in values.items():
@@ -327,7 +327,7 @@ def test_partial_meta_config_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("META_PHONE_NUMBER_ID", META_PHONE_ID)
     monkeypatch.delenv("META_WHATSAPP_NUMBER", raising=False)
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.example")
-    monkeypatch.setenv("GROQ_API_KEY", token_hex(20))
+    monkeypatch.setenv("SARVAM_API_KEY", token_hex(20))
     with pytest.raises(ValidationError):
         Channel()
     monkeypatch.setenv("META_WHATSAPP_NUMBER", "")

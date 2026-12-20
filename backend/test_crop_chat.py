@@ -7,27 +7,22 @@ from sqlalchemy.orm import Session
 from test_telegram import configure, message, update, webhook
 
 
-def test_telegram_sarvam_and_backup(monkeypatch):
+def test_telegram_sarvam_timeout(monkeypatch):
     from unittest.mock import Mock
 
     import sarvamai
     from app import whatsapp
-    from app.groq import Transcript
-    from pydantic import SecretStr
 
     api = Mock()
     request = api.return_value.speech_to_text.transcribe
     request.return_value.transcript = "వరి."
     monkeypatch.setattr(sarvamai, "SarvamAI", api)
-    backup = Mock(return_value=Transcript(text="వరి", language="te"))
-    monkeypatch.setattr(whatsapp, "whisper", backup)
-    args = ("test", b"audio", "ogg", "te", False, SecretStr("test"))
+    args = ("test", b"audio", "ogg", "te")
     assert whatsapp.transcribe(*args).text == "వరి."
     assert request.call_args.kwargs["language_code"] == "te-IN"
-    backup.assert_not_called()
     request.side_effect = TimeoutError()
-    assert whatsapp.transcribe(*args).text == "వరి"
-    backup.assert_called_once()
+    with pytest.raises(TimeoutError):
+        whatsapp.transcribe(*args)
 
 
 @pytest.mark.parametrize("reply_by_voice", [False, True])

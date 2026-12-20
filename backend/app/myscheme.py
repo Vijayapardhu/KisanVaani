@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 from dotenv import dotenv_values
 
-from .groq import API
+from .sarvam import CHAT_URL, MODEL
 
 BASE = "https://apisetu.gov.in/dic/myscheme/srv/v6"
 TTL = 3600
@@ -115,12 +115,11 @@ def translate(lines: list[str]) -> list[str]:
     if not lines:
         return []
     result = httpx.post(
-        API + "/chat/completions",
+        CHAT_URL,
         timeout=15,
-        headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+        headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]},
         json={
-            "model": "openai/gpt-oss-20b",
-            "reasoning_effort": "low",
+            "model": MODEL,
             "temperature": 0,
             "messages": [
                 {

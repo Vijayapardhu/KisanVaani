@@ -11,7 +11,9 @@
 
 ## DEMO measurements
 
-[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. All 30 returned valid records after rate-limit retries. Overall field accuracy was 77.33%, below the team guide’s 85% target. Crop matched 53.33% and village matched 33.33%. Damage type, date and acreage each matched 100% on this small set. Replace samples with recorded, consented voice notes before making any speech claim.
+[Sarvam 105B extraction](results/extraction.json) matched 145 of 150 fields (96.67%) on 30 synthetic typed messages across English, Hindi and Telugu. All 30 returned valid records. Crop, damage type, date and acreage each matched 30/30. Village matched 25/30 (83.33%). Five outputs spelled Rampur as Ramapur. The benchmark used one village and three crops. We tuned the prompt on this set, so this measures the development examples only. Speech and accuracy on unseen villages remain unmeasured.
+
+The previous model and prompt scored 77.33% overall, 53.33% on crop and 33.33% on village. An initial Sarvam prompt scored 88% before adding multilingual crop and damage vocabulary. The final run exceeded the 85% typed target. The provider, prompt and crop normalization changed together. The benchmark scores extracted fields before the registry lookup that runs when saving a claim.
 
 [Injected errors](results/fraud.json) triggered 16 of 20 bad cases and zero of 20 good cases. Four displaced single-photo cases escaped the spread rule. Predictions and photo metadata were synthetic. This does not measure field fraud detection.
 

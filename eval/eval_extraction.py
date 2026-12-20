@@ -11,7 +11,8 @@ from dotenv import load_dotenv
 
 root = Path(__file__).resolve().parent
 sys.path.insert(0, str(root.parent / "backend"))
-from app.groq import Fields, extract, transcribe
+from app.groq import Fields
+from app.sarvam import extract, transcribe
 
 T = TypeVar("T")
 
@@ -25,7 +26,7 @@ def with_quota_wait(call: Callable[[], T]) -> T:
             if exc.response.status_code != 429 or not retry or attempt == 3:
                 raise
             seconds = float(retry) + 1
-            print(f"Groq quota reached. Retry in {seconds:.1f}s", flush=True)
+            print(f"Sarvam quota reached. Retry in {seconds:.1f}s", flush=True)
             if seconds > 120:
                 raise
             time.sleep(seconds)
@@ -33,9 +34,9 @@ def with_quota_wait(call: Callable[[], T]) -> T:
 
 
 load_dotenv(root.parent / ".env")
-key = os.environ["GROQ_API_KEY"]
+key = os.environ["SARVAM_API_KEY"]
 if not key:
-    raise SystemExit("Set GROQ_API_KEY in .env")
+    raise SystemExit("Set SARVAM_API_KEY in .env")
 hits: Counter[str] = Counter()
 rows = json.loads((root / "labels.json").read_text(encoding="utf8"))
 for row in rows:

@@ -15,7 +15,7 @@ from . import scheme_history as memory
 from .alerts import headline, recent
 from .db import Announcement, FarmerState, SchemeTopic
 from .discovery import now
-from .groq import API
+from .sarvam import CHAT_URL, MODEL
 from .schemes import LINKS, catalog, scheme_data, tr
 from .telegram_ui import choices, say
 from .voice_schemes import answer, named, remember
@@ -105,20 +105,19 @@ Avoid bureaucratic language. Use conversational Telugu with idiomatic verbs and 
 or everyday Hindi. Preserve official button names when needed. Do not read out a list of headings."""
 
 
-def decide(key, payload, model="openai/gpt-oss-120b"):
+def decide(key, payload):
     language_rule = {
         "English": "Use English only. No Hindi, Hinglish or transliterated Hindi. Address the farmer as you.",
         "Hindi": "Use Hindi in Devanagari, not Romanized Hindi.",
         "Telugu": "Use conversational Telugu in Telugu script. Preserve official names.",
     }[payload["language"]]
     response = httpx.post(
-        API + "/chat/completions",
-        headers={"Authorization": "Bearer " + key},
+        CHAT_URL,
+        headers={"api-subscription-key": key},
         timeout=18,
         json={
-            "model": model,
+            "model": MODEL,
             "temperature": 0,
-            "reasoning_effort": "low",
             "messages": [
                 {
                     "role": "system",
@@ -138,8 +137,6 @@ def decide(key, payload, model="openai/gpt-oss-120b"):
             },
         },
     )
-    if model == "openai/gpt-oss-120b" and response.status_code in (403, 404, 429, 503):
-        return decide(key, payload, "openai/gpt-oss-20b")
     response.raise_for_status()
     return Decision.model_validate_json(
         response.json()["choices"][0]["message"]["content"]

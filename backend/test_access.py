@@ -51,7 +51,7 @@ def test_chat_intake(monkeypatch: pytest.MonkeyPatch) -> None:
         TWILIO_AUTH_TOKEN=token,
         TWILIO_WHATSAPP_NUMBER=to,
         PUBLIC_BASE_URL="https://sandbox.example",
-        GROQ_API_KEY=token_hex(16),
+        SARVAM_API_KEY=token_hex(16),
     ).items():
         monkeypatch.setenv(key, value)
     sender = "whatsapp:+12025550101"

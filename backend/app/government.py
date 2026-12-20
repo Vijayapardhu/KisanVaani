@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
 from .config import settings
-from .groq import API
+from .sarvam import CHAT_URL, MODEL
 from .regional import regional
 
 log = logging.getLogger(__name__)
@@ -312,13 +312,12 @@ def summarize_scheme(title, state, excerpt, *, spoken=False):
             "If a condition cannot be preserved in a short sentence, leave that field empty."
         )
     response = httpx.post(
-        API + "/chat/completions",
+        CHAT_URL,
         timeout=35,
-        headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+        headers={"api-subscription-key": os.environ["SARVAM_API_KEY"]},
         json={
-            "model": "openai/gpt-oss-20b",
+            "model": MODEL,
             "temperature": 0,
-            "reasoning_effort": "low",
             "messages": [
                 {"role": "system", "content": prompt},
                 {
@@ -398,7 +397,7 @@ def refresh(force=False):
                             translated = True
                             values = {key: old["sections"]}
                         else:
-                            if not os.getenv("GROQ_API_KEY"):
+                            if not os.getenv("SARVAM_API_KEY"):
                                 raise ValueError("No regional translator")
                             values = {key: summarize(key, excerpt)}
                             translated = True

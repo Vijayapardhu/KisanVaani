@@ -31,7 +31,7 @@ def configure(monkeypatch: pytest.MonkeyPatch) -> None:
         TELEGRAM_BOT_USERNAME=TELEGRAM_USERNAME,
         TELEGRAM_WEBHOOK_SECRET=SECRET,
         PUBLIC_BASE_URL="https://demo.example",
-        GROQ_API_KEY=token_hex(16),
+        SARVAM_API_KEY=token_hex(16),
     ).items():
         monkeypatch.setenv(key, value)
     for key in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_NUMBER"):
