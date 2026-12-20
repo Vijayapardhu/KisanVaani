@@ -323,3 +323,12 @@ The Village Agriculture Assistant (VAA) panel is a mobile-first, village-scoped 
 2. Sign in as `vaa` (`VAA_PASSWORD`). Its claims from assigned villages appear ordered by deadline. Confirm a claim, then forward it to the MAO or return it with a reason and missing items; use Walk boundary to record a plot polygon from the field.
 3. Sign in as `mao` (`MAO_PASSWORD`) to open the dashboard. Use Queue to review forwarded claims and Notifications to follow up on alerts.
 4. Run `.venv\Scripts\python -m pytest backend/test_vaa.py -q` for the VAA tests and `npm.cmd --prefix web run build` for the web build.
+
+## Fresh checkout and performance checks
+
+With Python 3.11 and Node 22 installed on Windows, run `./start.ps1` to install dependencies, type-check, test, build and launch a temporary DEMO at http://127.0.0.1:8086/portal/. Use `./start.ps1 -NoStart` for verification only. No local .env is needed. For configured deployments see [the run guide](docs/RUN.md).
+
+- `.venv/Scripts/python -m pytest backend -q` runs the suite including the real model upload test and the separate mocked handoff and PDF test.
+- `.venv/Scripts/python scripts/measure_coverage.py` measures backend/app line coverage with coverage.py. The script fails below the 60% target or on a test failure.
+- `.venv/Scripts/python backend/measure_packet.py` times one synthetic PDF without photos in isolated storage. The target is under one minute.
+- `./scripts/demo.ps1` starts another demo after setup. The launcher prints a temporary password. Keep the terminal off-screen.
