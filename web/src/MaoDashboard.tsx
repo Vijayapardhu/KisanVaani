@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {district,mandalName} from "./District"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -102,10 +103,10 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
   }, [key, token, refresh])
   const options = snapshot?.data.options
   const select = (name:string, label:string, values:Filters) => <label>{t(label)}
-    <select value={f[name] || (name==="order" ? "latest" : "")} onChange={e => update(name==="mandal" ? {mandal:e.target.value,village:""} : {[name]:e.target.value})}>
+    <SortedSelect value={f[name] || (name==="order" ? "latest" : "")} onChange={e => update(name==="mandal" ? {mandal:e.target.value,village:""} : {[name]:e.target.value})}>
       {name!=="order" && <option value="">{t("mdAll")}</option>}
       {Object.entries(values).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-    </select></label>
+    </SortedSelect></label>
   const pairs = (arr:string[] = [], translate=false) => Object.fromEntries(arr.map(v => [v, translate ? t(v,{defaultValue:v.replaceAll("_"," ")}) : v]))
   const list = (patch:Filters) => go("register", patch)
   const open = (id:string) => go("queue", {}, id)
@@ -135,7 +136,7 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
         <input type="date" value={f[k] || ""} onChange={e => update({[k]:e.target.value})}/></label>)}
       {((snapshot?.data.mandals.length || 0)>1 || f.mandal) && select("mandal","maoMandalLgd",Object.fromEntries((snapshot?.data.mandals || []).map(code=>[code,mandalName(code)])))}
       <label>{t("maoVillage")}
-        <select value={f.village ? (f.mandal || "")+"|"+f.village : ""} onChange={e=>{
+        <SortedSelect value={f.village ? (f.mandal || "")+"|"+f.village : ""} onChange={e=>{
           const [mandal,...parts]=e.target.value.split("|")
           update({mandal:mandal || f.mandal || "",village:parts.join("|")})
         }}>
@@ -145,7 +146,7 @@ export function Dashboard({api, token, nav}: {api: string; token: string; nav: N
               <option key={v.code} value={m.code+"|"+v.name.trim().toLowerCase().replace(/\s+/g," ")}>{v.name} · {v.code}</option>)}</optgroup>)}
           {Object.entries(options?.villages || {}).filter(([key])=>!district.find(m=>m.code===f.mandal)?.villages.some(v=>v.name.trim().toLowerCase()===key)).map(([key,name])=>
             <option key={key} value={(f.mandal || "")+"|"+key}>{name}</option>)}
-        </select>
+        </SortedSelect>
       </label>
       {select("crop","maoCrop",pairs(options?.crops))}
       {select("damage","mdDamage",pairs(options?.damage))}

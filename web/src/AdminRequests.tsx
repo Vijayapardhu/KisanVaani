@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {mandalName,villageName} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -109,10 +110,10 @@ export function AdminRequests({ api, token }: Session) {
                   <td>
                     {r.state === "pending" && (
                       <>
-                        <select aria-label={t("adminDecisionReason")} value={reasons[r.id] || ""} onChange={e=>setReasons(prev=>({...prev,[r.id]:e.target.value}))}>
+                        <SortedSelect aria-label={t("adminDecisionReason")} value={reasons[r.id] || ""} onChange={e=>setReasons(prev=>({...prev,[r.id]:e.target.value}))}>
                           <option value="">{t("adminDecisionReason")}</option>
                           {["Verified","Temporary coverage","Duplicate request","Outside jurisdiction","Incomplete information"].map(reason=><option key={reason}>{reason}</option>)}
-                        </select>
+                        </SortedSelect>
                         <button
                           onClick={() => handleDecide(r.id, "approved")}
                           className="adminBtnSuccess"

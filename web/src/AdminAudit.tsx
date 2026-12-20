@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Search, FileText, RefreshCw, Filter, User, Clock, File } from "lucide-react"
@@ -95,12 +96,12 @@ export function AdminAudit({ api, token }: Session) {
       <div className="adminPageHead">
         <h2>{t("adminAudit")}</h2>
         <div className="adminAuditBar">
-          <select aria-label={t("adminActor")} value={filters.actor} onChange={e=>setFilters(f=>({...f,actor:e.target.value}))}>
+          <SortedSelect aria-label={t("adminActor")} value={filters.actor} onChange={e=>setFilters(f=>({...f,actor:e.target.value}))}>
             <option value="">{t("adminActor")} · {t("mdAll")}</option>
             {actors.map(a=><option key={a}>{a}</option>)}
-          </select>
+          </SortedSelect>
           <div className="adminFilters">
-            <select value={filters.action} onChange={(e) => setFilters((f) => ({ ...f, action: e.target.value }))}>
+            <SortedSelect value={filters.action} onChange={(e) => setFilters((f) => ({ ...f, action: e.target.value }))}>
               <option value="">{t("adminAllActions")}</option>
               <option value="login">{t("adminAction_login")}</option>
               <option value="vaa_village_assign">{t("adminAction_vaa_assign")}</option>
@@ -119,13 +120,13 @@ export function AdminAudit({ api, token }: Session) {
               <option value="admin_route_correction">{t("adminAction_route_correction")}</option>
               <option value="report_csv">{t("adminAction_report_csv")}</option>
               <option value="report_pdf">{t("adminAction_report_pdf")}</option>
-            </select>
-            <select value={filters.claim_id} onChange={(e) => setFilters((f) => ({ ...f, claim_id: e.target.value }))}>
+            </SortedSelect>
+            <SortedSelect value={filters.claim_id} onChange={(e) => setFilters((f) => ({ ...f, claim_id: e.target.value }))}>
               <option value="">{t("adminAllClaims")}</option>
               {Array.from(new Set(data.map((r) => r.claim_id).filter(Boolean) as string[])).slice(0, 50).map((cid) => (
                 <option key={cid} value={cid}>{cid}</option>
               ))}
-            </select>
+            </SortedSelect>
             <input
               placeholder={t("adminFromDate")}
               type="date"

@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -137,7 +138,7 @@ export function AdminVaas({ api, token }: Session) {
         <div className="adminFormGrid">
           <div className="adminField">
             <label>{t("adminVaa")}</label>
-            <select
+            <SortedSelect
               value={form.user_id}
               onChange={(e) => setForm((f) => ({ ...f, user_id: e.target.value }))}
               required
@@ -148,7 +149,7 @@ export function AdminVaas({ api, token }: Session) {
                   {o.name || o.username}
                 </option>
               ))}
-            </select>
+            </SortedSelect>
           </div>
           <div className="adminField">
             <label>{t("adminMandal")}</label>
@@ -156,12 +157,12 @@ export function AdminVaas({ api, token }: Session) {
           </div>
           <div className="adminField">
             <label>{t("adminVillage")}</label>
-            <select required aria-label={t("adminVillage")} value={form.village_key}
+            <SortedSelect required aria-label={t("adminVillage")} value={form.village_key}
               onChange={e=>{const key=e.target.value;setForm(f=>({...f,village_key:key,mandal_code:villages.find(v=>v.village_key===key)?.mandal_code || f.mandal_code}))}}>
               <option value="">{t("adminSelectVillage")}</option>
               {villages.filter(v=>!form.mandal_code || v.mandal_code===form.mandal_code).map(v=>
                 <option key={v.village_key} value={v.village_key}>{v.village_name} · {mandalName(v.mandal_code)} · {v.village_key}</option>)}
-            </select>
+            </SortedSelect>
           </div>
           <div className="adminField">
             <label>{t("adminStartDate")}</label>
@@ -180,10 +181,10 @@ export function AdminVaas({ api, token }: Session) {
           </div>
           <div className="adminField">
             <label>{t("adminReason")}</label>
-            <select aria-label={t("adminReason")} value={form.reason} onChange={e=>setForm(f=>({...f,reason:e.target.value}))}>
+            <SortedSelect aria-label={t("adminReason")} value={form.reason} onChange={e=>setForm(f=>({...f,reason:e.target.value}))}>
               <option value="">{t("adminNone")}</option>
               {["Initial assignment","Vacancy","Transfer","Temporary coverage","Workload balancing","Boundary update"].map(r=><option key={r}>{r}</option>)}
-            </select>
+            </SortedSelect>
           </div>
           <button type="submit" disabled={previewing} className="adminBtnPrimary">
             {previewing ? <Loader2 size={16} /> : <Plus size={16} />}

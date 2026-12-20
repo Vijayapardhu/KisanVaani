@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {district, mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -79,7 +80,7 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
           </div>
           <div className="adminFilters">
             <MandalSelect value={filters.mandal} extra={data?.mandals} change={mandal=>{setPage(1);setFilters(f=>({...f,mandal,village:""}))}}/>
-            <select aria-label={t("adminVillage")} value={filters.village} onChange={e=>{
+            <SortedSelect aria-label={t("adminVillage")} value={filters.village} onChange={e=>{
               const village=e.target.value
               setPage(1)
               setFilters(f=>({...f,village,mandal:district.find(m=>m.villages.some(v=>v.code===village))?.code || f.mandal}))
@@ -88,15 +89,15 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
               {district.filter(m=>!filters.mandal || m.code===filters.mandal).map(m=>
                 <optgroup key={m.code} label={m.name}>{m.villages.map(v=>
                   <option key={v.code} value={v.code}>{v.name} · {v.code}</option>)}</optgroup>)}
-            </select>
-            <select value={filters.status} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, status: e.target.value })) }}>
+            </SortedSelect>
+            <SortedSelect value={filters.status} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, status: e.target.value })) }}>
               <option value="">{t("adminAllStatus")}</option>
               {(data?.options?.statuses ?? []).map((s: string) => <option key={s} value={s}>{t(s)}</option>)}
-            </select>
-            <select value={filters.crop} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, crop: e.target.value })) }}>
+            </SortedSelect>
+            <SortedSelect value={filters.crop} onChange={(e) => { setPage(1); setFilters((f) => ({ ...f, crop: e.target.value })) }}>
               <option value="">{t("adminAllCrops")}</option>
               {(data?.options?.crops ?? []).map((c: string) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </SortedSelect>
             <button aria-label={t("refresh")} className="adminRefresh" onClick={() => setVersion((v) => v + 1)}>
               <Filter size={18} />
             </button>

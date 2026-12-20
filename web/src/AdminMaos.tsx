@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {district, mandalName, MandalSelect} from "./District"
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -126,14 +127,14 @@ export function AdminMaos({ api, token }: Session) {
           </div>
           <div className="adminField">
             <label>{t("adminRole")}</label>
-            <select
+            <SortedSelect
               value={form.role}
               onChange={(e) => setForm((f) => ({ ...f, role: e.target.value, scope_type:"",scope_codes:"" }))}
             >
-              <option value="maa">MAO</option>
+              <option value="mao">MAO</option>
               <option value="vaa">VAA</option>
               <option value="officer">Officer (legacy)</option>
-            </select>
+            </SortedSelect>
           </div>
           <div className="adminField">
             <label>{t("adminName")}</label>
@@ -151,12 +152,12 @@ export function AdminMaos({ api, token }: Session) {
           </div>
           <div className="adminField">
             <label>{t("adminScopeType")}</label>
-            <select required aria-label={t("adminScopeType")} value={form.scope_type}
+            <SortedSelect required aria-label={t("adminScopeType")} value={form.scope_type}
               onChange={e=>setForm(f=>({...f,scope_type:e.target.value,scope_codes:""}))}>
               <option value="">{t("adminScopeType")}</option>
               <option value="mandal">{t("adminMandal")}</option>
               {form.role==="mao" && <option value="district">{t("adminDistrict")} · Kakinada</option>}
-            </select>
+            </SortedSelect>
           </div>
           {form.scope_type==="mandal" && <div className="adminField">
             <label>{t("adminMandal")}</label>

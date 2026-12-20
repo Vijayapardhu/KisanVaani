@@ -1,3 +1,4 @@
+import {SortedSelect} from "./SortedSelect"
 import {district} from "./District"
 import {Satellite} from "./Satellite"
 import React, { useCallback, useEffect, useState } from "react"
@@ -521,21 +522,21 @@ export function Mao(props: Session) {
           <section className="maoQueue">
             <div className="maoFilters">
               <input placeholder={t("maoSearch")} value={q} onChange={(e) => setQ(e.target.value)} />
-              <select aria-label={t("maoVillage")} value={village} onChange={e=>setVillage(e.target.value)}>
+              <SortedSelect aria-label={t("maoVillage")} value={village} onChange={e=>setVillage(e.target.value)}>
                 <option value="">{t("maoVillage")} · {t("mdAll")}</option>
                 {Array.from(new Set([...district.filter(m=>queueOptions?.mandals.includes(m.code)).flatMap(m=>m.villages.map(v=>v.name)), ...Object.values(queueOptions?.options.villages || {}), ...rows.map(r=>r.village),village])).filter(Boolean).sort().map(name=><option key={name}>{name}</option>)}
-              </select>
-              <select aria-label={t("maoCrop")} value={crop} onChange={e=>setCrop(e.target.value)}>
+              </SortedSelect>
+              <SortedSelect aria-label={t("maoCrop")} value={crop} onChange={e=>setCrop(e.target.value)}>
                 <option value="">{t("maoCrop")} · {t("mdAll")}</option>
                 {Array.from(new Set([...(queueOptions?.options.crops || []),...rows.map(r=>r.crop),crop])).filter(Boolean).sort().map(name=><option key={name}>{name}</option>)}
-              </select>
-              <select value={parcel} onChange={(e) => setParcel(e.target.value)}>
+              </SortedSelect>
+              <SortedSelect value={parcel} onChange={(e) => setParcel(e.target.value)}>
                 <option value="">{t("maoAnyParcel")}</option>
                 <option value="inside">inside</option>
                 <option value="ambiguous">ambiguous</option>
                 <option value="outside">outside</option>
                 <option value="no_map">no_map</option>
-              </select>
+              </SortedSelect>
               <label>
                 <input type="checkbox" checked={onlyOverdue} onChange={(e) => setOnlyOverdue(e.target.checked)} /> {t("maoOverdueOnly")}
               </label>
@@ -676,14 +677,14 @@ export function Mao(props: Session) {
                     <h3>{t("maoReassign")}</h3>
                     <label>
                       <span>{t("maoReassignTarget")}</span>
-                      <select value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
+                      <SortedSelect value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
                         <option value="">{t("maoReassignPick")}</option>
                         {vaas.filter(v=>v.id!==selected.assigned_vaa_id && v.scope_codes.includes(selected.mandal_lgd||"")).map((v) => (
                           <option key={v.id} value={String(v.id)}>
                             {v.name} ({v.username}) · {v.open} → {v.open+1} {t("opOpen")}
                           </option>
                         ))}
-                      </select>
+                      </SortedSelect>
                     </label>
                     <label>
                       <span>{t("maoReassignReason")}</span>
