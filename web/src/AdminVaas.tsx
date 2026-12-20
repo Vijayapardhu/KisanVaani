@@ -53,7 +53,7 @@ export function AdminVaas({ api, token }: Session) {
     return () => { active = false }
   }, [api, token, refresh])
 
-  useEffect(() => { fetchAll() }, [fetchAll])
+  useEffect(fetchAll, [fetchAll])
 
   const handlePreview = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,12 +116,14 @@ export function AdminVaas({ api, token }: Session) {
       setPreviews([])
       setCreating(false)
     } catch {
+      setError(true)
       setCreating(false)
     }
   }
 
   return (
     <div className="adminRegistry">
+      {error && <p role="alert">{t("unavailable")}</p>}
       <div className="adminPageHead">
         <h2>{t("adminVaas")}</h2>
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>

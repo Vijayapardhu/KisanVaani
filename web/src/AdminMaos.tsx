@@ -33,8 +33,8 @@ export function AdminMaos({ api, token }: Session) {
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [form, setForm] = useState<{
-    username: string; role: string; name: string; phone: string; scope_codes: string; scope_type: string
-  }>({ username: "", role: "vaa", name: "", phone: "", scope_codes: "", scope_type: "" })
+    password: string; username: string; role: string; name: string; phone: string; scope_codes: string; scope_type: string
+  }>({ password: "", username: "", role: "vaa", name: "", phone: "", scope_codes: "", scope_type: "" })
   const [creating, setCreating] = useState(false)
 
   const fetchOfficers = useCallback(() => {
@@ -43,12 +43,12 @@ export function AdminMaos({ api, token }: Session) {
     setData([])
     request(api + "/admin/registry/officers", token)
       .then((r) => r.json())
-      .then((result) => { if (active) setData(result) })
+      .then((result) => { if (active) setData(result.filter((o: Officer) => ["mao","vaa","officer"].includes(o.role))) })
       .catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [api, token, refresh])
 
-  useEffect(() => { fetchOfficers() }, [fetchOfficers])
+  useEffect(fetchOfficers, [fetchOfficers])
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,6 +63,7 @@ export function AdminMaos({ api, token }: Session) {
         },
         body: JSON.stringify({
           username: form.username,
+          password: form.password,
           role: form.role,
           name: form.name || undefined,
           phone: form.phone || undefined,
@@ -72,16 +73,17 @@ export function AdminMaos({ api, token }: Session) {
       })
       if (!res.ok) throw new Error("createFailed")
       setRefresh((v) => v + 1)
-      setForm({ username: "", role: "vaa", name: "", phone: "", scope_codes: "", scope_type: "" })
+      setForm({ password: "", username: "", role: "vaa", name: "", phone: "", scope_codes: "", scope_type: "" })
       setCreating(false)
     } catch {
+      setError(true)
       setCreating(false)
     }
   }
 
   const handleToggle = async (id: number, active: boolean) => {
     try {
-      await fetch(api + `/admin/registry/officers/${id}`, {
+      const response = await fetch(api + `/admin/registry/officers/${id}`, {
         method: "PATCH",
         headers: {
           Authorization: "Bearer " + token,
@@ -89,16 +91,18 @@ export function AdminMaos({ api, token }: Session) {
         },
         body: JSON.stringify({ active: !active }),
       })
+      if (!response.ok) throw new Error("unavailable")
       setRefresh((v) => v + 1)
     } catch {
-      // ignore
+      setError(true)
     }
   }
 
   return (
     <div className="adminRegistry">
+      {error && <p role="alert">{t("unavailable")}</p>}
       <div className="adminPageHead">
-        <h2>{t("adminMaos")}</h2>
+        <h2>{t("adminOfficers")}</h2>
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>
       </div>
 
@@ -113,6 +117,11 @@ export function AdminMaos({ api, token }: Session) {
               placeholder="e.g. rao_mao"
               required
             />
+          </div>
+          <div className="adminField">
+            <label htmlFor="officerPassword">{t("password")}</label>
+            <input id="officerPassword" required type="password" autoComplete="new-password" minLength={8} maxLength={72}
+              value={form.password} onChange={e => setForm(f => ({...f, password:e.target.value}))}/>
           </div>
           <div className="adminField">
             <label>{t("adminRole")}</label>

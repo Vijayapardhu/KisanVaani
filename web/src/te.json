@@ -1,4 +1,9 @@
 {
+  "adminOfficers": "అధికారులు",
+  "adminActivity": "క్లెయిమ్‌లు",
+  "adminNetwork": "క్షేత్ర నెట్‌వర్క్",
+  "adminQueue": "సమీక్ష జాబితా",
+  "adminNoVillages": "నమోదైన గ్రామాలు లేవు",
   "adminPage": "పేజీ {{page}} / {{total}}",
   "maoNotif_escalated_level_1": "వీఏఏ సమీక్ష ఆలస్యమైంది",
   "maoNotif_calamity": "విపత్తు హెచ్చరిక",

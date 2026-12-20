@@ -9,6 +9,7 @@ reconciled so they cannot bypass conflict checks.
 """
 
 import json
+import bcrypt
 from datetime import UTC, date, datetime
 from typing import Annotated
 
@@ -31,7 +32,7 @@ from .db import (
     VaaVillage,
     VillageRegistry,
 )
-from .mao import audit
+from .tracking import audit
 from .notify import notify, scope_codes
 
 router = APIRouter()
@@ -103,6 +104,11 @@ class OfficerUpdate(BaseModel):
     role: Role | None = None
     scope_codes: str | None = None  # JSON array of LGD codes
     scope_type: str | None = Field(default=None, max_length=32)
+
+
+class OfficerCreate(OfficerUpdate):
+    username: str = Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_]{2,31}$")
+    password: str = Field(min_length=8, max_length=72, repr=False)
 
 
 class OfficerOut(BaseModel):
@@ -273,7 +279,7 @@ def _officer_out(db: DB, u: User) -> OfficerOut:
         scope_codes=u.scope_codes,
         scope_type=u.scope_type,
         mandals=sorted(codes),
-        appointments=[OfficerAppointmentOut.model_validate(a) for a in appts],
+        appointments=[OfficerAppointmentOut.model_validate(a, from_attributes=True) for a in appts],
     )
 
 
@@ -286,7 +292,7 @@ def list_mandals(db: DB, user: Admin) -> list[MandalOut]:
     rows = db.scalars(
         select(MandalRegistry).order_by(MandalRegistry.mandal_code)
     ).all()
-    return [MandalOut.model_validate(r) for r in rows]
+    return [MandalOut.model_validate(r, from_attributes=True) for r in rows]
 
 
 @router.post("/admin/registry/mandals")
@@ -305,7 +311,7 @@ def create_mandal(
     db.add(row)
     audit(db, user, request, "mandal_create", code)
     db.commit()
-    return MandalOut.model_validate(row)
+    return MandalOut.model_validate(row, from_attributes=True)
 
 
 @router.patch("/admin/registry/mandals/{code}")
@@ -324,7 +330,7 @@ def update_mandal(
         setattr(row, field, value)
     audit(db, user, request, "mandal_update", code)
     db.commit()
-    return MandalOut.model_validate(row)
+    return MandalOut.model_validate(row, from_attributes=True)
 
 
 @router.delete("/admin/registry/mandals/{code}")
@@ -356,7 +362,7 @@ def list_villages(
     if active_only:
         stmt = stmt.where(VillageRegistry.active.is_(True))
     rows = db.scalars(stmt.order_by(VillageRegistry.village_key)).all()
-    return [VillageOut.model_validate(r) for r in rows]
+    return [VillageOut.model_validate(r, from_attributes=True) for r in rows]
 
 
 @router.post("/admin/registry/villages")
@@ -377,7 +383,7 @@ def create_village(
     db.add(row)
     audit(db, user, request, "village_create", key)
     db.commit()
-    return VillageOut.model_validate(row)
+    return VillageOut.model_validate(row, from_attributes=True)
 
 
 @router.patch("/admin/registry/villages/{key}")
@@ -398,7 +404,7 @@ def update_village(
         setattr(row, field, value)
     audit(db, user, request, "village_update", key)
     db.commit()
-    return VillageOut.model_validate(row)
+    return VillageOut.model_validate(row, from_attributes=True)
 
 
 @router.delete("/admin/registry/villages/{key}")
@@ -425,7 +431,7 @@ def list_officers(db: DB, user: Admin) -> list[OfficerOut]:
 
 @router.post("/admin/registry/officers")
 def create_officer(
-    data: OfficerUpdate, request: Request, db: DB, user: Admin
+    data: OfficerCreate, request: Request, db: DB, user: Admin
 ) -> OfficerOut:
     if not data.username:
         raise HTTPException(422, "usernameRequired")
@@ -433,7 +439,10 @@ def create_officer(
     existing = db.scalar(select(User).where(User.username == username))
     if existing:
         raise HTTPException(409, "usernameTaken")
+    if len(data.password.encode()) > 72 or data.role not in (None, Role.vaa, Role.mao, Role.officer):
+        raise HTTPException(422, "invalidOfficer")
     row = User(
+        password_hash=bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()),
         username=username,
         role=data.role or Role.vaa,
         name=data.name,
@@ -533,7 +542,7 @@ def appoint_officer(
         f"{uid}:{mandal_code}:{data.role_type}",
     )
     db.commit()
-    return OfficerAppointmentOut.model_validate(row)
+    return OfficerAppointmentOut.model_validate(row, from_attributes=True)
 
 
 @router.patch("/admin/registry/officers/{uid}/appointments/{appt_id}")
@@ -557,7 +566,7 @@ def update_appointment(
     row.reason = data.reason
     audit(db, user, request, "officer_appointment_update", f"{uid}:{appt_id}")
     db.commit()
-    return OfficerAppointmentOut.model_validate(row)
+    return OfficerAppointmentOut.model_validate(row, from_attributes=True)
 
 
 # ---------------------------------------------------------------------------
@@ -572,7 +581,7 @@ def list_vaa_assignments(
     if village:
         stmt = stmt.where(VaaAssignment.village_key == village.lower())
     rows = db.scalars(stmt).all()
-    return [VaaAssignmentOut.model_validate(r) for r in rows]
+    return [VaaAssignmentOut.model_validate(r, from_attributes=True) for r in rows]
 
 
 @router.post("/admin/registry/vaa/assignments/preview")
@@ -685,7 +694,7 @@ def confirm_vaa_assignments(
             "vaa_assignment_confirm",
             f"{change.user_id}:{village_key}",
         )
-        created.append(VaaAssignmentOut.model_validate(row))
+        created.append(VaaAssignmentOut.model_validate(row, from_attributes=True))
     db.commit()
     return created
 

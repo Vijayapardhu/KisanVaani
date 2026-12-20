@@ -1,4 +1,9 @@
 {
+  "adminOfficers": "Officers",
+  "adminActivity": "Claim activity",
+  "adminNetwork": "Field network",
+  "adminQueue": "Review queue",
+  "adminNoVillages": "No registered villages",
   "adminPage": "Page {{page}} of {{total}}",
   "maoNotif_escalated_level_1": "VAA review overdue",
   "maoNotif_calamity": "Calamity alert",

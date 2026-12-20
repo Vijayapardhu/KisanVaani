@@ -1,30 +1,44 @@
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { RefreshCw, MapPin, AlertCircle } from "lucide-react"
+import { RefreshCw, AlertCircle } from "lucide-react"
 import { request } from "./Tracking"
 
 type Session = { api: string; token: string }
 
 type CoverageGap = { mandal: string; village: string }
 
+export async function loadNetwork(api: string, token: string) {
+  const get = (path: string) => request(api + "/admin/registry/" + path, token).then(r => r.json())
+  const [villages, assignments, mandals] = await Promise.all([
+    get("villages"), get("vaa/assignments"), get("mandals")
+  ])
+  const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Kolkata"})
+  const covered = new Set(assignments.filter((a: {active:boolean; start_date:string; end_date:string|null}) =>
+    a.active && a.start_date <= today && (!a.end_date || today <= a.end_date)
+  ).map((a: {village_key:string}) => a.village_key))
+  const gaps: CoverageGap[] = villages
+    .filter((v: {village_key:string}) => !covered.has(v.village_key))
+    .map((v: {mandal_code:string; village_name:string}) => ({mandal:v.mandal_code || "—", village:v.village_name}))
+  return { gaps, villages: villages.length, mandals: mandals.length }
+}
+
 export function AdminCoverage({ api, token }: Session) {
   const { t } = useTranslation()
-  const [data, setData] = useState<CoverageGap[]>([])
+  const [data, setData] = useState<Awaited<ReturnType<typeof loadNetwork>>>()
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
 
-  const fetchCoverage = useCallback(() => {
+  useEffect(() => {
     let active = true
     setError(false)
-    setData([])
-    request(api + "/mao/coverage", token)
-      .then((r) => r.json())
+    setData(undefined)
+    loadNetwork(api, token)
       .then((result) => { if (active) setData(result) })
       .catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [api, token, refresh])
 
-  useEffect(() => { fetchCoverage() }, [fetchCoverage])
+
 
   return (
     <div className="adminRegistry">
@@ -34,15 +48,15 @@ export function AdminCoverage({ api, token }: Session) {
       </div>
 
       <div className="adminStats">
-        <span><b>{data.length}</b> {t("adminCoverageGaps")}</span>
+        <span><b>{data?.gaps.length ?? "—"}</b> {t("adminCoverageGaps")}</span>
       </div>
 
       {!data ? (
         <p role="status">{t(error ? "unavailable" : "loading")}</p>
-      ) : data.length === 0 ? (
+      ) : data.gaps.length === 0 ? (
         <div className="adminEmpty">
           <AlertCircle size={48} />
-          <p>{t("adminNoCoverageGaps")}</p>
+          <p>{t(data.villages ? "adminNoCoverageGaps" : "adminNoVillages")}</p>
         </div>
       ) : (
         <div className="adminTableWrap">
@@ -54,7 +68,7 @@ export function AdminCoverage({ api, token }: Session) {
               </tr>
             </thead>
             <tbody>
-              {data.map((g) => (
+              {data.gaps.map((g) => (
                 <tr key={`${g.mandal}:${g.village}`}>
                   <td>{g.mandal}</td>
                   <td>{g.village}</td>

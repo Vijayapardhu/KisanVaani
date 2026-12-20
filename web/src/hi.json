@@ -1,4 +1,9 @@
 {
+  "adminOfficers": "अधिकारी",
+  "adminActivity": "दावे",
+  "adminNetwork": "क्षेत्रीय नेटवर्क",
+  "adminQueue": "समीक्षा कतार",
+  "adminNoVillages": "कोई पंजीकृत गाँव नहीं",
   "adminPage": "पृष्ठ {{page}} / {{total}}",
   "maoNotif_escalated_level_1": "वीएए समीक्षा में देरी",
   "maoNotif_calamity": "आपदा चेतावनी",

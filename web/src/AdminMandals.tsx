@@ -38,7 +38,7 @@ export function AdminMandals({ api, token }: Session) {
     return () => { active = false }
   }, [api, token, refresh])
 
-  useEffect(() => { fetchMandals() }, [fetchMandals])
+  useEffect(fetchMandals, [fetchMandals])
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,24 +63,27 @@ export function AdminMandals({ api, token }: Session) {
       setForm({ mandal_code: "", mandal_name: "", district: "", state: "" })
       setCreating(false)
     } catch {
+      setError(true)
       setCreating(false)
     }
   }
 
   const handleToggle = async (m: Mandal) => {
     try {
-      await fetch(api + `/admin/registry/mandals/${encodeURIComponent(m.mandal_code)}`, {
+      const response = await fetch(api + `/admin/registry/mandals/${encodeURIComponent(m.mandal_code)}`, {
         method: "DELETE",
         headers: { Authorization: "Bearer " + token },
       })
+      if (!response.ok) throw new Error("unavailable")
       setRefresh((v) => v + 1)
     } catch {
-      // ignore
+      setError(true)
     }
   }
 
   return (
     <div className="adminRegistry">
+      {error && <p role="alert">{t("unavailable")}</p>}
       <div className="adminPageHead">
         <h2>{t("adminMandals")}</h2>
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>

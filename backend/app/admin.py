@@ -547,7 +547,7 @@ class AuditPage(BaseModel):
     pages: int
 
 
-@router.get("/admin/audit")
+@router.get("/admin/audit/page")
 def admin_audit(
     db: DB,
     user: Admin,
@@ -577,8 +577,8 @@ def admin_audit(
     if from_date:
         stmt = stmt.where(Audit.timestamp >= from_date)
     if to_date:
-        stmt = stmt.where(Audit.timestamp <= to_date)
-    stmt = stmt.order_by(Audit.timestamp.desc())
+        stmt = stmt.where(func.date(Audit.timestamp) <= to_date)
+    stmt = stmt.order_by(Audit.timestamp.desc(), Audit.id.desc())
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = db.execute(stmt.offset((page - 1) * limit).limit(limit)).all()
     items = [
@@ -624,8 +624,8 @@ def admin_audit_csv(
     if from_date:
         stmt = stmt.where(Audit.timestamp >= from_date)
     if to_date:
-        stmt = stmt.where(Audit.timestamp <= to_date)
-    stmt = stmt.order_by(Audit.timestamp.desc())
+        stmt = stmt.where(func.date(Audit.timestamp) <= to_date)
+    stmt = stmt.order_by(Audit.timestamp.desc(), Audit.id.desc())
     rows = db.execute(stmt).all()
 
     output = io.StringIO(newline="")

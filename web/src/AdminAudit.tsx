@@ -19,6 +19,9 @@ type AuditRow = {
 export function AdminAudit({ api, token }: Session) {
   const { t } = useTranslation()
   const [data, setData] = useState<AuditRow[]>([])
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
+  const [loading, setLoading] = useState(true)
   const [total, setTotal] = useState(0)
   const [error, setError] = useState(false)
   const [refresh, setRefresh] = useState(0)
@@ -41,14 +44,18 @@ export function AdminAudit({ api, token }: Session) {
     if (filters.claim_id) params.set("claim_id", filters.claim_id)
     if (filters.from_date) params.set("from_date", filters.from_date)
     if (filters.to_date) params.set("to_date", filters.to_date)
-    request(api + "/admin/audit?" + params.toString(), token)
+    setLoading(true)
+    params.set("page", String(page))
+    request(api + "/admin/audit/page?" + params.toString(), token)
       .then((r) => r.json())
-      .then((result) => { if (active) { setData(result.items); setTotal(result.total) } })
+      .then((result) => { if (active) { setData(result.items); setTotal(result.total); setPages(result.pages) } })
       .catch(() => { if (active) setError(true) })
+      .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [api, token, filters, refresh])
+  }, [api, token, filters, refresh, page])
 
-  useEffect(() => { fetchAudit() }, [fetchAudit])
+  useEffect(fetchAudit, [fetchAudit])
+  useEffect(() => setPage(1), [filters])
 
   const handleExport = async () => {
     const params = new URLSearchParams()
@@ -71,7 +78,7 @@ export function AdminAudit({ api, token }: Session) {
       a.click()
       URL.revokeObjectURL(url)
     } catch {
-      // ignore
+      setError(true)
     }
   }
 
@@ -111,7 +118,7 @@ export function AdminAudit({ api, token }: Session) {
             </select>
             <select value={filters.claim_id} onChange={(e) => setFilters((f) => ({ ...f, claim_id: e.target.value }))}>
               <option value="">{t("adminAllClaims")}</option>
-              {(data.map((r) => r.claim_id).filter(Boolean) as string[]).slice(0, 50).map((cid) => (
+              {Array.from(new Set(data.map((r) => r.claim_id).filter(Boolean) as string[])).slice(0, 50).map((cid) => (
                 <option key={cid} value={cid}>{cid}</option>
               ))}
             </select>
@@ -137,7 +144,7 @@ export function AdminAudit({ api, token }: Session) {
         </div>
       </div>
 
-      {!data ? (
+      {error || loading ? (
         <p role="status">{t(error ? "unavailable" : "loading")}</p>
       ) : data.length === 0 ? (
         <div className="adminEmpty">
@@ -149,6 +156,11 @@ export function AdminAudit({ api, token }: Session) {
           <div className="adminStats">
             <span><b>{total}</b> {t("adminTotalAuditRecords")}</span>
           </div>
+          {pages > 1 && <div className="adminPagination">
+            <button disabled={page <= 1} onClick={() => setPage(page-1)}>←</button>
+            <span>{t("adminPage",{page,total:pages})}</span>
+            <button disabled={page >= pages} onClick={() => setPage(page+1)}>→</button>
+          </div>}
           <div className="adminTableWrap">
             <table className="adminTable">
               <thead>

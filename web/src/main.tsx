@@ -320,6 +320,7 @@ function App() {
         </div>
       </main>
     )
+  if (session.role === "admin") return <Admin api={api} token={session.token} exit={exit} />
   const portalRole = session.role
   return (
     <main className={`portal ${portalRole}Portal`}>
@@ -333,8 +334,6 @@ function App() {
           <React.Suspense fallback={<p>{t("loading")}</p>}><Mao api={api} token={session.token} /></React.Suspense>
         ) : session.role === "farmer" ? (
           <FarmerHome api={api} token={session.token} />
-        ) : session.role === "admin" ? (
-          <AdminSwitch api={api} token={session.token} />
         ) : null}
       </section>
     </main>
@@ -348,9 +347,3 @@ function Root(){
  return <>{demo!==false&&<strong style={{position:"fixed",bottom:0,left:0,zIndex:9999,padding:"5px 12px",background:"#ffda78",color:"#382600",pointerEvents:"none"}}>{t("demoData")}</strong>}<App/></>
 }
 createRoot(document.getElementById("root")!).render(<Root />)
-
-function AdminSwitch(props:{api:string,token:string}){
- const [open,toggle]=useState(false)
- const {t}=useTranslation()
- return <><button onClick={()=>toggle(!open)}>{t(open?"admin":"commandTitle")}</button>{open?<Command {...props}/>:<Admin {...props}/>}</>
-}

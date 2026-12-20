@@ -38,13 +38,13 @@ export function AdminRequests({ api, token }: Session) {
     return () => { active = false }
   }, [api, token, refresh])
 
-  useEffect(() => { fetchRequests() }, [fetchRequests])
+  useEffect(fetchRequests, [fetchRequests])
 
   const handleDecide = async (id: number, state: "approved" | "declined" | "cancelled") => {
     const reason = window.prompt(t("adminDecisionReason"))
     if (reason === null) return
     try {
-      await fetch(api + `/admin/registry/coverage/requests/${id}`, {
+      const response = await fetch(api + `/admin/registry/coverage/requests/${id}`, {
         method: "PATCH",
         headers: {
           Authorization: "Bearer " + token,
@@ -52,14 +52,16 @@ export function AdminRequests({ api, token }: Session) {
         },
         body: JSON.stringify({ state, reason: reason || undefined }),
       })
+      if (!response.ok) throw new Error("unavailable")
       setRefresh((v) => v + 1)
     } catch {
-      // ignore
+      setError(true)
     }
   }
 
   return (
     <div className="adminRegistry">
+      {error && <p role="alert">{t("unavailable")}</p>}
       <div className="adminPageHead">
         <h2>{t("adminRequests")}</h2>
         <button onClick={() => setRefresh((v) => v + 1)}><RefreshCw size={16} /> {t("refresh")}</button>

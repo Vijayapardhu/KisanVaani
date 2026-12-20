@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { LogOut, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell } from "lucide-react"
+import { LogOut, Sprout, Radar, Globe2, ChevronDown, Menu, X, LayoutDashboard, FileText, Map, Users, ShieldAlert, BarChart3, Building2, UserPlus, Bell } from "lucide-react"
 import "./admin.css"
 import { AdminOverview } from "./AdminOverview"
 import { AdminClaims } from "./AdminClaims"
@@ -13,9 +13,9 @@ import { AdminMaos } from "./AdminMaos"
 import { AdminVaas } from "./AdminVaas"
 import { AdminCoverage } from "./AdminCoverage"
 import { AdminRequests } from "./AdminRequests"
-import { request } from "./Tracking"
+import { Command } from "./Command"
 
-type Session = { api: string; token: string }
+type Session = { api: string; token: string; exit: () => void }
 
 type NavItem = {
   key: string
@@ -27,58 +27,31 @@ const NAV: NavItem[] = [
   { key: "overview", label: "adminOverview", icon: LayoutDashboard },
   { key: "claims", label: "adminClaims", icon: FileText },
   { key: "map", label: "adminMap", icon: Map },
+  { key: "command", label: "commandTitle", icon: Radar },
   { key: "audit", label: "adminAudit", icon: ShieldAlert },
   { key: "reports", label: "adminReports", icon: BarChart3 },
   { key: "mandals", label: "adminMandals", icon: Building2 },
-  { key: "maos", label: "adminMaos", icon: UserPlus },
+  { key: "maos", label: "adminOfficers", icon: UserPlus },
   { key: "vaas", label: "adminVaas", icon: Users },
   { key: "coverage", label: "adminCoverage", icon: Map },
   { key: "requests", label: "adminRequests", icon: Bell },
 ]
 
-export function Admin({ api, token }: Session) {
+export function Admin({ api, token, exit }: Session) {
   const { t, i18n } = useTranslation()
-  const [page, setPage] = useState<
-    | "overview"
-    | "claims"
-    | "map"
-    | "audit"
-    | "reports"
-    | "mandals"
-    | "maos"
-    | "vaas"
-    | "coverage"
-    | "requests"
-  >("overview")
+  const [page, setPage] = useState("overview")
   const [detailId, setDetailId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
-  const [mobile, setMobile] = useState(false)
-
   useEffect(() => {
-    setMobile(window.innerWidth < 768)
-    const onResize = () => setMobile(window.innerWidth < 768)
-    window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false) }
+    document.addEventListener("keydown", escape)
+    return () => document.removeEventListener("keydown", escape)
   }, [])
-
-  const navLabel = (key: string) => {
-    const found = NAV.find((n) => n.key === key)
-    return found ? t(found.label) : key
-  }
 
   const goto = (key: string) => {
     setDetailId(null)
-    if (key === "overview") setPage("overview")
-    else if (key === "claims") setPage("claims")
-    else if (key === "map") setPage("map")
-    else if (key === "audit") setPage("audit")
-    else if (key === "reports") setPage("reports")
-    else if (key === "mandals") setPage("mandals")
-    else if (key === "maos") setPage("maos")
-    else if (key === "vaas") setPage("vaas")
-    else if (key === "coverage") setPage("coverage")
-    else if (key === "requests") setPage("requests")
-    if (mobile) setOpen(false)
+    setPage(key)
+    setOpen(false)
   }
 
   const openDetail = (id: string) => {
@@ -91,11 +64,11 @@ export function Admin({ api, token }: Session) {
   return (
     <div className="adminShell">
       <header className="adminHeader">
-        <button className="adminMenu" onClick={() => setOpen((current) => !current)} aria-label={t("menu")}>
+        <button className="adminMenu" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label={t("menu")}>
           <Menu size={20} />
         </button>
         <div className="adminBrand">
-          <Globe2 size={16} /> {t("brand")}
+          <Sprout size={27} /> KisanVaani <small>{t("admin")}</small>
         </div>
         <div className="adminTools">
           <div className="adminLocale">
@@ -109,7 +82,7 @@ export function Admin({ api, token }: Session) {
                 void i18n.changeLanguage(e.target.value)
               }}
             >
-              {Object.entries({ en: t("native"), hi: "\u0939\u093f\u0928\u094d\u0926\u0940", te: "\u0c24\u0c46\u0c32\u0c47\u0c32\u0c3f" }).map(
+              {Object.entries({ en: "English", hi: "\u0939\u093f\u0928\u094d\u0926\u0940", te: "తెలుగు" }).map(
                 ([k, native]) => (
                   <option key={k} value={k}>{native}</option>
                 )
@@ -124,9 +97,8 @@ export function Admin({ api, token }: Session) {
         </div>
       </header>
 
-      <aside
-        className={`adminSidebar ${open ? "open" : ""} ${mobile ? "mobile" : ""}`}
-      >
+      {open && <button className="adminShade" aria-label={t("close")} onClick={() => setOpen(false)} />}
+      <aside className={`adminSidebar ${open ? "open" : ""}`}>
         <nav className="adminNav">
           {NAV.map((n) => {
             const activeItem = active === n.key
@@ -138,23 +110,25 @@ export function Admin({ api, token }: Session) {
                 aria-pressed={activeItem}
               >
                 <n.icon size={18} />
-                <span>{navLabel(n.key)}</span>
+                <span>{t(n.label)}</span>
               </button>
             )
           })}
         </nav>
-        {mobile && (
+        {open && (
           <button className="adminClose" onClick={() => setOpen(false)} aria-label={t("close")}>
             <X size={20} />
           </button>
         )}
       </aside>
 
-      <main className={`adminMain ${mobile && open ? "pushed" : ""}`}>
+      <main className="adminMain" key={detailId || page}>
         {detailId ? (
           <AdminClaimDetail api={api} token={token} id={detailId} onBack={() => setDetailId(null)} />
         ) : active === "overview" ? (
-          <AdminOverview api={api} token={token} onOpenClaim={openDetail} />
+          <AdminOverview api={api} token={token} navigate={goto} />
+        ) : active === "command" ? (
+          <Command api={api} token={token} />
         ) : active === "claims" ? (
           <AdminClaims api={api} token={token} onOpenClaim={openDetail} />
         ) : active === "map" ? (
@@ -177,8 +151,4 @@ export function Admin({ api, token }: Session) {
       </main>
     </div>
   )
-
-  function exit() {
-    window.dispatchEvent(new CustomEvent("admin-logout"))
-  }
 }
