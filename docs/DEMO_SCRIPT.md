@@ -12,4 +12,4 @@ Launch a fresh demo using [the run guide](RUN.md). Use the terminal password. Si
 
 **3:40–4:20** Sign in as insurer_assessor. Select KV-2026-000001. Inspect the image and status trail. Enter an illustrative loss percentage and notes, select a decision and record it. This simplified DEMO omits joint assessment and payment.
 
-**4:20–5:00** Sign in as admin. Open Claims and search for KV-2026-000001. Show the verified history badge. Explain that the chain detects changed events but requires external anchoring to protect against a privileged rewrite. End with the measured limits in PITCH_NUMBERS.md.
+**4:20–5:00** Sign in as admin. Open Claims and search for KV-2026-000001. Select Open on that row and show the Verified history badge. Explain that the chain detects changed events but requires external anchoring to protect against a privileged rewrite. End with the measured limits in PITCH_NUMBERS.md.

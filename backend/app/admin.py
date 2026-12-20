@@ -400,10 +400,10 @@ def admin_claim_detail(cid: str, db: DB, user: Admin) -> dict:
         .where(Audit.claim_id == cid)
         .order_by(Audit.timestamp)
     ).all()
-    flags = db.execute(
+    flags = db.scalars(
         select(ClaimFlag).where(ClaimFlag.claim_id == cid)
     ).all()
-    evidence = db.execute(
+    evidence = db.scalars(
         select(Evidence).where(Evidence.claim_id == cid).order_by(Evidence.id)
     ).all()
 

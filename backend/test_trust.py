@@ -481,3 +481,7 @@ def test_demo_flow(monkeypatch):
         assert c.get(
             "/admin/claims/" + cid + "/verify-chain", headers=t["admin"]
         ).json()["ok"]
+        detail = c.get("/admin/claims/" + cid, headers=t["admin"]).json()
+        assert detail["chain"]["ok"] and detail["chain"]["events"] > 0
+        assert detail["evidence"][0]["label"] == "flood"
+        assert detail["flags"][0]["flag_type"] == "weather"

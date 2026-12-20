@@ -52,3 +52,4 @@ adminConflictBadge|Conflict|వైరుధ్యం|विरोध
 info_requested|Information requested|వివరాలు అడిగారు|जानकारी माँगी गई
 escalated_level_1|Escalated to MAO|ఎంఏఓకు పంపబడింది|एमएओ को भेजा गया
 escalated_level_2|Escalated to district|జిల్లాకు పంపబడింది|जिले को भेजा गया
+adminPage|Page {{page}} of {{total}}|పేజీ {{page}} / {{total}}|पृष्ठ {{page}} / {{total}}

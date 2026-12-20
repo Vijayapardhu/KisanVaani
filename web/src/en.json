@@ -1,4 +1,5 @@
 {
+  "adminPage": "Page {{page}} of {{total}}",
   "maoNotif_escalated_level_1": "VAA review overdue",
   "maoNotif_calamity": "Calamity alert",
   "maoNotif_vaa_concern": "Field concern",

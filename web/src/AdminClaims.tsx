@@ -128,7 +128,7 @@ export function AdminClaims({ api, token, onOpenClaim }: Session & { onOpenClaim
                     <td>{r.village}</td>
                     <td>{r.mandal_lgd || t("adminUnrouted")}</td>
                     <td>{r.crop}</td>
-                    <td className={`adminStatus adminStatus_${r.status.replace(/ /g, "_")}`}>{t(r.status)}</td>
+                    <td><span className={`adminStatus adminStatus_${r.status.replace(/ /g, "_")}`}>{t(r.status)}</span></td>
                     <td>{r.owner || t("adminUnassigned")}</td>
                     <td>
                       {r.delayed ? <span className="adminOverdue">{t("adminWaiting48h")}</span> : r.hours != null ? `${r.hours}h` : "\u2014"}
