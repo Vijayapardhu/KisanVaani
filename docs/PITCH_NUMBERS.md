@@ -11,10 +11,10 @@
 
 ## DEMO measurements
 
-[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. All 30 returned valid records after rate-limit retries. Overall field accuracy was 77.33%. Crop matched 53.33% and village matched 33.33%. Damage type, date and acreage each matched 100% on this small set. Replace samples with recorded, consented voice notes before making any speech claim.
+[Extraction](results/extraction.json) used 30 typed synthetic utterances across English, Hindi and Telugu. All 30 returned valid records after rate-limit retries. Overall field accuracy was 77.33%, below the team guide’s 85% target. Crop matched 53.33% and village matched 33.33%. Damage type, date and acreage each matched 100% on this small set. Replace samples with recorded, consented voice notes before making any speech claim.
 
 [Injected errors](results/fraud.json) triggered 16 of 20 bad cases and zero of 20 good cases. Four displaced single-photo cases escaped the spread rule. Predictions and photo metadata were synthetic. This does not measure field fraud detection.
 
 [Pipeline](results/pipeline.json) starts with 60 synthetic claims. Of these, 44 reached MAO review, 31 reached verification and 21 reached insurer review. Recorded completed stages have a constructed two-hour median. Human timing data remain uncollected. [Protocol](../eval/timing_protocol.md).
 
-[Model correction](MODEL_CORRECTION.md) explains the two checkpoints. The installed model has twelve correct predictions in a test of twelve images after training on 39. Field accuracy remains unknown.
+[Model correction](MODEL_CORRECTION.md) explains the two checkpoints. The shipped weights match the root metrics (12/12). The backend metrics describe a different checkpoint (10/12). Each report lists 39 training photos. This is a tiny hold-out, not field accuracy.

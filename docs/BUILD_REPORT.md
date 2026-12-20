@@ -1,6 +1,14 @@
 # KisanVaani Trust Layer delivery
 
-Branch `hackathon-final`. Changes are local. No deployment, external notifications to real accounts or production migration was performed. Existing workspace changes were kept separate.
+Branch `hackathon-final`. This report distinguishes the original workspace run from the clean checkout. No production deployment, migration or notifications to real accounts were performed.
+
+## Clean checkout verification
+
+At commit `f249c76`, a new clone without a local .env passed **128 tests, zero failures and zero skips** in 252.14 seconds with one Starlette test client deprecation warning. The command was `python -m pytest backend -q --tb=short` using the existing Python 3.11 environment with torch 2.7.1+cpu and torchvision 0.22.1+cpu. No external SQLite test helper was used. This verified a clean source checkout. Python packages were already installed. The web checkout passed npm ci, TypeScript no-emit and npm run build with a bundle size warning.
+
+Two independent launches of `./scripts/demo.ps1` passed the six-role Chrome walkthrough, from farmer claim through VAA forwarding, MAO verification, district alert, insurer approval and admin history verification. The rehearsal caught an admin detail bug involving SQLAlchemy rows for flags and photos. The fix uses scalar model results and the seeded flow test now checks the admin response. Six screenshots and an offline viewer were saved locally without the terminal or password. All six images loaded with networking disabled.
+
+The six previously uncommitted files were reconciled in commits `517e6ff` and `c593b1d`. The packet benchmark now uses isolated storage. The coverage threshold is a target and this run did not measure coverage.
 
 ## Checks by phase
 
@@ -20,7 +28,7 @@ Counts below are individual runs and overlap. The final run is the full workspac
 | H | Wrote sourced pitch notes, architecture, demo, Q&A, limits and run instructions. Updated the PDF model row and checked its rendering. | See [pitch evidence](PITCH_NUMBERS.md) |
 | E3 | Opt-in Sentinel-2 advisory, isolated worker, finite timeout and scene metadata. | Four outcomes tested with substitutes for network and raster reads. Storage and flag removal tested |
 
-**Final checks.** 128 backend tests passed, zero failed or skipped, including three tests in the separately created untracked test_scope_logic.py. The full run used an external pytest helper that set temporary test SQLite connections to memory journaling and synchronous writes off. Production settings are unchanged. The original baseline ran without this helper. One Starlette test client deprecation warning. Real CPU model available. TypeScript no-emit and npm production build passed. Vite warned about bundle size and Lucide directives. npm install reported one moderate audit finding. Chrome opened all six role types including a 360-pixel VAA viewport, the farmer clock, protected insurer image and admin command view. Browser tests blocked external map tiles. The API demo test followed KV-2026-000001 through start, request, forward, verify, assess and chain verification.
+**Original workspace run.** The original 128 passed count included three then-untracked scope tests and an uncommitted fix to the end-to-end fixture. Commit 09de10b contained 125 test cases and could fail during collection without configured environment variables. The full run used an external pytest helper that set temporary test SQLite connections to memory journaling and synchronous writes off. Production settings are unchanged. The original baseline ran without this helper. One Starlette test client deprecation warning. Real CPU model available. TypeScript no-emit and npm production build passed. Vite warned about bundle size and Lucide directives. npm install reported one moderate audit finding. Chrome opened all six role types including a 360-pixel VAA viewport, the farmer clock, protected insurer image and admin command view. Browser tests blocked external map tiles. The API demo test followed KV-2026-000001 through start, request, forward, verify, assess and chain verification.
 
 ## Access and data handling
 
@@ -37,7 +45,8 @@ Counts below are individual runs and overlap. The final run is the full workspac
 - `test_meta.py` signs requests in the inbound parsing fixture. Unconfigured requests now fail closed.
 - `test_mao_r2.py` supplies saved evidence and confirmations for forwarding. The low-risk fixture uses an official parcel result since advisory polygons cannot authorize bulk verification.
 - `test_vaa.py` expects audited 403 for known out-of-scope claims, supplies confirmations and adds saved evidence for the boundary/forward test.
-- `test_e2e_flow.py` adds only the two forwarding confirmations to the committed version. Separate working-tree changes remain outside this commit.
+- `test_e2e_flow.py` defers app imports until fixtures set up the environment, creates tokens while SQLAlchemy objects remain attached, and uses distinct JPEGs, the current weather schema, matching geography and both confirmations. It verifies three labels and writes its packet under pytest’s temporary directory.
+- `test_scope_logic.py` includes the three previously untracked village routing and active coverage tests.
 - `test_trust.py` is new. Regression tests were added before the main fixes. Some UI and integration adjustments were tested after implementation. No claim of exhaustive test-first coverage for every change.
 
 ## Limits and operations
